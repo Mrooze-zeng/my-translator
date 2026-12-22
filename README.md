@@ -21,9 +21,23 @@
 
 ## 界面预览
 
+### 主界面
+
 | 浅色模式 | 深色模式 |
 | :---: | :---: |
 | ![浅色模式](docs/screenshots/main-light.png) | ![深色模式](docs/screenshots/main-dark.png) |
+
+### 划词悬浮栏（翻译 / 复制 / 粘贴）
+
+| 浅色模式 | 深色模式 |
+| :---: | :---: |
+| ![划词悬浮栏 浅色](docs/screenshots/toolbar-light.png) | ![划词悬浮栏 深色](docs/screenshots/toolbar-dark.png) |
+
+### 翻译结果弹窗
+
+| 浅色模式 | 深色模式 |
+| :---: | :---: |
+| ![翻译结果弹窗 浅色](docs/screenshots/popup-light.png) | ![翻译结果弹窗 深色](docs/screenshots/popup-dark.png) |
 
 ---
 

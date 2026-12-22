@@ -59,6 +59,22 @@ export default function TranslatorPopup() {
   }, [hideOnBlur]);
 
   useEffect(() => {
+    const isDemo = new URLSearchParams(window.location.search).get("demo") === "1";
+    if (isDemo) {
+      setPayload({
+        mode: "selection",
+        sourceText: "Seamless translation at your fingertips.",
+        translatedText: "指尖轻触，畅享无缝翻译。",
+        detectedLang: "en",
+        targetLang: "zh-CN",
+        engine: "google",
+        loading: false,
+        error: null,
+      });
+      setDraftText("Seamless translation at your fingertips.");
+      return;
+    }
+
     invoke<AppConfig>("get_config")
       .then((cfg) => {
         setHideOnBlur(cfg.hidePopupOnBlur);
@@ -81,16 +97,21 @@ export default function TranslatorPopup() {
       unlistenUpdate = fn;
     });
 
-    const win = getCurrentWindow();
-    win
-      .onFocusChanged(({ payload: focused }) => {
-        if (!focused && !pinnedRef.current && hideOnBlurRef.current) {
-          invoke("hide_popup_cmd").catch(() => {});
-        }
-      })
-      .then((fn) => {
-        unlistenFocus = fn;
-      });
+    try {
+      const win = getCurrentWindow();
+      win
+        .onFocusChanged(({ payload: focused }) => {
+          if (!focused && !pinnedRef.current && hideOnBlurRef.current) {
+            invoke("hide_popup_cmd").catch(() => {});
+          }
+        })
+        .then((fn) => {
+          unlistenFocus = fn;
+        })
+        .catch(() => {});
+    } catch {
+      // noop
+    }
 
     return () => {
       if (unlistenUpdate) unlistenUpdate();
@@ -199,7 +220,7 @@ export default function TranslatorPopup() {
   };
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden rounded-2xl border border-black/10 bg-white text-neutral-800 shadow-[0_14px_40px_rgba(0,0,0,0.18)] dark:border-white/10 dark:bg-[#141416] dark:text-neutral-100 dark:shadow-[0_16px_48px_rgba(0,0,0,0.65)]">
+    <div className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-black/10 bg-white text-neutral-800 shadow-[0_14px_40px_rgba(0,0,0,0.18)] dark:border-white/10 dark:bg-[#141416] dark:text-neutral-100 dark:shadow-[0_16px_48px_rgba(0,0,0,0.65)]">
       {/* 顶部标题栏（可拖拽） */}
       <header
         data-tauri-drag-region

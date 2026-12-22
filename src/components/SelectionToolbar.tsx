@@ -8,18 +8,22 @@ export default function SelectionToolbar() {
 
   useEffect(() => {
     let unlistenFocus: (() => void) | undefined;
-    const win = getCurrentWindow();
-
-    win
-      .onFocusChanged(({ payload: focused }) => {
-        if (!focused) {
-          setCopied(false);
-          invoke("hide_toolbar_cmd").catch(() => {});
-        }
-      })
-      .then((fn) => {
-        unlistenFocus = fn;
-      });
+    try {
+      const win = getCurrentWindow();
+      win
+        .onFocusChanged(({ payload: focused }) => {
+          if (!focused) {
+            setCopied(false);
+            invoke("hide_toolbar_cmd").catch(() => {});
+          }
+        })
+        .then((fn) => {
+          unlistenFocus = fn;
+        })
+        .catch(() => {});
+    } catch {
+      // 忽略浏览器预览模式下的非 Tauri 环境异常
+    }
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -57,7 +61,7 @@ export default function SelectionToolbar() {
   };
 
   return (
-    <div className="flex h-screen w-screen items-center justify-center bg-transparent select-none">
+    <div className="flex h-full w-full items-center justify-center bg-transparent select-none">
       {/* 胶囊贴合整个透明窗口，避免多余留白与系统外框 */}
       <div className="flex h-full w-full items-center justify-center gap-1 rounded-[12px] border border-black/[0.12] bg-white/95 px-1.5 dark:border-white/15 dark:bg-[#1c1c1e]/95">
         <button

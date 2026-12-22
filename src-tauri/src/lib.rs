@@ -323,11 +323,8 @@ fn register_shortcuts(app: &AppHandle, cfg: &AppConfig) -> Result<(), String> {
 
 #[tauri::command]
 fn get_config(app: AppHandle) -> AppConfig {
-    let mut cfg = load_config(&app);
-    if let Ok(enabled) = app.autolaunch().is_enabled() {
-        cfg.autostart = enabled;
-    }
-    cfg
+    // 以 config.json 中用户保存的偏好为准，避免更新重装后注册表瞬时重置导致界面误显示为未选中
+    load_config(&app)
 }
 
 #[tauri::command]
@@ -587,6 +584,16 @@ pub fn run() {
 
             if let Err(err) = register_shortcuts(&handle, &cfg) {
                 log::warn!("初始化全局快捷键失败: {err}");
+            }
+
+            // 更新或重装后自动校验并恢复开机启动注册表项（保证用户偏好不丢失）
+            let autolaunch = app.autolaunch();
+            if cfg.autostart {
+                if !autolaunch.is_enabled().unwrap_or(false) {
+                    if let Err(err) = autolaunch.enable() {
+                        log::warn!("恢复开机启动失败: {err}");
+                    }
+                }
             }
 
             let watch_state = app.state::<MouseWatchState>();
