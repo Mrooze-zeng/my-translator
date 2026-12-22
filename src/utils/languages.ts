@@ -33,6 +33,9 @@ export function getEngineLabel(engine: string): string {
   if (engine === "google") return "Google 免费";
   if (engine === "mymemory") return "MyMemory 免费";
   if (engine === "openai") return "OpenAI 兼容";
+  if (engine.startsWith("offline-ocr+")) {
+    return `离线 OCR · ${getEngineLabel(engine.slice(12))}`;
+  }
   if (engine.startsWith("vision:")) return `视觉 OCR · ${engine.slice(7)}`;
   return engine;
 }

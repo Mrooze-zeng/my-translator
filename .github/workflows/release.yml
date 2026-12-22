@@ -40,13 +40,8 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: v__VERSION__
-          releaseName: "译刻翻译 v__VERSION__"
-          releaseBody: |
-            ## 译刻翻译 v__VERSION__
-
-            - 支持 **划词动作条**（深色胶囊悬浮条：翻译 / 复制）与 **划词直接翻译**（默认 `Alt+D`）
-            - 支持 **截图翻译**（默认 `Alt+S`），接入 OpenAI 兼容视觉大模型 OCR
-            - 内置 Google 免费翻译与 MyMemory 免费兜底
-            - 支持系统托盘常驻、历史记录搜索管理与自定义快捷键
+          releaseName: "YikeTranslator v__VERSION__"
+          releaseBody: "Windows installer with auto-updater signature (latest.json). See README for details."
+          generateReleaseNotes: true
           releaseDraft: false
           prerelease: false
