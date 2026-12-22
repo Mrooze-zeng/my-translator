@@ -29,7 +29,9 @@ where
     use std::thread;
     use std::time::{Duration, Instant};
     use windows_sys::Win32::Foundation::POINT;
-    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+        GetAsyncKeyState, VK_CONTROL, VK_LBUTTON, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
+    };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         GetCursorPos, GetForegroundWindow, GetWindowThreadProcessId,
     };
@@ -83,6 +85,20 @@ where
                 }
 
                 let is_drag_select = drag_dist >= 12.0 && elapsed >= Duration::from_millis(120);
+
+                // 按住修饰键（Ctrl/Alt/Shift/Win）拖拽通常是截图、多选或缩放操作，不触发静默划词
+                let modifier_down = unsafe {
+                    ((GetAsyncKeyState(VK_CONTROL as i32) as u16) & 0x8000 != 0)
+                        || ((GetAsyncKeyState(VK_MENU as i32) as u16) & 0x8000 != 0)
+                        || ((GetAsyncKeyState(VK_SHIFT as i32) as u16) & 0x8000 != 0)
+                        || ((GetAsyncKeyState(VK_LWIN as i32) as u16) & 0x8000 != 0)
+                        || ((GetAsyncKeyState(VK_RWIN as i32) as u16) & 0x8000 != 0)
+                };
+                if modifier_down {
+                    was_down = is_down;
+                    last_click_up = None;
+                    continue;
+                }
 
                 let now = Instant::now();
                 let is_double_click = if let Some(prev) = last_click_up {
