@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "YikeTranslator",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "identifier": "com.yike.translator",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -25,8 +25,8 @@
       {
         "label": "toolbar",
         "title": "划词动作条",
-        "width": 168,
-        "height": 86,
+        "width": 142,
+        "height": 74,
         "decorations": false,
         "transparent": true,
         "alwaysOnTop": true,

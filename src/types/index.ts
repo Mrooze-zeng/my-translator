@@ -1,3 +1,5 @@
+export type ThemeMode = "system" | "light" | "dark";
+
 export interface AppConfig {
   selectionShortcut: string;
   screenshotShortcut: string;
@@ -11,6 +13,8 @@ export interface AppConfig {
   hidePopupOnBlur: boolean;
   selectionMode: "toolbar" | "popup";
   autoSelectionToolbar: boolean;
+  theme: ThemeMode;
+  autostart: boolean;
 }
 
 export interface TranslationResult {

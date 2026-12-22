@@ -4,9 +4,11 @@ import MainWindow from "./components/MainWindow";
 import SelectionToolbar from "./components/SelectionToolbar";
 import TranslatorPopup from "./components/TranslatorPopup";
 import ScreenshotOverlay from "./components/ScreenshotOverlay";
+import { useThemeSync } from "./hooks/useTheme";
 
 export default function App() {
   const [windowLabel, setWindowLabel] = useState<string>("main");
+  useThemeSync();
 
   useEffect(() => {
     try {

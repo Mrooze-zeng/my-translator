@@ -15,6 +15,7 @@ use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, State, WindowEvent};
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use translator::{ocr_and_translate_image, translate_text, TranslationResult};
 
@@ -82,12 +83,12 @@ fn show_toolbar_near_cursor(app: &AppHandle) {
                 let scale = monitor.scale_factor();
                 let mon_pos = monitor.position();
                 let mon_size = monitor.size();
-                let bar_w = 168.0 * scale;
-                let bar_h = 86.0 * scale;
+                let bar_w = 142.0 * scale;
+                let bar_h = 74.0 * scale;
 
                 // 水平居中于光标，垂直优先显示在光标上方（含 tooltip 留白）
                 let mut x = pos.x - bar_w / 2.0;
-                let mut y = pos.y - bar_h - 4.0 * scale;
+                let mut y = pos.y - bar_h - 2.0 * scale;
 
                 let min_x = mon_pos.x as f64 + 8.0;
                 let max_x = mon_pos.x as f64 + mon_size.width as f64 - bar_w - 8.0;
@@ -99,7 +100,7 @@ fn show_toolbar_near_cursor(app: &AppHandle) {
                 }
                 (x, y)
             } else {
-                (pos.x - 84.0, pos.y - 90.0)
+                (pos.x - 71.0, pos.y - 76.0)
             };
 
             let _ = toolbar.set_position(PhysicalPosition::new(x as i32, y as i32));
@@ -322,7 +323,11 @@ fn register_shortcuts(app: &AppHandle, cfg: &AppConfig) -> Result<(), String> {
 
 #[tauri::command]
 fn get_config(app: AppHandle) -> AppConfig {
-    load_config(&app)
+    let mut cfg = load_config(&app);
+    if let Ok(enabled) = app.autolaunch().is_enabled() {
+        cfg.autostart = enabled;
+    }
+    cfg
 }
 
 #[tauri::command]
@@ -333,7 +338,18 @@ fn update_config(
 ) -> Result<AppConfig, String> {
     register_shortcuts(&app, &config)?;
     watch.set_enabled(config.auto_selection_toolbar);
+
+    let autolaunch = app.autolaunch();
+    if config.autostart {
+        autolaunch
+            .enable()
+            .map_err(|e| format!("开启开机启动失败: {e}"))?;
+    } else {
+        let _ = autolaunch.disable();
+    }
+
     save_config(&app, &config)?;
+    let _ = app.emit("config-updated", config.clone());
     Ok(config)
 }
 
@@ -559,6 +575,10 @@ pub fn run() {
         .manage(MouseWatchState::default())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_autostart::init(
+            MacosLauncher::LaunchAgent,
+            Some(vec![]),
+        ))
         .setup(|app| {
             let handle = app.handle().clone();
             let cfg = load_config(&handle);

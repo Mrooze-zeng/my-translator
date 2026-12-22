@@ -199,7 +199,7 @@ export default function TranslatorPopup() {
   };
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#141416] text-neutral-100 shadow-[0_16px_48px_rgba(0,0,0,0.65)]">
+    <div className="flex h-screen w-screen flex-col overflow-hidden rounded-2xl border border-black/10 bg-white text-neutral-800 shadow-[0_14px_40px_rgba(0,0,0,0.18)] dark:border-white/10 dark:bg-[#141416] dark:text-neutral-100 dark:shadow-[0_16px_48px_rgba(0,0,0,0.65)]">
       {/* 顶部标题栏（可拖拽） */}
       <header
         data-tauri-drag-region
@@ -210,8 +210,8 @@ export default function TranslatorPopup() {
           title={pinned ? "取消钉住" : "钉住悬浮窗"}
           className={`flex h-7 w-7 items-center justify-center rounded-lg transition ${
             pinned
-              ? "bg-amber-500/20 text-amber-400"
-              : "text-neutral-400 hover:bg-white/10 hover:text-neutral-100"
+              ? "bg-amber-500/20 text-amber-600 dark:text-amber-400"
+              : "text-neutral-500 hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-neutral-100"
           }`}
         >
           <Pin className="h-3.5 w-3.5" />
@@ -221,14 +221,14 @@ export default function TranslatorPopup() {
           <button
             onClick={() => invoke("open_settings_cmd").catch(() => {})}
             title="打开设置"
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-white/10 hover:text-neutral-100"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-neutral-100"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
           </button>
           <button
             onClick={handleClose}
             title="关闭"
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-rose-500/20 hover:text-rose-400"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-rose-500/15 hover:text-rose-500 dark:text-neutral-400 dark:hover:bg-rose-500/20 dark:hover:text-rose-400"
           >
             <X className="h-4 w-4" />
           </button>
@@ -237,7 +237,7 @@ export default function TranslatorPopup() {
 
       <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-3 pb-3">
         {/* 可编辑原文输入卡片 */}
-        <section className="flex flex-col rounded-xl border border-white/10 bg-[#1b1b1e] p-2.5">
+        <section className="flex flex-col rounded-xl border border-black/10 bg-neutral-50 p-2.5 dark:border-white/10 dark:bg-[#1b1b1e]">
           <textarea
             value={draftText}
             onChange={(e) => setDraftText(e.target.value)}
@@ -249,7 +249,7 @@ export default function TranslatorPopup() {
             }}
             rows={3}
             placeholder="输入或粘贴需要翻译的文本…"
-            className="w-full resize-none bg-transparent text-[14px] leading-relaxed text-neutral-100 outline-none placeholder:text-neutral-500 select-text"
+            className="w-full resize-none bg-transparent text-[14px] leading-relaxed text-neutral-900 outline-none placeholder:text-neutral-400 select-text dark:text-neutral-100 dark:placeholder:text-neutral-500"
           />
 
           <div className="mt-2 flex items-center justify-between">
@@ -257,10 +257,10 @@ export default function TranslatorPopup() {
               <button
                 onClick={() => handleCopy(draftText, "source")}
                 title="复制原文"
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-white/10 hover:text-neutral-100"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-neutral-100"
               >
                 {copiedKey === "source" ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                  <Check className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-400" />
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}
@@ -268,27 +268,27 @@ export default function TranslatorPopup() {
               <button
                 onClick={handlePasteToInput}
                 title="粘贴剪贴板"
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-white/10 hover:text-neutral-100"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-neutral-100"
               >
                 <Clipboard className="h-3.5 w-3.5" />
               </button>
               <button
                 onClick={handleCleanLineBreaks}
                 title="合并换行"
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-white/10 hover:text-neutral-100"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-neutral-100"
               >
                 <WrapText className="h-3.5 w-3.5" />
               </button>
               <button
                 onClick={() => handleSpeak(draftText, payload.detectedLang)}
                 title="朗读原文"
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-white/10 hover:text-neutral-100"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-neutral-100"
               >
                 <Volume2 className="h-3.5 w-3.5" />
               </button>
 
               {payload.detectedLang && payload.detectedLang !== "auto" && (
-                <span className="ml-1 rounded-md bg-white/10 px-2 py-0.5 text-[11px] text-neutral-300">
+                <span className="ml-1 rounded-md bg-black/5 px-2 py-0.5 text-[11px] text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
                   {getLanguageLabel(payload.detectedLang)}
                 </span>
               )}
@@ -310,7 +310,7 @@ export default function TranslatorPopup() {
         </section>
 
         {/* 语言切换条 */}
-        <section className="flex items-center justify-between rounded-xl border border-white/10 bg-[#1b1b1e] px-2.5 py-1.5 text-xs">
+        <section className="flex items-center justify-between rounded-xl border border-black/10 bg-neutral-50 px-2.5 py-1.5 text-xs dark:border-white/10 dark:bg-[#1b1b1e]">
           <select
             value={sourceLang}
             onChange={(e) => {
@@ -318,10 +318,10 @@ export default function TranslatorPopup() {
               setSourceLang(v);
               handleTranslate(v, targetLang);
             }}
-            className="flex-1 bg-transparent px-1 py-0.5 text-neutral-200 outline-none cursor-pointer"
+            className="flex-1 bg-transparent px-1 py-0.5 text-neutral-700 outline-none cursor-pointer dark:text-neutral-200"
           >
             {SOURCE_LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code} className="bg-[#1b1b1e]">
+              <option key={l.code} value={l.code} className="bg-white dark:bg-[#1b1b1e]">
                 {l.label}
               </option>
             ))}
@@ -330,7 +330,7 @@ export default function TranslatorPopup() {
           <button
             onClick={handleSwapLang}
             title="互换语言"
-            className="mx-2 flex h-6 w-6 items-center justify-center rounded-md text-neutral-400 transition hover:bg-white/10 hover:text-neutral-100"
+            className="mx-2 flex h-6 w-6 items-center justify-center rounded-md text-neutral-500 transition hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-neutral-100"
           >
             <ArrowLeftRight className="h-3.5 w-3.5" />
           </button>
@@ -342,10 +342,10 @@ export default function TranslatorPopup() {
               setTargetLang(v);
               handleTranslate(sourceLang, v);
             }}
-            className="flex-1 bg-transparent px-1 py-0.5 text-neutral-200 outline-none cursor-pointer"
+            className="flex-1 bg-transparent px-1 py-0.5 text-neutral-700 outline-none cursor-pointer dark:text-neutral-200"
           >
             {TARGET_LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code} className="bg-[#1b1b1e]">
+              <option key={l.code} value={l.code} className="bg-white dark:bg-[#1b1b1e]">
                 {l.label}
               </option>
             ))}
@@ -353,26 +353,26 @@ export default function TranslatorPopup() {
         </section>
 
         {/* 翻译结果卡片 */}
-        <section className="flex flex-1 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#1b1b1e]">
+        <section className="flex flex-1 flex-col overflow-hidden rounded-xl border border-black/10 bg-neutral-50 dark:border-white/10 dark:bg-[#1b1b1e]">
           <button
             onClick={() => setResultExpanded((prev) => !prev)}
-            className="flex items-center justify-between px-3 py-2 text-xs hover:bg-white/5 transition"
+            className="flex items-center justify-between px-3 py-2 text-xs hover:bg-black/5 dark:hover:bg-white/5 transition"
           >
             <div className="flex items-center gap-2">
               <div className="flex h-5 w-5 items-center justify-center rounded-md bg-gradient-to-br from-indigo-500 to-sky-400 text-white">
                 <Sparkles className="h-3 w-3" />
               </div>
-              <span className="font-medium text-neutral-200">
+              <span className="font-medium text-neutral-700 dark:text-neutral-200">
                 {getEngineLabel(payload.engine)}
               </span>
             </div>
 
             <div className="flex items-center gap-1.5">
               {payload.loading && (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-500 dark:text-amber-400" />
               )}
               {payload.error && (
-                <AlertCircle className="h-3.5 w-3.5 text-rose-400" />
+                <AlertCircle className="h-3.5 w-3.5 text-rose-500 dark:text-rose-400" />
               )}
               {resultExpanded ? (
                 <ChevronUp className="h-4 w-4 text-neutral-400" />
@@ -383,19 +383,19 @@ export default function TranslatorPopup() {
           </button>
 
           {resultExpanded && (
-            <div className="flex flex-1 flex-col justify-between border-t border-white/5 px-3 py-2.5">
+            <div className="flex flex-1 flex-col justify-between border-t border-black/5 px-3 py-2.5 dark:border-white/5">
               {payload.loading ? (
-                <div className="py-4 text-xs text-neutral-400">
+                <div className="py-4 text-xs text-neutral-500 dark:text-neutral-400">
                   {payload.mode === "screenshot"
                     ? "正在识别截图文字并翻译…"
                     : "正在翻译…"}
                 </div>
               ) : payload.error ? (
-                <div className="text-xs leading-relaxed text-rose-400 select-text">
+                <div className="text-xs leading-relaxed text-rose-500 dark:text-rose-400 select-text">
                   {payload.error}
                 </div>
               ) : (
-                <div className="whitespace-pre-wrap text-[14px] leading-relaxed text-neutral-100 select-text">
+                <div className="whitespace-pre-wrap text-[14px] leading-relaxed text-neutral-900 select-text dark:text-neutral-100">
                   {payload.translatedText || "暂无结果"}
                 </div>
               )}
@@ -409,7 +409,7 @@ export default function TranslatorPopup() {
                           handleSpeak(payload.translatedText, targetLang)
                         }
                         title="朗读译文"
-                        className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-white/10 hover:text-neutral-100"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-neutral-100"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
                       </button>
@@ -418,10 +418,10 @@ export default function TranslatorPopup() {
                           handleCopy(payload.translatedText, "result")
                         }
                         title="复制译文"
-                        className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-white/10 hover:text-neutral-100"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-neutral-100"
                       >
                         {copiedKey === "result" ? (
-                          <Check className="h-3.5 w-3.5 text-emerald-400" />
+                          <Check className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-400" />
                         ) : (
                           <Copy className="h-3.5 w-3.5" />
                         )}
@@ -439,7 +439,7 @@ export default function TranslatorPopup() {
                         payload.engine === "google" ? "mymemory" : "google"
                       )
                     }
-                    className="rounded-md px-2 py-0.5 text-[11px] text-neutral-400 transition hover:bg-white/10 hover:text-neutral-200"
+                    className="rounded-md px-2 py-0.5 text-[11px] text-neutral-500 transition hover:bg-black/5 hover:text-neutral-800 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-neutral-200"
                   >
                     切换引擎重试
                   </button>
