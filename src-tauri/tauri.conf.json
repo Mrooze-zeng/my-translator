@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "YikeTranslator",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "identifier": "com.yike.translator",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -89,7 +89,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVCN0YwNzBCOTI0MzkyRDAKUldUUWtrT1NDd2QvVzVoRXhYbnlMUlo4RDBnKzJoSTZ0UitHckRKYm5uM0ZIM0J2U2lzMGVwN3AK",
       "endpoints": [
-        "https://github.com/Mrooze-zeng/my-translator/releases/latest/download/latest.json"
+        "https://github.com/Mrooze-zeng/yike-translator/releases/latest/download/latest.json"
       ]
     }
   }
