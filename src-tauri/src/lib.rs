@@ -225,6 +225,12 @@ fn trigger_selection_translate(app: AppHandle) {
 
 fn trigger_selection_silent(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
+        // 如果悬浮动作条当前正显示，跳过新的静默取词，避免覆盖已选中的文本
+        if let Some(toolbar) = app.get_webview_window("toolbar") {
+            if toolbar.is_visible().unwrap_or(false) {
+                return;
+            }
+        }
         // 给浏览器/编辑器留一点时间完成选区状态更新
         tokio::time::sleep(std::time::Duration::from_millis(70)).await;
         let Ok(Ok(selected)) = tokio::task::spawn_blocking(get_selected_text).await else {
