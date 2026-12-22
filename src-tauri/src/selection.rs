@@ -20,6 +20,41 @@ fn clone_image_data(img: ImageData<'_>) -> ImageData<'static> {
     }
 }
 
+/// 清理从网页/富文本应用复制出来的不可见字符、零宽空格与多余空白行。
+/// 并保留正常的段落换行结构。
+pub fn sanitize_captured_text(raw: &str) -> String {
+    let stripped: String = raw
+        .chars()
+        .filter_map(|c| match c {
+            // 移除常见网页隐藏/零宽控制字符
+            '\u{200B}' | '\u{200C}' | '\u{200D}' | '\u{2060}' | '\u{FEFF}' | '\u{00AD}' => None,
+            // 不间断空格转普通空格
+            '\u{00A0}' => Some(' '),
+            '\r' => None,
+            other => Some(other),
+        })
+        .collect();
+
+    let mut lines = Vec::new();
+    let mut empty_run = 0usize;
+    for line in stripped.split('\n') {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            empty_run += 1;
+            if empty_run <= 1 && !lines.is_empty() {
+                lines.push(String::new());
+            }
+        } else {
+            empty_run = 0;
+            // 压缩行内多余连续空格/制表符
+            let compact = trimmed.split_whitespace().collect::<Vec<_>>().join(" ");
+            lines.push(compact);
+        }
+    }
+
+    lines.join("\n").trim().to_string()
+}
+
 /// 模拟复制快捷键获取当前选中文本，并完整备份/恢复原剪贴板内容（支持纯文本与截图图片）。
 /// 全局加锁防止并发取词互相误读哨兵字符串或污染剪贴板。
 pub fn get_selected_text() -> Result<String, String> {
@@ -101,7 +136,7 @@ pub fn get_selected_text() -> Result<String, String> {
         }
     }
 
-    let cleaned = captured.trim().to_string();
+    let cleaned = sanitize_captured_text(&captured);
     if cleaned.is_empty() || cleaned.starts_with(SENTINEL_PREFIX) {
         return Err("未检测到选中文本，请先选中文字后再按快捷键".to_string());
     }

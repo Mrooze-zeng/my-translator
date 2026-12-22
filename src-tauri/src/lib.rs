@@ -559,12 +559,14 @@ fn toolbar_copy_cmd(state: State<'_, SelectionState>) -> Result<(), String> {
         .lock()
         .map(|g| g.clone())
         .map_err(|_| "划词缓存锁异常".to_string())?;
-    if text.trim().is_empty() {
+    let cleaned = selection::sanitize_captured_text(&text);
+    if cleaned.is_empty() {
         return Err("没有可复制的文本".to_string());
     }
     let mut clipboard = Clipboard::new().map_err(|e| format!("访问剪贴板失败: {e}"))?;
+    // 使用纯文本写入，避免携带网页 HTML 富文本标签与隐藏样式
     clipboard
-        .set_text(text)
+        .set_text(cleaned)
         .map_err(|e| format!("写入剪贴板失败: {e}"))?;
     Ok(())
 }
