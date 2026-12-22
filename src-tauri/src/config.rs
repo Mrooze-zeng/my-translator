@@ -24,6 +24,8 @@ pub struct AppConfig {
     pub theme: String, // "system" | "light" | "dark"
     #[serde(default)]
     pub autostart: bool,
+    #[serde(default = "default_true")]
+    pub auto_check_update: bool,
 }
 
 fn default_selection_mode() -> String {
@@ -55,6 +57,7 @@ impl Default for AppConfig {
             auto_selection_toolbar: true,
             theme: default_theme(),
             autostart: false,
+            auto_check_update: true,
         }
     }
 }

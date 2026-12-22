@@ -1,17 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getVersion } from "@tauri-apps/api/app";
+import { check, Update } from "@tauri-apps/plugin-updater";
+import { relaunch } from "@tauri-apps/plugin-process";
 import {
   ArrowLeftRight,
   Camera,
   Check,
   Copy,
+  Download,
   History,
   Languages,
   Loader2,
   Monitor,
   Moon,
   MousePointerClick,
+  RefreshCw,
   Search,
   Settings,
   Sparkles,
@@ -45,6 +50,7 @@ const DEFAULT_CONFIG: AppConfig = {
   autoSelectionToolbar: true,
   theme: "system",
   autostart: false,
+  autoCheckUpdate: true,
 };
 
 const OCR_PRESETS = [
@@ -91,6 +97,69 @@ export default function MainWindow() {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyQuery, setHistoryQuery] = useState("");
 
+  // 软件更新状态
+  const [appVersion, setAppVersion] = useState("0.1.3");
+  const [updateStatus, setUpdateStatus] = useState<
+    "idle" | "checking" | "available" | "latest" | "downloading" | "error"
+  >("idle");
+  const [availableUpdate, setAvailableUpdate] = useState<Update | null>(null);
+  const [updateMessage, setUpdateMessage] = useState<string | null>(null);
+  const [downloadProgress, setDownloadProgress] = useState<number>(0);
+
+  const handleCheckUpdate = useCallback(async (silent = false) => {
+    if (!silent) {
+      setUpdateStatus("checking");
+      setUpdateMessage(null);
+    }
+    try {
+      const update = await check();
+      if (update) {
+        setAvailableUpdate(update);
+        setUpdateStatus("available");
+        setUpdateMessage(
+          update.body ? update.body.slice(0, 240) : `发现新版本 v${update.version}`
+        );
+      } else if (!silent) {
+        setAvailableUpdate(null);
+        setUpdateStatus("latest");
+        setUpdateMessage("当前已是最新版本");
+      }
+    } catch (err) {
+      if (!silent) {
+        setUpdateStatus("error");
+        setUpdateMessage(`检查更新失败: ${String(err)}`);
+      }
+    }
+  }, []);
+
+  const handleInstallUpdate = async () => {
+    if (!availableUpdate) return;
+    setUpdateStatus("downloading");
+    setDownloadProgress(0);
+    setUpdateMessage("正在下载更新包…");
+    try {
+      let downloaded = 0;
+      let total = 0;
+      await availableUpdate.downloadAndInstall((event) => {
+        if (event.event === "Started") {
+          total = event.data.contentLength ?? 0;
+        } else if (event.event === "Progress") {
+          downloaded += event.data.chunkLength;
+          if (total > 0) {
+            setDownloadProgress(Math.min(100, Math.round((downloaded / total) * 100)));
+          }
+        } else if (event.event === "Finished") {
+          setDownloadProgress(100);
+          setUpdateMessage("下载完成，正在重启应用…");
+        }
+      });
+      await relaunch();
+    } catch (err) {
+      setUpdateStatus("error");
+      setUpdateMessage(`安装更新失败: ${String(err)}`);
+    }
+  };
+
   const loadInitialData = useCallback(async () => {
     try {
       const cfg = await invoke<AppConfig>("get_config");
@@ -98,6 +167,15 @@ export default function MainWindow() {
       setSourceLang(cfg.sourceLang);
       setTargetLang(cfg.targetLang);
       setEngine(cfg.textEngine);
+      if (cfg.autoCheckUpdate) {
+        handleCheckUpdate(true);
+      }
+    } catch {
+      // 忽略预览环境错误
+    }
+    try {
+      const ver = await getVersion();
+      setAppVersion(ver);
     } catch {
       // 忽略预览环境错误
     }
@@ -107,7 +185,7 @@ export default function MainWindow() {
     } catch {
       // 忽略预览环境错误
     }
-  }, []);
+  }, [handleCheckUpdate]);
 
   useEffect(() => {
     loadInitialData();
@@ -291,6 +369,9 @@ export default function MainWindow() {
               >
                 <Icon className="h-4 w-4" />
                 {item.label}
+                {item.id === "settings" && updateStatus === "available" && (
+                  <span className="ml-auto h-2 w-2 rounded-full bg-indigo-500" />
+                )}
               </button>
             );
           })}
@@ -654,6 +735,91 @@ export default function MainWindow() {
                   />
                   开机自动启动译刻翻译
                 </label>
+              </section>
+
+              {/* 软件更新（热更新） */}
+              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#18181b]">
+                <div className="mb-3 flex items-center justify-between">
+                  <div>
+                    <h2 className="text-sm font-semibold text-slate-900 dark:text-neutral-100">
+                      软件更新
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-400 dark:text-neutral-500">
+                      当前版本 v{appVersion} · 支持签名校验在线更新
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {updateStatus === "available" && availableUpdate && (
+                      <button
+                        type="button"
+                        onClick={handleInstallUpdate}
+                        className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition hover:bg-indigo-700"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        更新至 v{availableUpdate.version}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleCheckUpdate(false)}
+                      disabled={
+                        updateStatus === "checking" ||
+                        updateStatus === "downloading"
+                      }
+                      className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-600 disabled:opacity-50 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-200"
+                    >
+                      {updateStatus === "checking" ||
+                      updateStatus === "downloading" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      )}
+                      {updateStatus === "checking" ? "检查中…" : "检查更新"}
+                    </button>
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer dark:text-neutral-300">
+                  <input
+                    type="checkbox"
+                    checked={config.autoCheckUpdate}
+                    onChange={(e) =>
+                      setConfig({ ...config, autoCheckUpdate: e.target.checked })
+                    }
+                    className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  启动时自动检查新版本
+                </label>
+
+                {updateStatus === "downloading" && (
+                  <div className="mt-3">
+                    <div className="mb-1 flex justify-between text-[11px] text-slate-500 dark:text-neutral-400">
+                      <span>{updateMessage}</span>
+                      <span>{downloadProgress}%</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+                      <div
+                        className="h-full bg-indigo-600 transition-all"
+                        style={{ width: `${downloadProgress}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {updateMessage && updateStatus !== "downloading" && (
+                  <p
+                    className={`mt-2.5 text-xs leading-relaxed whitespace-pre-wrap ${
+                      updateStatus === "error"
+                        ? "text-rose-500"
+                        : updateStatus === "available"
+                        ? "text-indigo-600 dark:text-indigo-400"
+                        : "text-emerald-600 dark:text-emerald-400"
+                    }`}
+                  >
+                    {updateMessage}
+                  </p>
+                )}
               </section>
 
               {/* 快捷键设置 */}

@@ -15,6 +15,7 @@ export interface AppConfig {
   autoSelectionToolbar: boolean;
   theme: ThemeMode;
   autostart: boolean;
+  autoCheckUpdate: boolean;
 }
 
 export interface TranslationResult {
