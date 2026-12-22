@@ -38,6 +38,7 @@ const DEFAULT_CONFIG: AppConfig = {
   autoCopyResult: false,
   hidePopupOnBlur: true,
   selectionMode: "toolbar",
+  autoSelectionToolbar: true,
 };
 
 const OCR_PRESETS = [
@@ -105,6 +106,7 @@ export default function MainWindow() {
   useEffect(() => {
     loadInitialData();
     let unlisten: (() => void) | undefined;
+    let unlistenSettings: (() => void) | undefined;
     listen("history-updated", async () => {
       try {
         const items = await invoke<HistoryItem[]>("get_history");
@@ -115,8 +117,14 @@ export default function MainWindow() {
     }).then((fn) => {
       unlisten = fn;
     });
+    listen("open-settings", () => {
+      setActiveTab("settings");
+    }).then((fn) => {
+      unlistenSettings = fn;
+    });
     return () => {
       if (unlisten) unlisten();
+      if (unlistenSettings) unlistenSettings();
     };
   }, [loadInitialData]);
 
@@ -728,6 +736,20 @@ export default function MainWindow() {
                 </div>
 
                 <div className="mt-4 flex flex-col gap-2.5 text-xs text-slate-600">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={config.autoSelectionToolbar}
+                      onChange={(e) =>
+                        setConfig({
+                          ...config,
+                          autoSelectionToolbar: e.target.checked,
+                        })
+                      }
+                      className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    鼠标划词松开 / 双击选词后自动弹出悬浮动作条（免快捷键）
+                  </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"

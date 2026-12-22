@@ -1,5 +1,6 @@
 mod config;
 mod history;
+mod mouse_watch;
 mod screenshot;
 mod selection;
 mod translator;
@@ -7,8 +8,9 @@ mod translator;
 use arboard::Clipboard;
 use config::{load_config, save_config, AppConfig};
 use history::{append_history, clear_history, delete_history_item, load_history, HistoryItem};
+use mouse_watch::{start_mouse_watcher, MouseWatchState};
 use screenshot::{capture_primary_screen, clear_capture, crop_captured_base64, CapturedScreen, ScreenshotState};
-use selection::get_selected_text;
+use selection::{get_selected_text, trigger_paste};
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -80,12 +82,12 @@ fn show_toolbar_near_cursor(app: &AppHandle) {
                 let scale = monitor.scale_factor();
                 let mon_pos = monitor.position();
                 let mon_size = monitor.size();
-                let bar_w = 116.0 * scale;
-                let bar_h = 54.0 * scale;
+                let bar_w = 168.0 * scale;
+                let bar_h = 86.0 * scale;
 
-                // 水平居中于光标，垂直优先显示在光标上方
+                // 水平居中于光标，垂直优先显示在光标上方（含 tooltip 留白）
                 let mut x = pos.x - bar_w / 2.0;
-                let mut y = pos.y - bar_h - 10.0 * scale;
+                let mut y = pos.y - bar_h - 4.0 * scale;
 
                 let min_x = mon_pos.x as f64 + 8.0;
                 let max_x = mon_pos.x as f64 + mon_size.width as f64 - bar_w - 8.0;
@@ -93,11 +95,11 @@ fn show_toolbar_near_cursor(app: &AppHandle) {
 
                 x = x.clamp(min_x, max_x);
                 if y < min_y {
-                    y = pos.y + 18.0 * scale;
+                    y = pos.y + 8.0 * scale;
                 }
                 (x, y)
             } else {
-                (pos.x - 58.0, pos.y - 64.0)
+                (pos.x - 84.0, pos.y - 90.0)
             };
 
             let _ = toolbar.set_position(PhysicalPosition::new(x as i32, y as i32));
@@ -219,6 +221,34 @@ fn trigger_selection_translate(app: AppHandle) {
     });
 }
 
+fn trigger_selection_silent(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        // 给浏览器/编辑器留一点时间完成选区状态更新
+        tokio::time::sleep(std::time::Duration::from_millis(80)).await;
+        let Ok(Ok(selected)) = tokio::task::spawn_blocking(get_selected_text).await else {
+            return;
+        };
+        if selected.trim().is_empty() {
+            return;
+        }
+        let cfg = load_config(&app);
+        if cfg.selection_mode == "toolbar" {
+            let state = app.state::<SelectionState>();
+            if let Ok(mut guard) = state.text.lock() {
+                *guard = selected;
+            }
+            if let Some(popup) = app.get_webview_window("popup") {
+                if popup.is_visible().unwrap_or(false) {
+                    return;
+                }
+            }
+            show_toolbar_near_cursor(&app);
+        } else {
+            translate_text_into_popup(app, selected);
+        }
+    });
+}
+
 fn trigger_screenshot(app: AppHandle) {
     let state = app.state::<ScreenshotState>();
     // 先隐藏悬浮窗，避免遮挡截图
@@ -296,8 +326,13 @@ fn get_config(app: AppHandle) -> AppConfig {
 }
 
 #[tauri::command]
-fn update_config(app: AppHandle, config: AppConfig) -> Result<AppConfig, String> {
+fn update_config(
+    app: AppHandle,
+    watch: State<'_, MouseWatchState>,
+    config: AppConfig,
+) -> Result<AppConfig, String> {
     register_shortcuts(&app, &config)?;
+    watch.set_enabled(config.auto_selection_toolbar);
     save_config(&app, &config)?;
     Ok(config)
 }
@@ -484,6 +519,20 @@ fn toolbar_copy_cmd(state: State<'_, SelectionState>) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn toolbar_paste_cmd(app: AppHandle) -> Result<(), String> {
+    if let Some(toolbar) = app.get_webview_window("toolbar") {
+        let _ = toolbar.hide();
+    }
+    trigger_paste()
+}
+
+#[tauri::command]
+fn open_settings_cmd(app: AppHandle) {
+    show_main_window(&app);
+    let _ = app.emit("open-settings", ());
+}
+
+#[tauri::command]
 fn hide_popup_cmd(app: AppHandle) {
     if let Some(popup) = app.get_webview_window("popup") {
         let _ = popup.hide();
@@ -507,6 +556,7 @@ pub fn run() {
     tauri::Builder::default()
         .manage(ScreenshotState::default())
         .manage(SelectionState::default())
+        .manage(MouseWatchState::default())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|app| {
@@ -516,6 +566,10 @@ pub fn run() {
             if let Err(err) = register_shortcuts(&handle, &cfg) {
                 log::warn!("初始化全局快捷键失败: {err}");
             }
+
+            let watch_state = app.state::<MouseWatchState>();
+            watch_state.set_enabled(cfg.auto_selection_toolbar);
+            start_mouse_watcher(handle.clone(), watch_state.enabled.clone(), trigger_selection_silent);
 
             // 构建系统托盘
             let show_item = MenuItem::with_id(app, "show", "打开主界面", true, None::<&str>)?;
@@ -582,6 +636,8 @@ pub fn run() {
             hide_toolbar_cmd,
             toolbar_translate_cmd,
             toolbar_copy_cmd,
+            toolbar_paste_cmd,
+            open_settings_cmd,
             hide_popup_cmd,
             open_main_window_cmd,
             trigger_selection_from_ui,

@@ -57,3 +57,20 @@ pub fn get_selected_text() -> Result<String, String> {
 
     Ok(captured.trim().to_string())
 }
+
+/// 模拟粘贴快捷键（用于悬浮动作条的“粘贴”按钮）。
+pub fn trigger_paste() -> Result<(), String> {
+    let mut enigo = Enigo::new(&Settings::default())
+        .map_err(|e| format!("初始化键盘模拟失败: {e}"))?;
+
+    #[cfg(target_os = "macos")]
+    let modifier = Key::Meta;
+    #[cfg(not(target_os = "macos"))]
+    let modifier = Key::Control;
+
+    thread::sleep(Duration::from_millis(60));
+    let _ = enigo.key(modifier, Direction::Press);
+    let _ = enigo.key(Key::Unicode('v'), Direction::Click);
+    let _ = enigo.key(modifier, Direction::Release);
+    Ok(())
+}
