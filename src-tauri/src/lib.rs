@@ -181,7 +181,7 @@ fn translate_text_into_popup(app: AppHandle, selected: String) {
 
 fn trigger_selection_translate(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
-        let selected = match tokio::task::spawn_blocking(get_selected_text).await {
+        let selected = match tokio::task::spawn_blocking(|| get_selected_text(true)).await {
             Ok(Ok(text)) => text,
             Ok(Err(err)) => {
                 show_popup_near_cursor(&app);
@@ -226,7 +226,9 @@ fn trigger_selection_silent(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         // 给浏览器/编辑器留一点时间完成选区状态更新
         tokio::time::sleep(std::time::Duration::from_millis(80)).await;
-        let Ok(Ok(selected)) = tokio::task::spawn_blocking(get_selected_text).await else {
+        // 静默模式下禁止触碰非文本剪贴板（防止覆盖/清空用户截图或文件）
+        let Ok(Ok(selected)) = tokio::task::spawn_blocking(|| get_selected_text(false)).await
+        else {
             return;
         };
         if selected.trim().is_empty() {
