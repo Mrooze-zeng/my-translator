@@ -9,14 +9,18 @@ import {
   History,
   Languages,
   Loader2,
+  Monitor,
+  Moon,
   MousePointerClick,
   Search,
   Settings,
   Sparkles,
+  Sun,
   Trash2,
   Volume2,
 } from "lucide-react";
-import { AppConfig, HistoryItem, TranslationResult } from "../types";
+import { AppConfig, HistoryItem, ThemeMode, TranslationResult } from "../types";
+import { applyTheme } from "../hooks/useTheme";
 import {
   getEngineLabel,
   getLanguageLabel,
@@ -39,6 +43,8 @@ const DEFAULT_CONFIG: AppConfig = {
   hidePopupOnBlur: true,
   selectionMode: "toolbar",
   autoSelectionToolbar: true,
+  theme: "system",
+  autostart: false,
 };
 
 const OCR_PRESETS = [
@@ -192,6 +198,12 @@ export default function MainWindow() {
       setSourceLang(updated.sourceLang);
       setTargetLang(updated.targetLang);
       setSavedNotice("设置已保存并立即生效");
+      try {
+        localStorage.setItem("yike-theme", updated.theme);
+      } catch {
+        // noop
+      }
+      applyTheme(updated.theme);
       setTimeout(() => setSavedNotice(null), 2500);
     } catch (err) {
       setConfigError(String(err));
@@ -248,18 +260,18 @@ export default function MainWindow() {
   ];
 
   return (
-    <div className="flex h-screen w-screen bg-slate-50 text-slate-800 select-none">
+    <div className="flex h-screen w-screen bg-slate-50 text-slate-800 select-none dark:bg-[#111113] dark:text-neutral-100">
       {/* 左侧导航栏 */}
-      <aside className="flex w-52 flex-col border-r border-slate-200/80 bg-white px-3 py-5">
+      <aside className="flex w-52 flex-col border-r border-slate-200/80 bg-white px-3 py-5 dark:border-white/10 dark:bg-[#18181b]">
         <div className="mb-6 flex items-center gap-2.5 px-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 text-white shadow-sm">
             <Sparkles className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-sm font-semibold tracking-tight text-slate-900">
+            <h1 className="text-sm font-semibold tracking-tight text-slate-900 dark:text-neutral-100">
               译刻翻译
             </h1>
-            <p className="text-[11px] text-slate-400">划词 · 截图 · 轻译</p>
+            <p className="text-[11px] text-slate-400 dark:text-neutral-500">划词 · 截图 · 轻译</p>
           </div>
         </div>
 
@@ -273,8 +285,8 @@ export default function MainWindow() {
                 onClick={() => setActiveTab(item.id)}
                 className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                   active
-                    ? "bg-indigo-50 text-indigo-600"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    ? "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-neutral-100"
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -285,7 +297,7 @@ export default function MainWindow() {
         </nav>
 
         {/* 快捷操作与热键提示 */}
-        <div className="mt-4 space-y-2 rounded-2xl border border-slate-200/70 bg-slate-50/90 p-3">
+        <div className="mt-4 space-y-2 rounded-2xl border border-slate-200/70 bg-slate-50/90 p-3 dark:border-white/10 dark:bg-[#111113]/70">
           <button
             onClick={handleStartScreenshot}
             className="flex w-full items-center justify-between rounded-xl bg-indigo-600 px-3 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-indigo-700"
@@ -301,18 +313,18 @@ export default function MainWindow() {
 
           <button
             onClick={handleTriggerSelection}
-            className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-600"
+            className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-white/10 dark:bg-[#1f1f23] dark:text-neutral-200 dark:hover:border-indigo-400/50 dark:hover:text-indigo-300"
           >
             <span className="flex items-center gap-1.5">
               <MousePointerClick className="h-3.5 w-3.5" />
               划词翻译
             </span>
-            <kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">
+            <kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500 dark:bg-white/10 dark:text-neutral-400">
               {config.selectionShortcut}
             </kbd>
           </button>
 
-          <p className="px-0.5 text-[11px] leading-relaxed text-slate-400">
+          <p className="px-0.5 text-[11px] leading-relaxed text-slate-400 dark:text-neutral-500">
             关闭窗口将最小化至系统托盘，全局快捷键持续可用。
           </p>
         </div>
@@ -324,14 +336,14 @@ export default function MainWindow() {
           <div className="flex h-full flex-col p-6">
             {/* 顶部语言与引擎工具栏 */}
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
+              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm dark:border-white/10 dark:bg-[#18181b]">
                 <select
                   value={sourceLang}
                   onChange={(e) => setSourceLang(e.target.value)}
-                  className="rounded-lg bg-transparent px-2.5 py-1 text-sm font-medium text-slate-700 outline-none hover:bg-slate-50"
+                  className="rounded-lg bg-transparent px-2.5 py-1 text-sm font-medium text-slate-700 outline-none hover:bg-slate-50 dark:text-neutral-200 dark:hover:bg-white/10"
                 >
                   {SOURCE_LANGUAGES.map((l) => (
-                    <option key={l.code} value={l.code}>
+                    <option key={l.code} value={l.code} className="bg-white dark:bg-[#18181b]">
                       {l.label}
                     </option>
                   ))}
@@ -339,17 +351,17 @@ export default function MainWindow() {
                 <button
                   onClick={handleSwapLanguages}
                   title="互换语言"
-                  className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-indigo-600"
+                  className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-indigo-600 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-indigo-300"
                 >
                   <ArrowLeftRight className="h-4 w-4" />
                 </button>
                 <select
                   value={targetLang}
                   onChange={(e) => setTargetLang(e.target.value)}
-                  className="rounded-lg bg-transparent px-2.5 py-1 text-sm font-medium text-slate-700 outline-none hover:bg-slate-50"
+                  className="rounded-lg bg-transparent px-2.5 py-1 text-sm font-medium text-slate-700 outline-none hover:bg-slate-50 dark:text-neutral-200 dark:hover:bg-white/10"
                 >
                   {TARGET_LANGUAGES.map((l) => (
-                    <option key={l.code} value={l.code}>
+                    <option key={l.code} value={l.code} className="bg-white dark:bg-[#18181b]">
                       {l.label}
                     </option>
                   ))}
@@ -362,11 +374,11 @@ export default function MainWindow() {
                   onChange={(e) =>
                     setEngine(e.target.value as AppConfig["textEngine"])
                   }
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm outline-none hover:border-indigo-300"
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm outline-none hover:border-indigo-300 dark:border-white/10 dark:bg-[#18181b] dark:text-neutral-200"
                 >
-                  <option value="google">Google 免费（自动兜底）</option>
-                  <option value="mymemory">MyMemory 免费</option>
-                  <option value="openai">OpenAI 兼容接口</option>
+                  <option value="google" className="bg-white dark:bg-[#18181b]">Google 免费（自动兜底）</option>
+                  <option value="mymemory" className="bg-white dark:bg-[#18181b]">MyMemory 免费</option>
+                  <option value="openai" className="bg-white dark:bg-[#18181b]">OpenAI 兼容接口</option>
                 </select>
 
                 <button
@@ -386,7 +398,7 @@ export default function MainWindow() {
 
             {/* 原文与译文双栏 */}
             <div className="grid flex-1 grid-cols-1 gap-4 overflow-hidden md:grid-cols-2">
-              <div className="flex flex-col rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
+              <div className="flex flex-col rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#18181b]">
                 <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
                   <span>
                     原文
@@ -428,15 +440,15 @@ export default function MainWindow() {
                     }
                   }}
                   placeholder="在此输入或粘贴需要翻译的文本，按 Ctrl + Enter 快速翻译…"
-                  className="flex-1 resize-none bg-transparent text-[15px] leading-relaxed text-slate-800 outline-none placeholder:text-slate-300 select-text"
+                  className="flex-1 resize-none bg-transparent text-[15px] leading-relaxed text-slate-800 outline-none placeholder:text-slate-300 select-text dark:text-neutral-100 dark:placeholder:text-neutral-600"
                 />
-                <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-400">
+                <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-400 dark:border-white/10 dark:text-neutral-500">
                   <span>{sourceText.length} 字符</span>
                   <span>Ctrl + Enter 翻译</span>
                 </div>
               </div>
 
-              <div className="flex flex-col rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
+              <div className="flex flex-col rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#18181b]">
                 <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
                   <span>译文 · {getEngineLabel(engine)}</span>
                   <div className="flex items-center gap-1">
@@ -475,18 +487,18 @@ export default function MainWindow() {
                     {translateError}
                   </div>
                 ) : (
-                  <div className="flex-1 overflow-y-auto whitespace-pre-wrap text-[15px] leading-relaxed text-slate-800 select-text">
+                  <div className="flex-1 overflow-y-auto whitespace-pre-wrap text-[15px] leading-relaxed text-slate-800 select-text dark:text-neutral-100">
                     {translatedText ? (
                       translatedText
                     ) : (
-                      <span className="text-slate-300">
+                      <span className="text-slate-300 dark:text-neutral-600">
                         {translating ? "正在翻译中…" : "翻译结果将显示在这里"}
                       </span>
                     )}
                   </div>
                 )}
 
-                <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-400">
+                <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-400 dark:border-white/10 dark:text-neutral-500">
                   <span>{getLanguageLabel(targetLang)}</span>
                   <span>
                     {config.ocrApiKey
@@ -589,9 +601,64 @@ export default function MainWindow() {
         {activeTab === "settings" && (
           <div className="flex h-full flex-col overflow-y-auto p-6">
             <div className="mx-auto w-full max-w-2xl space-y-5">
+              {/* 外观与开机启动 */}
+              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#18181b]">
+                <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-neutral-100">
+                  外观与系统
+                </h2>
+
+                <div className="mb-4">
+                  <span className="mb-2 block text-xs font-medium text-slate-600 dark:text-neutral-400">
+                    界面主题
+                  </span>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        { id: "system", label: "跟随系统", icon: Monitor },
+                        { id: "light", label: "浅色模式", icon: Sun },
+                        { id: "dark", label: "深色模式", icon: Moon },
+                      ] as { id: ThemeMode; label: string; icon: typeof Monitor }[]
+                    ).map((opt) => {
+                      const Icon = opt.icon;
+                      const active = config.theme === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setConfig({ ...config, theme: opt.id });
+                            applyTheme(opt.id);
+                          }}
+                          className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition ${
+                            active
+                              ? "border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-indigo-400/60 dark:bg-indigo-500/20 dark:text-indigo-300"
+                              : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-white/20"
+                          }`}
+                        >
+                          <Icon className="h-3.5 w-3.5" />
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer dark:text-neutral-300">
+                  <input
+                    type="checkbox"
+                    checked={config.autostart}
+                    onChange={(e) =>
+                      setConfig({ ...config, autostart: e.target.checked })
+                    }
+                    className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  开机自动启动译刻翻译
+                </label>
+              </section>
+
               {/* 快捷键设置 */}
-              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-                <h2 className="mb-1 text-sm font-semibold text-slate-900">
+              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#18181b]">
+                <h2 className="mb-1 text-sm font-semibold text-slate-900 dark:text-neutral-100">
                   全局快捷键
                 </h2>
                 <p className="mb-4 text-xs text-slate-400">
@@ -633,8 +700,8 @@ export default function MainWindow() {
               </section>
 
               {/* 默认翻译设置 */}
-              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-                <h2 className="mb-4 text-sm font-semibold text-slate-900">
+              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#18181b]">
+                <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-neutral-100">
                   默认翻译偏好
                 </h2>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -782,9 +849,9 @@ export default function MainWindow() {
               </section>
 
               {/* 视觉大模型 OCR 配置 */}
-              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#18181b]">
                 <div className="mb-1 flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-slate-900">
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-neutral-100">
                     视觉大模型 OCR（截图翻译专用）
                   </h2>
                 </div>

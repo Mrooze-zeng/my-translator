@@ -20,6 +20,10 @@ pub struct AppConfig {
     pub selection_mode: String, // "toolbar" | "popup"
     #[serde(default = "default_true")]
     pub auto_selection_toolbar: bool,
+    #[serde(default = "default_theme")]
+    pub theme: String, // "system" | "light" | "dark"
+    #[serde(default)]
+    pub autostart: bool,
 }
 
 fn default_selection_mode() -> String {
@@ -28,6 +32,10 @@ fn default_selection_mode() -> String {
 
 fn default_true() -> bool {
     true
+}
+
+fn default_theme() -> String {
+    "system".to_string()
 }
 
 impl Default for AppConfig {
@@ -45,6 +53,8 @@ impl Default for AppConfig {
             hide_popup_on_blur: true,
             selection_mode: default_selection_mode(),
             auto_selection_toolbar: true,
+            theme: default_theme(),
+            autostart: false,
         }
     }
 }

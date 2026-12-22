@@ -69,26 +69,26 @@ export default function SelectionToolbar() {
   };
 
   return (
-    <div className="flex h-screen w-screen flex-col items-center justify-end bg-transparent pb-2 select-none">
-      {/* Hover 提示气泡 */}
-      <div className="mb-1.5 flex h-6 items-center justify-center">
+    <div className="flex h-screen w-screen flex-col items-center justify-end bg-transparent pb-1.5 select-none">
+      {/* 紧凑 Hover 提示气泡 */}
+      <div className="mb-1 flex h-5 items-center justify-center">
         {hoverTip && (
-          <div className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-800 shadow-md">
+          <div className="rounded-md border border-black/10 bg-white px-2 py-0.5 text-[10px] font-medium leading-tight text-neutral-800 shadow-sm dark:border-white/10 dark:bg-neutral-800 dark:text-neutral-100">
             {copied && hoverTip === "copy" ? "已复制" : TIP_LABELS[hoverTip]}
           </div>
         )}
       </div>
 
-      {/* 深色圆角胶囊 3 按钮 */}
-      <div className="flex items-center gap-0.5 rounded-2xl border border-white/10 bg-[#1a1a1c]/95 px-1.5 py-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.48)] backdrop-blur-md">
+      {/* 紧凑圆角胶囊：细腻边框 + 适中宽高，自适应浅色/深色主题 */}
+      <div className="flex h-10 items-center gap-0.5 rounded-[13px] border border-black/[0.12] bg-white/95 px-1 shadow-[0_4px_14px_rgba(0,0,0,0.14)] backdrop-blur-md dark:border-white/15 dark:bg-[#1c1c1e]/95 dark:shadow-[0_6px_18px_rgba(0,0,0,0.5)]">
         <button
           onClick={handleTranslate}
           onMouseEnter={() => setHoverTip("translate")}
           onMouseLeave={() => setHoverTip(null)}
           aria-label="翻译选中文本"
-          className="flex h-8 w-9 items-center justify-center rounded-xl text-white/90 transition hover:bg-white/15 hover:text-white active:scale-95"
+          className="flex h-8 w-8 items-center justify-center rounded-[9px] text-neutral-700 transition hover:bg-black/[0.08] hover:text-neutral-950 active:scale-95 dark:text-white/90 dark:hover:bg-white/15 dark:hover:text-white"
         >
-          <Languages className="h-[18px] w-[18px]" strokeWidth={1.9} />
+          <Languages className="h-[16px] w-[16px]" strokeWidth={1.9} />
         </button>
 
         <button
@@ -96,15 +96,15 @@ export default function SelectionToolbar() {
           onMouseEnter={() => setHoverTip("copy")}
           onMouseLeave={() => setHoverTip(null)}
           aria-label="复制"
-          className="flex h-8 w-9 items-center justify-center rounded-xl text-white/90 transition hover:bg-white/15 hover:text-white active:scale-95"
+          className="flex h-8 w-8 items-center justify-center rounded-[9px] text-neutral-700 transition hover:bg-black/[0.08] hover:text-neutral-950 active:scale-95 dark:text-white/90 dark:hover:bg-white/15 dark:hover:text-white"
         >
           {copied ? (
             <Check
-              className="h-[18px] w-[18px] text-emerald-400"
+              className="h-[16px] w-[16px] text-emerald-500 dark:text-emerald-400"
               strokeWidth={2.2}
             />
           ) : (
-            <Copy className="h-[17px] w-[17px]" strokeWidth={1.9} />
+            <Copy className="h-[15px] w-[15px]" strokeWidth={1.9} />
           )}
         </button>
 
@@ -113,9 +113,9 @@ export default function SelectionToolbar() {
           onMouseEnter={() => setHoverTip("paste")}
           onMouseLeave={() => setHoverTip(null)}
           aria-label="粘贴"
-          className="flex h-8 w-9 items-center justify-center rounded-xl text-white/90 transition hover:bg-white/15 hover:text-white active:scale-95"
+          className="flex h-8 w-8 items-center justify-center rounded-[9px] text-neutral-700 transition hover:bg-black/[0.08] hover:text-neutral-950 active:scale-95 dark:text-white/90 dark:hover:bg-white/15 dark:hover:text-white"
         >
-          <Clipboard className="h-[17px] w-[17px]" strokeWidth={1.9} />
+          <Clipboard className="h-[15px] w-[15px]" strokeWidth={1.9} />
         </button>
       </div>
     </div>
