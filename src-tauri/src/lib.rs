@@ -1,6 +1,7 @@
 mod config;
 mod history;
 mod mouse_watch;
+mod offline_ocr;
 mod screenshot;
 mod selection;
 mod translator;
@@ -426,22 +427,53 @@ async fn submit_screenshot_region(
     }
 
     let cfg = load_config(&app);
+    let use_offline = cfg.ocr_engine != "vision";
+    let engine_label = if use_offline {
+        format!("offline-ocr+{}", cfg.text_engine)
+    } else {
+        format!("vision:{}", cfg.ocr_model)
+    };
+
     show_popup_near_cursor(&app);
     let _ = app.emit(
         "popup-update",
         PopupPayload {
             mode: "screenshot".into(),
-            source_text: "正在识别截图文字…".into(),
+            source_text: if use_offline {
+                "正在本地离线识别截图文字…".into()
+            } else {
+                "正在识别截图文字…".into()
+            },
             translated_text: String::new(),
             detected_lang: "auto".into(),
             target_lang: cfg.target_lang.clone(),
-            engine: format!("vision:{}", cfg.ocr_model),
+            engine: engine_label.clone(),
             loading: true,
             error: None,
         },
     );
 
-    match ocr_and_translate_image(&cfg, &base64_img, &cfg.target_lang).await {
+    let ocr_result: Result<TranslationResult, String> = if use_offline {
+        let img_clone = base64_img.clone();
+        match tokio::task::spawn_blocking(move || offline_ocr::recognize_image_offline(&img_clone))
+            .await
+        {
+            Ok(Ok(recognized_text)) => {
+                translate_text(&cfg, &recognized_text, "auto", &cfg.target_lang, None)
+                    .await
+                    .map(|mut res| {
+                        res.engine = format!("offline-ocr+{}", res.engine);
+                        res
+                    })
+            }
+            Ok(Err(err)) => Err(err),
+            Err(e) => Err(format!("离线 OCR 任务异常: {e}")),
+        }
+    } else {
+        ocr_and_translate_image(&cfg, &base64_img, &cfg.target_lang).await
+    };
+
+    match ocr_result {
         Ok(res) => {
             if cfg.auto_copy_result {
                 if let Ok(mut cb) = Clipboard::new() {
@@ -481,7 +513,7 @@ async fn submit_screenshot_region(
                     translated_text: String::new(),
                     detected_lang: "auto".into(),
                     target_lang: cfg.target_lang,
-                    engine: format!("vision:{}", cfg.ocr_model),
+                    engine: engine_label,
                     loading: false,
                     error: Some(err),
                 },

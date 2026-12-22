@@ -26,6 +26,12 @@ pub struct AppConfig {
     pub autostart: bool,
     #[serde(default = "default_true")]
     pub auto_check_update: bool,
+    #[serde(default = "default_ocr_engine")]
+    pub ocr_engine: String, // "offline" | "vision"
+}
+
+fn default_ocr_engine() -> String {
+    "offline".to_string()
 }
 
 fn default_selection_mode() -> String {
@@ -58,6 +64,7 @@ impl Default for AppConfig {
             theme: default_theme(),
             autostart: false,
             auto_check_update: true,
+            ocr_engine: default_ocr_engine(),
         }
     }
 }

@@ -16,6 +16,7 @@ export interface AppConfig {
   theme: ThemeMode;
   autostart: boolean;
   autoCheckUpdate: boolean;
+  ocrEngine: "offline" | "vision";
 }
 
 export interface TranslationResult {

@@ -51,6 +51,7 @@ const DEFAULT_CONFIG: AppConfig = {
   theme: "system",
   autostart: false,
   autoCheckUpdate: true,
+  ocrEngine: "offline",
 };
 
 const OCR_PRESETS = [
@@ -582,7 +583,9 @@ export default function MainWindow() {
                 <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-400 dark:border-white/10 dark:text-neutral-500">
                   <span>{getLanguageLabel(targetLang)}</span>
                   <span>
-                    {config.ocrApiKey
+                    {config.ocrEngine === "offline"
+                      ? "本地离线 OCR 已就绪"
+                      : config.ocrApiKey
                       ? "视觉 OCR 已就绪"
                       : "未配置视觉 OCR Key"}
                   </span>
@@ -1014,79 +1017,118 @@ export default function MainWindow() {
                 </div>
               </section>
 
-              {/* 视觉大模型 OCR 配置 */}
+              {/* 截图 OCR 配置 */}
               <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#18181b]">
                 <div className="mb-1 flex items-center justify-between">
                   <h2 className="text-sm font-semibold text-slate-900 dark:text-neutral-100">
-                    视觉大模型 OCR（截图翻译专用）
+                    截图 OCR 识别方案
                   </h2>
                 </div>
-                <p className="mb-3 text-xs text-slate-400">
-                  支持任意 OpenAI 兼容多模态接口（GPT-4o-mini、Qwen-VL、Ollama 等），API Key 仅存储在本地配置目录。
+                <p className="mb-3 text-xs text-slate-400 dark:text-neutral-500">
+                  默认使用 Windows 系统自带离线 OCR，免 Key 即开即用；也可切换为 OpenAI 兼容视觉大模型。
                 </p>
 
-                <div className="mb-4 flex flex-wrap gap-2">
-                  {OCR_PRESETS.map((preset) => (
-                    <button
-                      key={preset.name}
-                      onClick={() =>
-                        setConfig({
-                          ...config,
-                          ocrBaseUrl: preset.baseUrl,
-                          ocrModel: preset.model,
-                        })
-                      }
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-indigo-400/50 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300"
-                    >
-                      {preset.name}
-                    </button>
-                  ))}
+                <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfig({ ...config, ocrEngine: "offline" })}
+                    className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
+                      config.ocrEngine === "offline"
+                        ? "border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-indigo-400/60 dark:bg-indigo-500/20 dark:text-indigo-300"
+                        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-white/20"
+                    }`}
+                  >
+                    <div className="font-medium">Windows 本地离线 OCR（推荐）</div>
+                    <div className="mt-0.5 text-[11px] opacity-75">
+                      系统自带、离线免 Key、识别后走默认翻译引擎
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfig({ ...config, ocrEngine: "vision" })}
+                    className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
+                      config.ocrEngine === "vision"
+                        ? "border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-indigo-400/60 dark:bg-indigo-500/20 dark:text-indigo-300"
+                        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-white/20"
+                    }`}
+                  >
+                    <div className="font-medium">视觉大模型 OCR（API）</div>
+                    <div className="mt-0.5 text-[11px] opacity-75">
+                      OpenAI 兼容多模态接口，适合复杂排版
+                    </div>
+                  </button>
                 </div>
 
-                <div className="space-y-3">
-                  <label className="block">
-                    <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
-                      Base URL
-                    </span>
-                    <input
-                      value={config.ocrBaseUrl}
-                      onChange={(e) =>
-                        setConfig({ ...config, ocrBaseUrl: e.target.value })
-                      }
-                      placeholder="https://api.openai.com/v1"
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
-                    />
-                  </label>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <label className="block">
-                      <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
-                        API Key
-                      </span>
-                      <input
-                        type="password"
-                        value={config.ocrApiKey}
-                        onChange={(e) =>
-                          setConfig({ ...config, ocrApiKey: e.target.value })
-                        }
-                        placeholder="sk-..."
-                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
-                      />
-                    </label>
-                    <label className="block">
-                      <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
-                        视觉模型名称
-                      </span>
-                      <input
-                        value={config.ocrModel}
-                        onChange={(e) =>
-                          setConfig({ ...config, ocrModel: e.target.value })
-                        }
-                        placeholder="gpt-4o-mini"
-                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
-                      />
-                    </label>
-                  </div>
-                </div>
+                {config.ocrEngine === "vision" ? (
+                  <>
+                    <div className="mb-4 flex flex-wrap gap-2">
+                      {OCR_PRESETS.map((preset) => (
+                        <button
+                          key={preset.name}
+                          onClick={() =>
+                            setConfig({
+                              ...config,
+                              ocrBaseUrl: preset.baseUrl,
+                              ocrModel: preset.model,
+                            })
+                          }
+                          className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-indigo-400/50 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300"
+                        >
+                          {preset.name}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="space-y-3">
+                      <label className="block">
+                        <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
+                          Base URL
+                        </span>
+                        <input
+                          value={config.ocrBaseUrl}
+                          onChange={(e) =>
+                            setConfig({ ...config, ocrBaseUrl: e.target.value })
+                          }
+                          placeholder="https://api.openai.com/v1"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
+                        />
+                      </label>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <label className="block">
+                          <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
+                            API Key
+                          </span>
+                          <input
+                            type="password"
+                            value={config.ocrApiKey}
+                            onChange={(e) =>
+                              setConfig({ ...config, ocrApiKey: e.target.value })
+                            }
+                            placeholder="sk-..."
+                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
+                          />
+                        </label>
+                        <label className="block">
+                          <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
+                            视觉模型名称
+                          </span>
+                          <input
+                            value={config.ocrModel}
+                            onChange={(e) =>
+                              setConfig({ ...config, ocrModel: e.target.value })
+                            }
+                            placeholder="gpt-4o-mini"
+                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <p className="rounded-xl border border-emerald-200/70 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                    已启用 Windows 原生离线 OCR（<code>Windows.Media.Ocr</code>），识别无需联网或 API Key；若需识别竖排/复杂表格，可随时切换上方「视觉大模型 OCR」。
+                  </p>
+                )}
               </section>
 
               {/* 保存按钮与状态 */}
