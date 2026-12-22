@@ -1,42 +1,61 @@
-# 译刻翻译（Tauri v2 桌面划词与截图翻译）
+<p align="center">
+  <img src="src-tauri/icons/icon.png" width="84" height="84" alt="译刻翻译 Logo" />
+</p>
 
-一款轻量的跨平台桌面翻译工具（Windows 优先），基于 **Tauri v2 + React + TypeScript + Tailwind CSS** 构建。
+<h1 align="center">译刻翻译（YikeTranslator）</h1>
+
+<p align="center">
+  一款轻量、优雅的桌面划词与截图翻译软件，基于 <strong>Tauri v2 + React + TypeScript + Tailwind CSS</strong> 构建。
+</p>
+
+<p align="center">
+  <a href="https://github.com/Mrooze-zeng/yike-translator/releases/latest">
+    <img src="https://img.shields.io/github/v/release/Mrooze-zeng/yike-translator?style=flat-square&color=4f46e5" alt="Latest Release" />
+  </a>
+  <a href="https://github.com/Mrooze-zeng/yike-translator/actions">
+    <img src="https://img.shields.io/github/actions/workflow/status/Mrooze-zeng/yike-translator/release.yml?style=flat-square" alt="Build Status" />
+  </a>
+</p>
+
+---
+
+## 界面预览
+
+| 浅色模式 | 深色模式 |
+| :---: | :---: |
+| ![浅色模式](docs/screenshots/main-light.png) | ![深色模式](docs/screenshots/main-dark.png) |
+
+---
 
 ## 核心功能
 
-- **划词动作条与划词翻译（默认 `Alt+D`）**：在任意应用中选中文字后按下快捷键，默认在鼠标上方弹出深色胶囊动作条，提供 **翻译** 与 **复制** 两个快捷选项（也可在设置中切换为「直接弹出翻译结果」）。
-- **截图翻译（默认 `Alt+S`）**：全屏框选屏幕区域，调用 OpenAI 兼容视觉大模型 API 识别文字并直接翻译。
-- **免费在线翻译开箱即用**：内置 Google 免费翻译接口，失败时自动兜底 MyMemory 免费接口，无需 API Key。
-- **多窗口与系统托盘**：
-  - `main`：主界面（双栏手动翻译、历史记录搜索管理、全局快捷键与 OCR 设置）
-  - `popup`：无边框置顶悬浮结果窗（支持拖拽、钉住、换源重译、朗读、失焦自动隐藏）
-  - `screenshot`：全屏截图框选遮罩（实时尺寸显示、右键或 `Esc` 取消）
-  - 关闭主窗口时隐藏至系统托盘，全局快捷键持续可用。
-- **本地历史记录**：自动保存最近 100 条翻译记录（支持手动/划词/截图标签筛选、搜索、复制、删除与清空）。
+- **划词即弹动作条（免快捷键）**
+  - 鼠标拖拽划词或双击选词后，自动在光标上方弹出紧凑无边框胶囊条（**翻译 / 复制 / 粘贴**）。
+  - **输入框智能避让**：自动检测光标插入符（Caret）、可编辑控件及终端窗口，在输入框内划词不会抢焦点或打断输入。
+  - **剪贴板安全保护**：完整备份并恢复文本与截图图片，避免污染或清空剪贴板中的截图。
+- **划词翻译（默认 `Alt+D`）**
+  - 支持「弹出动作条」与「直接弹出翻译卡片」两种模式。
+  - 翻译卡片支持置顶钉住、可编辑原文重译、合并换行、朗读、语言互换与引擎切换。
+- **截图翻译（默认 `Alt+S`）**
+  - 全屏拖拽框选任意区域，调用 OpenAI 兼容视觉大模型 API 识别文字并直接翻译。
+- **免费在线翻译开箱即用**
+  - 内置 Google 免费翻译接口，失败时自动兜底 MyMemory 免费接口；也支持切换到 OpenAI 兼容接口。
+- **主题、开机启动与热更新**
+  - 支持 **跟随系统 / 浅色模式 / 深色模式** 实时多窗口同步切换。
+  - 支持 **开机自动启动** 与系统托盘常驻。
+  - 支持基于 **`tauri-plugin-updater`** 的签名校验在线热更新（可在「偏好设置 → 软件更新」一键检查并升级）。
+- **本地历史记录**
+  - 自动保存最近 100 条翻译记录，支持按关键字搜索、复制、单条删除与清空。
 
-## 运行环境要求
+---
 
-- Node.js 18+
-- Rust 工具链（`rustup` / `cargo`）
-- Windows：WebView2 运行时（Windows 10/11 通常已自带）
+## 下载与安装
 
-## 快速开始
+前往 [Releases 页面](https://github.com/Mrooze-zeng/yike-translator/releases/latest) 下载最新的 Windows 安装包（`.exe` / `.msi`），安装后即可使用。
 
-```bash
-# 1. 安装前端依赖
-npm install
+> 提示：已安装 `v0.1.3` 及以上版本的用户，可直接在软件「偏好设置 → 软件更新」中一键在线升级。
 
-# 2. 启动桌面端开发模式
-npm run tauri dev
-
-# 3. 构建发布安装包
-npm run tauri build
-```
-
-> 提示：如需更换应用图标，准备一张 1024×1024 的 PNG 图片后执行：
-> ```bash
-> npx tauri icon path/to/your-icon.png
-> ```
+---
 
 ## 截图翻译（视觉 OCR）配置
 
@@ -47,29 +66,57 @@ npm run tauri build
 - **硅基流动**：`https://api.siliconflow.cn/v1` / `Qwen/Qwen2.5-VL-7B-Instruct`
 - **Ollama 本地**：`http://localhost:11434/v1` / `llava`
 
-填入对应的 `API Key` 并保存即可使用截图翻译。所有配置与 API Key 仅存储在本地应用配置目录（`config.json`）。
+填入对应的 `API Key` 并保存即可使用。所有配置与 API Key 仅存储在本地应用配置目录（`config.json`）。
+
+---
+
+## 本地开发与构建
+
+环境要求：Node.js 18+、Rust 工具链、Windows 需安装 Visual Studio **「使用 C++ 的桌面开发」**（MSVC `link.exe`）。
+
+```bash
+# 1. 克隆仓库（Windows 下建议放在 NTFS 本地目录）
+git clone https://github.com/Mrooze-zeng/yike-translator.git
+cd yike-translator
+
+# 2. 安装前端依赖
+npm install
+
+# 3. 启动桌面端开发调试
+npm run tauri dev
+
+# 4. 构建发布安装包
+npm run tauri build
+```
+
+---
 
 ## 项目结构
 
 ```text
-my-translator/
+yike-translator/
+├── docs/screenshots/            # README 预览截图
 ├── src/
-│   ├── App.tsx                  # 按窗口 label 路由
-│   ├── types/index.ts           # 数据结构定义
+│   ├── App.tsx                  # 多窗口路由
+│   ├── hooks/useTheme.ts        # 深浅色与跟随系统同步
+│   ├── types/index.ts           # 类型定义
 │   ├── utils/languages.ts       # 语言与引擎名称映射
 │   └── components/
-│       ├── MainWindow.tsx       # 主界面
-│       ├── TranslatorPopup.tsx  # 划词/截图悬浮结果窗
+│       ├── MainWindow.tsx       # 主界面（翻译 / 历史 / 设置 / 更新）
+│       ├── SelectionToolbar.tsx # 划词悬浮动作条
+│       ├── TranslatorPopup.tsx  # 翻译结果悬浮卡片
 │       └── ScreenshotOverlay.tsx# 全屏截图框选遮罩
 └── src-tauri/
     ├── Cargo.toml
     ├── tauri.conf.json
     ├── capabilities/default.json
+    ├── icons/                   # 统一蓝紫渐变 Sparkles 图标
     └── src/
-        ├── lib.rs               # 入口、托盘、全局快捷键与 commands
+        ├── lib.rs               # 入口、托盘、快捷键、自动启动与热更新
         ├── config.rs            # 配置持久化
         ├── history.rs           # 历史记录持久化
-        ├── selection.rs         # 模拟复制划词取词
+        ├── mouse_watch.rs       # 鼠标划词监听与输入框避让
+        ├── selection.rs         # 选区读取与剪贴板安全恢复
         ├── screenshot.rs        # 截屏与区域裁剪
         └── translator.rs        # 免费翻译 + OpenAI 兼容视觉 OCR
 ```
