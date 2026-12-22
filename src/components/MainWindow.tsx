@@ -1,0 +1,860 @@
+import { useCallback, useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import {
+  ArrowLeftRight,
+  Camera,
+  Check,
+  Copy,
+  History,
+  Languages,
+  Loader2,
+  MousePointerClick,
+  Search,
+  Settings,
+  Sparkles,
+  Trash2,
+  Volume2,
+} from "lucide-react";
+import { AppConfig, HistoryItem, TranslationResult } from "../types";
+import {
+  getEngineLabel,
+  getLanguageLabel,
+  SOURCE_LANGUAGES,
+  TARGET_LANGUAGES,
+} from "../utils/languages";
+
+type TabId = "translate" | "history" | "settings";
+
+const DEFAULT_CONFIG: AppConfig = {
+  selectionShortcut: "Alt+D",
+  screenshotShortcut: "Alt+S",
+  sourceLang: "auto",
+  targetLang: "zh-CN",
+  textEngine: "google",
+  ocrBaseUrl: "https://api.openai.com/v1",
+  ocrApiKey: "",
+  ocrModel: "gpt-4o-mini",
+  autoCopyResult: false,
+  hidePopupOnBlur: true,
+  selectionMode: "toolbar",
+};
+
+const OCR_PRESETS = [
+  {
+    name: "OpenAI",
+    baseUrl: "https://api.openai.com/v1",
+    model: "gpt-4o-mini",
+  },
+  {
+    name: "通义千问 Qwen-VL",
+    baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    model: "qwen-vl-plus",
+  },
+  {
+    name: "硅基流动",
+    baseUrl: "https://api.siliconflow.cn/v1",
+    model: "Qwen/Qwen2.5-VL-7B-Instruct",
+  },
+  {
+    name: "Ollama 本地",
+    baseUrl: "http://localhost:11434/v1",
+    model: "llava",
+  },
+];
+
+export default function MainWindow() {
+  const [activeTab, setActiveTab] = useState<TabId>("translate");
+  const [config, setConfig] = useState<AppConfig>(DEFAULT_CONFIG);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [configError, setConfigError] = useState<string | null>(null);
+
+  // 翻译状态
+  const [sourceLang, setSourceLang] = useState("auto");
+  const [targetLang, setTargetLang] = useState("zh-CN");
+  const [engine, setEngine] = useState<AppConfig["textEngine"]>("google");
+  const [sourceText, setSourceText] = useState("");
+  const [translatedText, setTranslatedText] = useState("");
+  const [detectedLang, setDetectedLang] = useState("");
+  const [translating, setTranslating] = useState(false);
+  const [translateError, setTranslateError] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // 历史记录
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [historyQuery, setHistoryQuery] = useState("");
+
+  const loadInitialData = useCallback(async () => {
+    try {
+      const cfg = await invoke<AppConfig>("get_config");
+      setConfig(cfg);
+      setSourceLang(cfg.sourceLang);
+      setTargetLang(cfg.targetLang);
+      setEngine(cfg.textEngine);
+    } catch {
+      // 忽略预览环境错误
+    }
+    try {
+      const items = await invoke<HistoryItem[]>("get_history");
+      setHistory(items);
+    } catch {
+      // 忽略预览环境错误
+    }
+  }, []);
+
+  useEffect(() => {
+    loadInitialData();
+    let unlisten: (() => void) | undefined;
+    listen("history-updated", async () => {
+      try {
+        const items = await invoke<HistoryItem[]>("get_history");
+        setHistory(items);
+      } catch {
+        // noop
+      }
+    }).then((fn) => {
+      unlisten = fn;
+    });
+    return () => {
+      if (unlisten) unlisten();
+    };
+  }, [loadInitialData]);
+
+  const handleCopy = async (text: string, key: string) => {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(key);
+      setTimeout(() => setCopiedId(null), 1500);
+    } catch {
+      // noop
+    }
+  };
+
+  const handleSpeak = (text: string, lang: string) => {
+    if (!text || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = lang === "auto" ? "zh-CN" : lang;
+    window.speechSynthesis.speak(utter);
+  };
+
+  const handleTranslate = async () => {
+    if (!sourceText.trim() || translating) return;
+    setTranslating(true);
+    setTranslateError(null);
+    try {
+      const res = await invoke<TranslationResult>("translate_cmd", {
+        text: sourceText,
+        sourceLang,
+        targetLang,
+        engine,
+        mode: "manual",
+      });
+      setTranslatedText(res.translatedText);
+      setDetectedLang(res.detectedLang);
+      if (config.autoCopyResult) {
+        await navigator.clipboard.writeText(res.translatedText).catch(() => {});
+      }
+    } catch (err) {
+      setTranslateError(String(err));
+    } finally {
+      setTranslating(false);
+    }
+  };
+
+  const handleSwapLanguages = () => {
+    const nextSource = targetLang;
+    const nextTarget = sourceLang === "auto" ? "en" : sourceLang;
+    setSourceLang(nextSource);
+    setTargetLang(nextTarget);
+    if (translatedText) {
+      setSourceText(translatedText);
+      setTranslatedText(sourceText);
+    }
+  };
+
+  const handleSaveConfig = async () => {
+    setConfigError(null);
+    setSavedNotice(null);
+    try {
+      const updated = await invoke<AppConfig>("update_config", { config });
+      setConfig(updated);
+      setEngine(updated.textEngine);
+      setSourceLang(updated.sourceLang);
+      setTargetLang(updated.targetLang);
+      setSavedNotice("设置已保存并立即生效");
+      setTimeout(() => setSavedNotice(null), 2500);
+    } catch (err) {
+      setConfigError(String(err));
+    }
+  };
+
+  const handleDeleteHistory = async (id: string) => {
+    try {
+      const items = await invoke<HistoryItem[]>("remove_history_item", { id });
+      setHistory(items);
+    } catch {
+      // noop
+    }
+  };
+
+  const handleClearHistory = async () => {
+    try {
+      await invoke("clear_all_history");
+      setHistory([]);
+    } catch {
+      // noop
+    }
+  };
+
+  const handleStartScreenshot = async () => {
+    try {
+      await invoke("start_screenshot_cmd");
+    } catch (err) {
+      setTranslateError(String(err));
+    }
+  };
+
+  const handleTriggerSelection = async () => {
+    try {
+      await invoke("trigger_selection_from_ui");
+    } catch (err) {
+      setTranslateError(String(err));
+    }
+  };
+
+  const filteredHistory = history.filter((item) => {
+    const q = historyQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      item.sourceText.toLowerCase().includes(q) ||
+      item.translatedText.toLowerCase().includes(q)
+    );
+  });
+
+  const navItems: { id: TabId; label: string; icon: typeof Languages }[] = [
+    { id: "translate", label: "文本翻译", icon: Languages },
+    { id: "history", label: "历史记录", icon: History },
+    { id: "settings", label: "偏好设置", icon: Settings },
+  ];
+
+  return (
+    <div className="flex h-screen w-screen bg-slate-50 text-slate-800 select-none">
+      {/* 左侧导航栏 */}
+      <aside className="flex w-52 flex-col border-r border-slate-200/80 bg-white px-3 py-5">
+        <div className="mb-6 flex items-center gap-2.5 px-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 text-white shadow-sm">
+            <Sparkles className="h-5 w-5" />
+          </div>
+          <div>
+            <h1 className="text-sm font-semibold tracking-tight text-slate-900">
+              译刻翻译
+            </h1>
+            <p className="text-[11px] text-slate-400">划词 · 截图 · 轻译</p>
+          </div>
+        </div>
+
+        <nav className="flex flex-1 flex-col gap-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                  active
+                    ? "bg-indigo-50 text-indigo-600"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* 快捷操作与热键提示 */}
+        <div className="mt-4 space-y-2 rounded-2xl border border-slate-200/70 bg-slate-50/90 p-3">
+          <button
+            onClick={handleStartScreenshot}
+            className="flex w-full items-center justify-between rounded-xl bg-indigo-600 px-3 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-indigo-700"
+          >
+            <span className="flex items-center gap-1.5">
+              <Camera className="h-3.5 w-3.5" />
+              截图翻译
+            </span>
+            <kbd className="rounded bg-white/20 px-1.5 py-0.5 text-[10px]">
+              {config.screenshotShortcut}
+            </kbd>
+          </button>
+
+          <button
+            onClick={handleTriggerSelection}
+            className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-600"
+          >
+            <span className="flex items-center gap-1.5">
+              <MousePointerClick className="h-3.5 w-3.5" />
+              划词翻译
+            </span>
+            <kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">
+              {config.selectionShortcut}
+            </kbd>
+          </button>
+
+          <p className="px-0.5 text-[11px] leading-relaxed text-slate-400">
+            关闭窗口将最小化至系统托盘，全局快捷键持续可用。
+          </p>
+        </div>
+      </aside>
+
+      {/* 右侧主内容区 */}
+      <main className="flex flex-1 flex-col overflow-hidden">
+        {activeTab === "translate" && (
+          <div className="flex h-full flex-col p-6">
+            {/* 顶部语言与引擎工具栏 */}
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
+                <select
+                  value={sourceLang}
+                  onChange={(e) => setSourceLang(e.target.value)}
+                  className="rounded-lg bg-transparent px-2.5 py-1 text-sm font-medium text-slate-700 outline-none hover:bg-slate-50"
+                >
+                  {SOURCE_LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  onClick={handleSwapLanguages}
+                  title="互换语言"
+                  className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-indigo-600"
+                >
+                  <ArrowLeftRight className="h-4 w-4" />
+                </button>
+                <select
+                  value={targetLang}
+                  onChange={(e) => setTargetLang(e.target.value)}
+                  className="rounded-lg bg-transparent px-2.5 py-1 text-sm font-medium text-slate-700 outline-none hover:bg-slate-50"
+                >
+                  {TARGET_LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <select
+                  value={engine}
+                  onChange={(e) =>
+                    setEngine(e.target.value as AppConfig["textEngine"])
+                  }
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm outline-none hover:border-indigo-300"
+                >
+                  <option value="google">Google 免费（自动兜底）</option>
+                  <option value="mymemory">MyMemory 免费</option>
+                  <option value="openai">OpenAI 兼容接口</option>
+                </select>
+
+                <button
+                  onClick={handleTranslate}
+                  disabled={translating || !sourceText.trim()}
+                  className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {translating ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Languages className="h-3.5 w-3.5" />
+                  )}
+                  立即翻译
+                </button>
+              </div>
+            </div>
+
+            {/* 原文与译文双栏 */}
+            <div className="grid flex-1 grid-cols-1 gap-4 overflow-hidden md:grid-cols-2">
+              <div className="flex flex-col rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
+                <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
+                  <span>
+                    原文
+                    {detectedLang && sourceLang === "auto"
+                      ? ` · 检测到 ${getLanguageLabel(detectedLang)}`
+                      : ""}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {sourceText && (
+                      <>
+                        <button
+                          onClick={() => handleSpeak(sourceText, sourceLang)}
+                          className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                          title="朗读原文"
+                        >
+                          <Volume2 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            setSourceText("");
+                            setTranslatedText("");
+                            setTranslateError(null);
+                          }}
+                          className="rounded-lg px-1.5 py-0.5 text-[11px] text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                        >
+                          清空
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <textarea
+                  value={sourceText}
+                  onChange={(e) => setSourceText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                      e.preventDefault();
+                      handleTranslate();
+                    }
+                  }}
+                  placeholder="在此输入或粘贴需要翻译的文本，按 Ctrl + Enter 快速翻译…"
+                  className="flex-1 resize-none bg-transparent text-[15px] leading-relaxed text-slate-800 outline-none placeholder:text-slate-300 select-text"
+                />
+                <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-400">
+                  <span>{sourceText.length} 字符</span>
+                  <span>Ctrl + Enter 翻译</span>
+                </div>
+              </div>
+
+              <div className="flex flex-col rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
+                <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
+                  <span>译文 · {getEngineLabel(engine)}</span>
+                  <div className="flex items-center gap-1">
+                    {translatedText && (
+                      <>
+                        <button
+                          onClick={() => handleSpeak(translatedText, targetLang)}
+                          className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                          title="朗读译文"
+                        >
+                          <Volume2 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleCopy(translatedText, "main-result")}
+                          className="flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] text-slate-500 hover:bg-slate-100 hover:text-indigo-600"
+                        >
+                          {copiedId === "main-result" ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-emerald-500" />
+                              已复制
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              复制
+                            </>
+                          )}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {translateError ? (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs leading-relaxed text-rose-700 select-text">
+                    {translateError}
+                  </div>
+                ) : (
+                  <div className="flex-1 overflow-y-auto whitespace-pre-wrap text-[15px] leading-relaxed text-slate-800 select-text">
+                    {translatedText ? (
+                      translatedText
+                    ) : (
+                      <span className="text-slate-300">
+                        {translating ? "正在翻译中…" : "翻译结果将显示在这里"}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-400">
+                  <span>{getLanguageLabel(targetLang)}</span>
+                  <span>
+                    {config.ocrApiKey
+                      ? "视觉 OCR 已就绪"
+                      : "未配置视觉 OCR Key"}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "history" && (
+          <div className="flex h-full flex-col p-6">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div className="relative flex-1 max-w-md">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  value={historyQuery}
+                  onChange={(e) => setHistoryQuery(e.target.value)}
+                  placeholder="搜索历史原文或译文…"
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 shadow-sm outline-none focus:border-indigo-400 select-text"
+                />
+              </div>
+              {history.length > 0 && (
+                <button
+                  onClick={handleClearHistory}
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  清空记录
+                </button>
+              )}
+            </div>
+
+            <div className="flex-1 space-y-3 overflow-y-auto pr-1">
+              {filteredHistory.length === 0 ? (
+                <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white/60 text-sm text-slate-400">
+                  <History className="mb-2 h-8 w-8 text-slate-300" />
+                  暂无符合条件的翻译记录
+                </div>
+              ) : (
+                filteredHistory.map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:border-indigo-200"
+                  >
+                    <div className="mb-2 flex items-center justify-between text-[11px] text-slate-400">
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 font-medium text-indigo-600">
+                          {item.mode === "selection"
+                            ? "划词"
+                            : item.mode === "screenshot"
+                            ? "截图"
+                            : "手动"}
+                        </span>
+                        <span>
+                          {getLanguageLabel(item.sourceLang)} →{" "}
+                          {getLanguageLabel(item.targetLang)}
+                        </span>
+                        <span>{getEngineLabel(item.engine)}</span>
+                        <span>{item.createdAt}</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() =>
+                            handleCopy(item.translatedText, item.id)
+                          }
+                          className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-indigo-600"
+                          title="复制译文"
+                        >
+                          {copiedId === item.id ? (
+                            <Check className="h-3.5 w-3.5 text-emerald-500" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                        <button
+                          onClick={() => handleDeleteHistory(item.id)}
+                          className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          title="删除"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                    <p className="mb-1.5 text-xs leading-relaxed text-slate-500 line-clamp-2 select-text">
+                      {item.sourceText}
+                    </p>
+                    <p className="text-sm leading-relaxed text-slate-800 line-clamp-3 select-text">
+                      {item.translatedText}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {activeTab === "settings" && (
+          <div className="flex h-full flex-col overflow-y-auto p-6">
+            <div className="mx-auto w-full max-w-2xl space-y-5">
+              {/* 快捷键设置 */}
+              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+                <h2 className="mb-1 text-sm font-semibold text-slate-900">
+                  全局快捷键
+                </h2>
+                <p className="mb-4 text-xs text-slate-400">
+                  支持组合键格式，例如 <code>Alt+D</code>、
+                  <code>Ctrl+Shift+S</code>、<code>Alt+Q</code>
+                </p>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                      划词翻译快捷键
+                    </span>
+                    <input
+                      value={config.selectionShortcut}
+                      onChange={(e) =>
+                        setConfig({
+                          ...config,
+                          selectionShortcut: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-400 select-text"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                      截图翻译快捷键
+                    </span>
+                    <input
+                      value={config.screenshotShortcut}
+                      onChange={(e) =>
+                        setConfig({
+                          ...config,
+                          screenshotShortcut: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-400 select-text"
+                    />
+                  </label>
+                </div>
+              </section>
+
+              {/* 默认翻译设置 */}
+              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+                <h2 className="mb-4 text-sm font-semibold text-slate-900">
+                  默认翻译偏好
+                </h2>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <label className="block">
+                    <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                      默认文本引擎
+                    </span>
+                    <select
+                      value={config.textEngine}
+                      onChange={(e) =>
+                        setConfig({
+                          ...config,
+                          textEngine: e.target.value as AppConfig["textEngine"],
+                        })
+                      }
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-400"
+                    >
+                      <option value="google">Google 免费</option>
+                      <option value="mymemory">MyMemory 免费</option>
+                      <option value="openai">OpenAI 兼容</option>
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                      默认源语言
+                    </span>
+                    <select
+                      value={config.sourceLang}
+                      onChange={(e) =>
+                        setConfig({ ...config, sourceLang: e.target.value })
+                      }
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-400"
+                    >
+                      {SOURCE_LANGUAGES.map((l) => (
+                        <option key={l.code} value={l.code}>
+                          {l.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                      默认目标语言
+                    </span>
+                    <select
+                      value={config.targetLang}
+                      onChange={(e) =>
+                        setConfig({ ...config, targetLang: e.target.value })
+                      }
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-400"
+                    >
+                      {TARGET_LANGUAGES.map((l) => (
+                        <option key={l.code} value={l.code}>
+                          {l.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <div className="mt-4">
+                  <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                    划词触发行为
+                  </span>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfig({ ...config, selectionMode: "toolbar" })
+                      }
+                      className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
+                        config.selectionMode === "toolbar"
+                          ? "border-indigo-400 bg-indigo-50 text-indigo-700"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                      }`}
+                    >
+                      <div className="font-medium">弹出动作条（翻译 / 复制）</div>
+                      <div className="mt-0.5 text-[11px] opacity-75">
+                        在鼠标上方显示深色胶囊条，按需选择
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfig({ ...config, selectionMode: "popup" })
+                      }
+                      className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
+                        config.selectionMode === "popup"
+                          ? "border-indigo-400 bg-indigo-50 text-indigo-700"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                      }`}
+                    >
+                      <div className="font-medium">直接弹出翻译结果</div>
+                      <div className="mt-0.5 text-[11px] opacity-75">
+                        跳过动作条，立即翻译并展示结果卡片
+                      </div>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex flex-col gap-2.5 text-xs text-slate-600">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={config.autoCopyResult}
+                      onChange={(e) =>
+                        setConfig({
+                          ...config,
+                          autoCopyResult: e.target.checked,
+                        })
+                      }
+                      className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    翻译完成后自动复制译文到剪贴板
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={config.hidePopupOnBlur}
+                      onChange={(e) =>
+                        setConfig({
+                          ...config,
+                          hidePopupOnBlur: e.target.checked,
+                        })
+                      }
+                      className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    划词悬浮窗失去焦点时自动隐藏（未钉住状态）
+                  </label>
+                </div>
+              </section>
+
+              {/* 视觉大模型 OCR 配置 */}
+              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+                <div className="mb-1 flex items-center justify-between">
+                  <h2 className="text-sm font-semibold text-slate-900">
+                    视觉大模型 OCR（截图翻译专用）
+                  </h2>
+                </div>
+                <p className="mb-3 text-xs text-slate-400">
+                  支持任意 OpenAI 兼容多模态接口（GPT-4o-mini、Qwen-VL、Ollama 等），API Key 仅存储在本地配置目录。
+                </p>
+
+                <div className="mb-4 flex flex-wrap gap-2">
+                  {OCR_PRESETS.map((preset) => (
+                    <button
+                      key={preset.name}
+                      onClick={() =>
+                        setConfig({
+                          ...config,
+                          ocrBaseUrl: preset.baseUrl,
+                          ocrModel: preset.model,
+                        })
+                      }
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600"
+                    >
+                      {preset.name}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="space-y-3">
+                  <label className="block">
+                    <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                      Base URL
+                    </span>
+                    <input
+                      value={config.ocrBaseUrl}
+                      onChange={(e) =>
+                        setConfig({ ...config, ocrBaseUrl: e.target.value })
+                      }
+                      placeholder="https://api.openai.com/v1"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-400 select-text"
+                    />
+                  </label>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                        API Key
+                      </span>
+                      <input
+                        type="password"
+                        value={config.ocrApiKey}
+                        onChange={(e) =>
+                          setConfig({ ...config, ocrApiKey: e.target.value })
+                        }
+                        placeholder="sk-..."
+                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-400 select-text"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                        视觉模型名称
+                      </span>
+                      <input
+                        value={config.ocrModel}
+                        onChange={(e) =>
+                          setConfig({ ...config, ocrModel: e.target.value })
+                        }
+                        placeholder="gpt-4o-mini"
+                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-400 select-text"
+                      />
+                    </label>
+                  </div>
+                </div>
+              </section>
+
+              {/* 保存按钮与状态 */}
+              <div className="flex items-center justify-between pb-4">
+                <div className="text-xs">
+                  {configError && (
+                    <span className="text-rose-600">{configError}</span>
+                  )}
+                  {savedNotice && (
+                    <span className="text-emerald-600">{savedNotice}</span>
+                  )}
+                </div>
+                <button
+                  onClick={handleSaveConfig}
+                  className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700"
+                >
+                  保存设置
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
