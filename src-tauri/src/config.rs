@@ -18,10 +18,16 @@ pub struct AppConfig {
     pub hide_popup_on_blur: bool,
     #[serde(default = "default_selection_mode")]
     pub selection_mode: String, // "toolbar" | "popup"
+    #[serde(default = "default_true")]
+    pub auto_selection_toolbar: bool,
 }
 
 fn default_selection_mode() -> String {
     "toolbar".to_string()
+}
+
+fn default_true() -> bool {
+    true
 }
 
 impl Default for AppConfig {
@@ -38,6 +44,7 @@ impl Default for AppConfig {
             auto_copy_result: false,
             hide_popup_on_blur: true,
             selection_mode: default_selection_mode(),
+            auto_selection_toolbar: true,
         }
     }
 }

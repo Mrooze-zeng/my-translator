@@ -3,18 +3,29 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
+  AlertCircle,
+  ArrowLeftRight,
   Check,
+  ChevronDown,
+  ChevronUp,
+  Clipboard,
   Copy,
-  ExternalLink,
+  Languages,
   Loader2,
   Pin,
-  PinOff,
-  RefreshCw,
+  SlidersHorizontal,
+  Sparkles,
   Volume2,
+  WrapText,
   X,
 } from "lucide-react";
 import { AppConfig, PopupPayload, TranslationResult } from "../types";
-import { getEngineLabel, getLanguageLabel } from "../utils/languages";
+import {
+  getEngineLabel,
+  getLanguageLabel,
+  SOURCE_LANGUAGES,
+  TARGET_LANGUAGES,
+} from "../utils/languages";
 
 const INITIAL_PAYLOAD: PopupPayload = {
   mode: "selection",
@@ -29,9 +40,13 @@ const INITIAL_PAYLOAD: PopupPayload = {
 
 export default function TranslatorPopup() {
   const [payload, setPayload] = useState<PopupPayload>(INITIAL_PAYLOAD);
+  const [draftText, setDraftText] = useState("");
+  const [sourceLang, setSourceLang] = useState("auto");
+  const [targetLang, setTargetLang] = useState("zh-CN");
   const [pinned, setPinned] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [hideOnBlur, setHideOnBlur] = useState(true);
+  const [resultExpanded, setResultExpanded] = useState(true);
   const pinnedRef = useRef(pinned);
   const hideOnBlurRef = useRef(hideOnBlur);
 
@@ -45,15 +60,23 @@ export default function TranslatorPopup() {
 
   useEffect(() => {
     invoke<AppConfig>("get_config")
-      .then((cfg) => setHideOnBlur(cfg.hidePopupOnBlur))
+      .then((cfg) => {
+        setHideOnBlur(cfg.hidePopupOnBlur);
+        setSourceLang(cfg.sourceLang);
+        setTargetLang(cfg.targetLang);
+      })
       .catch(() => {});
 
     let unlistenUpdate: (() => void) | undefined;
     let unlistenFocus: (() => void) | undefined;
 
     listen<PopupPayload>("popup-update", (event) => {
-      setPayload(event.payload);
-      setCopied(false);
+      const next = event.payload;
+      setPayload(next);
+      setDraftText(next.sourceText);
+      if (next.targetLang) setTargetLang(next.targetLang);
+      setResultExpanded(true);
+      setCopiedKey(null);
     }).then((fn) => {
       unlistenUpdate = fn;
     });
@@ -89,15 +112,28 @@ export default function TranslatorPopup() {
     }
   };
 
-  const handleCopy = async () => {
-    if (!payload.translatedText) return;
+  const handleCopy = async (text: string, key: string) => {
+    if (!text) return;
     try {
-      await navigator.clipboard.writeText(payload.translatedText);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 1500);
     } catch {
       // noop
     }
+  };
+
+  const handlePasteToInput = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) setDraftText(text);
+    } catch {
+      // noop
+    }
+  };
+
+  const handleCleanLineBreaks = () => {
+    setDraftText((prev) => prev.replace(/\s*\r?\n\s*/g, " ").trim());
   };
 
   const handleSpeak = (text: string, lang: string) => {
@@ -108,23 +144,42 @@ export default function TranslatorPopup() {
     window.speechSynthesis.speak(utter);
   };
 
-  const handleRetranslate = async (engine: string) => {
-    if (!payload.sourceText.trim()) return;
-    setPayload((prev) => ({ ...prev, loading: true, error: null, engine }));
+  const handleTranslate = async (
+    nextSource = sourceLang,
+    nextTarget = targetLang,
+    nextEngine?: string
+  ) => {
+    const query = draftText.trim();
+    if (!query) return;
+
+    const eng = nextEngine ?? (payload.engine.startsWith("vision:") ? "google" : payload.engine);
+    setPayload((prev) => ({
+      ...prev,
+      sourceText: query,
+      loading: true,
+      error: null,
+      engine: eng,
+      targetLang: nextTarget,
+    }));
+    setResultExpanded(true);
+
     try {
       const res = await invoke<TranslationResult>("translate_cmd", {
-        text: payload.sourceText,
-        sourceLang: "auto",
-        targetLang: payload.targetLang,
-        engine,
+        text: query,
+        sourceLang: nextSource,
+        targetLang: nextTarget,
+        engine: eng,
         mode: payload.mode,
       });
       setPayload((prev) => ({
         ...prev,
+        sourceText: res.sourceText,
         translatedText: res.translatedText,
         detectedLang: res.detectedLang,
+        targetLang: res.targetLang,
         engine: res.engine,
         loading: false,
+        error: null,
       }));
     } catch (err) {
       setPayload((prev) => ({
@@ -135,137 +190,265 @@ export default function TranslatorPopup() {
     }
   };
 
+  const handleSwapLang = () => {
+    const nextS = targetLang;
+    const nextT = sourceLang === "auto" ? "en" : sourceLang;
+    setSourceLang(nextS);
+    setTargetLang(nextT);
+    handleTranslate(nextS, nextT);
+  };
+
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 shadow-2xl backdrop-blur-md">
-      {/* 可拖拽顶部标题栏 */}
+    <div className="flex h-screen w-screen flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#141416] text-neutral-100 shadow-[0_16px_48px_rgba(0,0,0,0.65)]">
+      {/* 顶部标题栏（可拖拽） */}
       <header
         data-tauri-drag-region
-        className="flex items-center justify-between border-b border-slate-100 px-3.5 py-2.5 cursor-move"
+        className="flex items-center justify-between px-3 py-2 cursor-move"
       >
-        <div
-          data-tauri-drag-region
-          className="flex items-center gap-2 text-xs font-medium text-slate-700"
+        <button
+          onClick={handleTogglePin}
+          title={pinned ? "取消钉住" : "钉住悬浮窗"}
+          className={`flex h-7 w-7 items-center justify-center rounded-lg transition ${
+            pinned
+              ? "bg-amber-500/20 text-amber-400"
+              : "text-neutral-400 hover:bg-white/10 hover:text-neutral-100"
+          }`}
         >
-          <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-[11px] text-indigo-600">
-            {payload.mode === "screenshot" ? "截图翻译" : "划词翻译"}
-          </span>
-          <span className="text-slate-400">
-            {getLanguageLabel(payload.detectedLang)} →{" "}
-            {getLanguageLabel(payload.targetLang)}
-          </span>
-        </div>
+          <Pin className="h-3.5 w-3.5" />
+        </button>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
           <button
-            onClick={handleTogglePin}
-            title={pinned ? "取消钉住" : "钉住悬浮窗"}
-            className={`rounded-lg p-1.5 transition ${
-              pinned
-                ? "bg-indigo-50 text-indigo-600"
-                : "text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            }`}
+            onClick={() => invoke("open_settings_cmd").catch(() => {})}
+            title="打开设置"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-white/10 hover:text-neutral-100"
           >
-            {pinned ? (
-              <Pin className="h-3.5 w-3.5" />
-            ) : (
-              <PinOff className="h-3.5 w-3.5" />
-            )}
-          </button>
-          <button
-            onClick={() => invoke("open_main_window_cmd").catch(() => {})}
-            title="打开主窗口"
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
+            <SlidersHorizontal className="h-3.5 w-3.5" />
           </button>
           <button
             onClick={handleClose}
             title="关闭"
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-rose-500/20 hover:text-rose-400"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
       </header>
 
-      {/* 内容区 */}
-      <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-3 text-sm">
-        {payload.sourceText && (
-          <div className="rounded-xl bg-slate-50 p-2.5 text-xs leading-relaxed text-slate-500 select-text">
-            {payload.sourceText}
-          </div>
-        )}
-
-        {payload.loading ? (
-          <div className="flex flex-1 items-center justify-center gap-2 text-xs text-slate-400">
-            <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />
-            <span>
-              {payload.mode === "screenshot" ? "正在识别并翻译…" : "正在翻译…"}
-            </span>
-          </div>
-        ) : payload.error ? (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs leading-relaxed text-rose-700 select-text">
-            {payload.error}
-          </div>
-        ) : (
-          <div className="flex-1 whitespace-pre-wrap text-[14px] leading-relaxed text-slate-800 select-text">
-            {payload.translatedText || "暂无结果"}
-          </div>
-        )}
-      </div>
-
-      {/* 底部操作栏 */}
-      <footer className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-3.5 py-2 text-[11px] text-slate-400">
-        <div className="flex items-center gap-1.5">
-          <span>{getEngineLabel(payload.engine)}</span>
-          {payload.mode === "selection" && payload.sourceText && (
-            <button
-              onClick={() =>
-                handleRetranslate(
-                  payload.engine === "google" ? "mymemory" : "google"
-                )
+      <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-3 pb-3">
+        {/* 可编辑原文输入卡片 */}
+        <section className="flex flex-col rounded-xl border border-white/10 bg-[#1b1b1e] p-2.5">
+          <textarea
+            value={draftText}
+            onChange={(e) => setDraftText(e.target.value)}
+            onKeyDown={(e) => {
+              if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                e.preventDefault();
+                handleTranslate();
               }
-              title="切换免费引擎重新翻译"
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-slate-500 hover:bg-slate-200/70 hover:text-indigo-600"
-            >
-              <RefreshCw className="h-3 w-3" />
-              换源
-            </button>
-          )}
-        </div>
+            }}
+            rows={3}
+            placeholder="输入或粘贴需要翻译的文本…"
+            className="w-full resize-none bg-transparent text-[14px] leading-relaxed text-neutral-100 outline-none placeholder:text-neutral-500 select-text"
+          />
 
-        <div className="flex items-center gap-1">
-          {payload.translatedText && (
-            <>
+          <div className="mt-2 flex items-center justify-between">
+            <div className="flex items-center gap-1">
               <button
-                onClick={() =>
-                  handleSpeak(payload.translatedText, payload.targetLang)
-                }
-                title="朗读译文"
-                className="rounded-lg p-1 text-slate-500 hover:bg-slate-200/70 hover:text-slate-800"
+                onClick={() => handleCopy(draftText, "source")}
+                title="复制原文"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-white/10 hover:text-neutral-100"
+              >
+                {copiedKey === "source" ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+              </button>
+              <button
+                onClick={handlePasteToInput}
+                title="粘贴剪贴板"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-white/10 hover:text-neutral-100"
+              >
+                <Clipboard className="h-3.5 w-3.5" />
+              </button>
+              <button
+                onClick={handleCleanLineBreaks}
+                title="合并换行"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-white/10 hover:text-neutral-100"
+              >
+                <WrapText className="h-3.5 w-3.5" />
+              </button>
+              <button
+                onClick={() => handleSpeak(draftText, payload.detectedLang)}
+                title="朗读原文"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-white/10 hover:text-neutral-100"
               >
                 <Volume2 className="h-3.5 w-3.5" />
               </button>
-              <button
-                onClick={handleCopy}
-                className="flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-indigo-700"
-              >
-                {copied ? (
-                  <>
-                    <Check className="h-3 w-3" />
-                    已复制
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3 w-3" />
-                    复制
-                  </>
+
+              {payload.detectedLang && payload.detectedLang !== "auto" && (
+                <span className="ml-1 rounded-md bg-white/10 px-2 py-0.5 text-[11px] text-neutral-300">
+                  {getLanguageLabel(payload.detectedLang)}
+                </span>
+              )}
+            </div>
+
+            <button
+              onClick={() => handleTranslate()}
+              disabled={payload.loading || !draftText.trim()}
+              title="重新翻译 (Ctrl+Enter)"
+              className="flex h-7 w-9 items-center justify-center rounded-lg bg-[#b85d19] text-white transition hover:bg-[#cf6b20] disabled:opacity-45"
+            >
+              {payload.loading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Languages className="h-4 w-4" />
+              )}
+            </button>
+          </div>
+        </section>
+
+        {/* 语言切换条 */}
+        <section className="flex items-center justify-between rounded-xl border border-white/10 bg-[#1b1b1e] px-2.5 py-1.5 text-xs">
+          <select
+            value={sourceLang}
+            onChange={(e) => {
+              const v = e.target.value;
+              setSourceLang(v);
+              handleTranslate(v, targetLang);
+            }}
+            className="flex-1 bg-transparent px-1 py-0.5 text-neutral-200 outline-none cursor-pointer"
+          >
+            {SOURCE_LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code} className="bg-[#1b1b1e]">
+                {l.label}
+              </option>
+            ))}
+          </select>
+
+          <button
+            onClick={handleSwapLang}
+            title="互换语言"
+            className="mx-2 flex h-6 w-6 items-center justify-center rounded-md text-neutral-400 transition hover:bg-white/10 hover:text-neutral-100"
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5" />
+          </button>
+
+          <select
+            value={targetLang}
+            onChange={(e) => {
+              const v = e.target.value;
+              setTargetLang(v);
+              handleTranslate(sourceLang, v);
+            }}
+            className="flex-1 bg-transparent px-1 py-0.5 text-neutral-200 outline-none cursor-pointer"
+          >
+            {TARGET_LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code} className="bg-[#1b1b1e]">
+                {l.label}
+              </option>
+            ))}
+          </select>
+        </section>
+
+        {/* 翻译结果卡片 */}
+        <section className="flex flex-1 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#1b1b1e]">
+          <button
+            onClick={() => setResultExpanded((prev) => !prev)}
+            className="flex items-center justify-between px-3 py-2 text-xs hover:bg-white/5 transition"
+          >
+            <div className="flex items-center gap-2">
+              <div className="flex h-5 w-5 items-center justify-center rounded-md bg-gradient-to-br from-indigo-500 to-sky-400 text-white">
+                <Sparkles className="h-3 w-3" />
+              </div>
+              <span className="font-medium text-neutral-200">
+                {getEngineLabel(payload.engine)}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              {payload.loading && (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" />
+              )}
+              {payload.error && (
+                <AlertCircle className="h-3.5 w-3.5 text-rose-400" />
+              )}
+              {resultExpanded ? (
+                <ChevronUp className="h-4 w-4 text-neutral-400" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-neutral-400" />
+              )}
+            </div>
+          </button>
+
+          {resultExpanded && (
+            <div className="flex flex-1 flex-col justify-between border-t border-white/5 px-3 py-2.5">
+              {payload.loading ? (
+                <div className="py-4 text-xs text-neutral-400">
+                  {payload.mode === "screenshot"
+                    ? "正在识别截图文字并翻译…"
+                    : "正在翻译…"}
+                </div>
+              ) : payload.error ? (
+                <div className="text-xs leading-relaxed text-rose-400 select-text">
+                  {payload.error}
+                </div>
+              ) : (
+                <div className="whitespace-pre-wrap text-[14px] leading-relaxed text-neutral-100 select-text">
+                  {payload.translatedText || "暂无结果"}
+                </div>
+              )}
+
+              <div className="mt-3 flex items-center justify-between">
+                <div className="flex items-center gap-1">
+                  {payload.translatedText && (
+                    <>
+                      <button
+                        onClick={() =>
+                          handleSpeak(payload.translatedText, targetLang)
+                        }
+                        title="朗读译文"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-white/10 hover:text-neutral-100"
+                      >
+                        <Volume2 className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        onClick={() =>
+                          handleCopy(payload.translatedText, "result")
+                        }
+                        title="复制译文"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-white/10 hover:text-neutral-100"
+                      >
+                        {copiedKey === "result" ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-400" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {payload.mode === "selection" && (
+                  <button
+                    onClick={() =>
+                      handleTranslate(
+                        sourceLang,
+                        targetLang,
+                        payload.engine === "google" ? "mymemory" : "google"
+                      )
+                    }
+                    className="rounded-md px-2 py-0.5 text-[11px] text-neutral-400 transition hover:bg-white/10 hover:text-neutral-200"
+                  >
+                    切换引擎重试
+                  </button>
                 )}
-              </button>
-            </>
+              </div>
+            </div>
           )}
-        </div>
-      </footer>
+        </section>
+      </div>
     </div>
   );
 }

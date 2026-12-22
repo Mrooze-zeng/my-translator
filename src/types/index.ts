@@ -10,6 +10,7 @@ export interface AppConfig {
   autoCopyResult: boolean;
   hidePopupOnBlur: boolean;
   selectionMode: "toolbar" | "popup";
+  autoSelectionToolbar: boolean;
 }
 
 export interface TranslationResult {
