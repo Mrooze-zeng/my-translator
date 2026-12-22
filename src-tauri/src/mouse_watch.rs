@@ -22,6 +22,78 @@ impl MouseWatchState {
 }
 
 #[cfg(target_os = "windows")]
+fn is_editable_class_name(hwnd: *mut core::ffi::c_void) -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::GetClassNameW;
+
+    let mut buf = [0u16; 128];
+    let len = unsafe { GetClassNameW(hwnd, buf.as_mut_ptr(), buf.len() as i32) };
+    if len <= 0 {
+        return false;
+    }
+    let class_name = String::from_utf16_lossy(&buf[..len as usize]).to_ascii_lowercase();
+    class_name.contains("edit")
+        || class_name.contains("scintilla")
+        || class_name.contains("textbox")
+        || class_name.contains("consolewindowclass")
+        || class_name.contains("cascadia_hosting_window_class")
+}
+
+/// 检测当前输入焦点或鼠标所在位置是否处于输入框 / 可编辑区域 / 终端中。
+/// 命中时跳过静默划词，避免抢走输入框焦点影响打字或退格替换。
+#[cfg(target_os = "windows")]
+fn is_in_editable_input(pt: windows_sys::Win32::Foundation::POINT) -> bool {
+    use windows_sys::Win32::Foundation::RECT;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, GetGUIThreadInfo, GetWindowThreadProcessId, WindowFromPoint,
+        GUITHREADINFO, GUI_CARETBLINKING,
+    };
+
+    let fg_hwnd = unsafe { GetForegroundWindow() };
+    let thread_id = if !fg_hwnd.is_null() {
+        unsafe { GetWindowThreadProcessId(fg_hwnd, std::ptr::null_mut()) }
+    } else {
+        0
+    };
+
+    if thread_id != 0 {
+        let mut gti = GUITHREADINFO {
+            cbSize: std::mem::size_of::<GUITHREADINFO>() as u32,
+            flags: 0,
+            hwndActive: std::ptr::null_mut(),
+            hwndFocus: std::ptr::null_mut(),
+            hwndCapture: std::ptr::null_mut(),
+            hwndMenuOwner: std::ptr::null_mut(),
+            hwndMoveSize: std::ptr::null_mut(),
+            hwndCaret: std::ptr::null_mut(),
+            rcCaret: RECT {
+                left: 0,
+                top: 0,
+                right: 0,
+                bottom: 0,
+            },
+        };
+        if unsafe { GetGUIThreadInfo(thread_id, &mut gti) != 0 } {
+            // 1. 存在闪烁文本插入符（Caret），说明正在可编辑输入框内
+            if !gti.hwndCaret.is_null() || (gti.flags & GUI_CARETBLINKING) != 0 {
+                return true;
+            }
+            // 2. 焦点控件属于常见输入框或终端
+            if !gti.hwndFocus.is_null() && is_editable_class_name(gti.hwndFocus) {
+                return true;
+            }
+        }
+    }
+
+    // 3. 鼠标松开坐标下的窗口属于常见输入框或终端
+    let pt_hwnd = unsafe { WindowFromPoint(pt) };
+    if !pt_hwnd.is_null() && is_editable_class_name(pt_hwnd) {
+        return true;
+    }
+
+    false
+}
+
+#[cfg(target_os = "windows")]
 pub fn start_mouse_watcher<F>(app: AppHandle, enabled: Arc<AtomicBool>, on_select: F)
 where
     F: Fn(AppHandle) + Send + Sync + 'static,
@@ -84,8 +156,6 @@ where
                     continue;
                 }
 
-                let is_drag_select = drag_dist >= 6.0 && elapsed >= Duration::from_millis(80);
-
                 // 按住修饰键（Ctrl/Alt/Shift/Win）拖拽通常是截图、多选或缩放操作，不触发静默划词
                 let modifier_down = unsafe {
                     ((GetAsyncKeyState(VK_CONTROL as i32) as u16) & 0x8000 != 0)
@@ -100,6 +170,8 @@ where
                     continue;
                 }
 
+                let is_drag_select = drag_dist >= 6.0 && elapsed >= Duration::from_millis(80);
+
                 let now = Instant::now();
                 let is_double_click = if let Some(prev) = last_click_up {
                     let cdx = (pt.x - last_click_pos.0) as f64;
@@ -113,6 +185,11 @@ where
 
                 if is_drag_select || is_double_click {
                     last_click_up = None;
+                    // 若当前处于输入框 / 可编辑区域 / 终端，不触发自动悬浮栏以免抢焦点影响输入
+                    if is_in_editable_input(pt) {
+                        was_down = is_down;
+                        continue;
+                    }
                     let app_clone = app.clone();
                     on_select(app_clone);
                 } else {
