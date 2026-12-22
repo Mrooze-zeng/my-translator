@@ -1,8 +1,16 @@
 use arboard::{Clipboard, ImageData};
 use enigo::{Direction, Enigo, Key, Keyboard, Settings};
 use std::borrow::Cow;
+use std::sync::{Mutex, OnceLock};
 use std::thread;
 use std::time::Duration;
+
+const SENTINEL_PREFIX: &str = "__YIKE_SENTINEL_";
+
+fn selection_lock() -> &'static Mutex<()> {
+    static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| Mutex::new(()))
+}
 
 fn clone_image_data(img: ImageData<'_>) -> ImageData<'static> {
     ImageData {
@@ -13,7 +21,12 @@ fn clone_image_data(img: ImageData<'_>) -> ImageData<'static> {
 }
 
 /// 模拟复制快捷键获取当前选中文本，并完整备份/恢复原剪贴板内容（支持纯文本与截图图片）。
+/// 全局加锁防止并发取词互相误读哨兵字符串或污染剪贴板。
 pub fn get_selected_text() -> Result<String, String> {
+    let _guard = selection_lock()
+        .try_lock()
+        .map_err(|_| "正在读取选区，请稍候".to_string())?;
+
     let mut clipboard = Clipboard::new().map_err(|e| format!("访问剪贴板失败: {e}"))?;
     let previous_text = clipboard.get_text().ok();
     let previous_image = if previous_text.is_none() {
@@ -23,7 +36,7 @@ pub fn get_selected_text() -> Result<String, String> {
     };
 
     // 使用唯一哨兵判断目标应用是否真的复制出了新文本
-    let sentinel = format!("__YIKE_SENTINEL_{}__", uuid::Uuid::new_v4());
+    let sentinel = format!("{}{}", SENTINEL_PREFIX, uuid::Uuid::new_v4());
     let _ = clipboard.set_text(sentinel.clone());
 
     // 留一点时间让用户松开触发热键的修饰键（如 Alt）
@@ -51,7 +64,10 @@ pub fn get_selected_text() -> Result<String, String> {
     for _ in 0..12 {
         thread::sleep(Duration::from_millis(30));
         if let Ok(text) = clipboard.get_text() {
-            if text != sentinel && !text.trim().is_empty() {
+            if text != sentinel
+                && !text.starts_with(SENTINEL_PREFIX)
+                && !text.trim().is_empty()
+            {
                 captured = text;
                 break;
             }
@@ -62,13 +78,22 @@ pub fn get_selected_text() -> Result<String, String> {
     // 防止在并发截图时误覆盖/清空用户刚写入剪贴板的新截图。
     let current_text = clipboard.get_text().ok();
     let should_restore = match current_text.as_deref() {
-        Some(cur) => cur == sentinel || (!captured.is_empty() && cur == captured),
+        Some(cur) => {
+            cur == sentinel
+                || cur.starts_with(SENTINEL_PREFIX)
+                || (!captured.is_empty() && cur == captured)
+        }
         None => false,
     };
 
     if should_restore {
         if let Some(prev) = previous_text {
-            let _ = clipboard.set_text(prev);
+            // 如果上一次异常残留了哨兵，不要恢复回去
+            if prev.starts_with(SENTINEL_PREFIX) {
+                let _ = clipboard.clear();
+            } else {
+                let _ = clipboard.set_text(prev);
+            }
         } else if let Some(img) = previous_image {
             let _ = clipboard.set_image(img);
         } else {
@@ -76,11 +101,12 @@ pub fn get_selected_text() -> Result<String, String> {
         }
     }
 
-    if captured.trim().is_empty() {
+    let cleaned = captured.trim().to_string();
+    if cleaned.is_empty() || cleaned.starts_with(SENTINEL_PREFIX) {
         return Err("未检测到选中文本，请先选中文字后再按快捷键".to_string());
     }
 
-    Ok(captured.trim().to_string())
+    Ok(cleaned)
 }
 
 /// 模拟粘贴快捷键（用于悬浮动作条的“粘贴”按钮）。
