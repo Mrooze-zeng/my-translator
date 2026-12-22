@@ -83,12 +83,12 @@ fn show_toolbar_near_cursor(app: &AppHandle) {
                 let scale = monitor.scale_factor();
                 let mon_pos = monitor.position();
                 let mon_size = monitor.size();
-                let bar_w = 142.0 * scale;
-                let bar_h = 74.0 * scale;
+                let bar_w = 116.0 * scale;
+                let bar_h = 42.0 * scale;
 
-                // 水平居中于光标，垂直优先显示在光标上方（含 tooltip 留白）
+                // 水平居中于光标，垂直优先显示在光标上方
                 let mut x = pos.x - bar_w / 2.0;
-                let mut y = pos.y - bar_h - 2.0 * scale;
+                let mut y = pos.y - bar_h - 8.0 * scale;
 
                 let min_x = mon_pos.x as f64 + 8.0;
                 let max_x = mon_pos.x as f64 + mon_size.width as f64 - bar_w - 8.0;
@@ -96,11 +96,11 @@ fn show_toolbar_near_cursor(app: &AppHandle) {
 
                 x = x.clamp(min_x, max_x);
                 if y < min_y {
-                    y = pos.y + 8.0 * scale;
+                    y = pos.y + 12.0 * scale;
                 }
                 (x, y)
             } else {
-                (pos.x - 71.0, pos.y - 76.0)
+                (pos.x - 58.0, pos.y - 50.0)
             };
 
             let _ = toolbar.set_position(PhysicalPosition::new(x as i32, y as i32));
