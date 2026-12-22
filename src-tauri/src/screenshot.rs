@@ -18,7 +18,7 @@ impl Default for ScreenshotState {
     }
 }
 
-#[derive(serde::Serialize)]
+#[derive(Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CapturedScreen {
     pub data_url: String,
@@ -38,7 +38,7 @@ pub fn capture_primary_screen(state: &ScreenshotState) -> Result<CapturedScreen,
     let monitors = Monitor::all().map_err(|e| format!("枚举显示器失败: {e}"))?;
     let monitor = monitors
         .into_iter()
-        .find(|m| m.is_primary().unwrap_or(false))
+        .find(|m| m.is_primary())
         .or_else(|| Monitor::all().ok().and_then(|mut list| list.pop()))
         .ok_or_else(|| "未找到可用显示器".to_string())?;
 

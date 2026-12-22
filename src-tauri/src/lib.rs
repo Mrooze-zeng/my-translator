@@ -76,20 +76,16 @@ fn show_popup_near_cursor(app: &AppHandle) {
 fn show_toolbar_near_cursor(app: &AppHandle) {
     if let Some(toolbar) = app.get_webview_window("toolbar") {
         if let Ok(pos) = app.cursor_position() {
-            let mut scale = 1.0_f64;
-            let mut x = pos.x;
-            let mut y = pos.y;
-
-            if let Ok(Some(monitor)) = toolbar.current_monitor() {
-                scale = monitor.scale_factor();
+            let (x, y) = if let Ok(Some(monitor)) = toolbar.current_monitor() {
+                let scale = monitor.scale_factor();
                 let mon_pos = monitor.position();
                 let mon_size = monitor.size();
                 let bar_w = 116.0 * scale;
                 let bar_h = 54.0 * scale;
 
                 // 水平居中于光标，垂直优先显示在光标上方
-                x = pos.x - bar_w / 2.0;
-                y = pos.y - bar_h - 10.0 * scale;
+                let mut x = pos.x - bar_w / 2.0;
+                let mut y = pos.y - bar_h - 10.0 * scale;
 
                 let min_x = mon_pos.x as f64 + 8.0;
                 let max_x = mon_pos.x as f64 + mon_size.width as f64 - bar_w - 8.0;
@@ -99,10 +95,10 @@ fn show_toolbar_near_cursor(app: &AppHandle) {
                 if y < min_y {
                     y = pos.y + 18.0 * scale;
                 }
+                (x, y)
             } else {
-                x = pos.x - 58.0;
-                y = pos.y - 64.0;
-            }
+                (pos.x - 58.0, pos.y - 64.0)
+            };
 
             let _ = toolbar.set_position(PhysicalPosition::new(x as i32, y as i32));
         }
