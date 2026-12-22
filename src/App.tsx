@@ -12,6 +12,11 @@ export default function App() {
 
   useEffect(() => {
     try {
+      const paramView = new URLSearchParams(window.location.search).get("view");
+      if (paramView === "toolbar" || paramView === "popup" || paramView === "main") {
+        setWindowLabel(paramView);
+        return;
+      }
       const win = getCurrentWindow();
       setWindowLabel(win.label);
     } catch {
@@ -20,11 +25,33 @@ export default function App() {
     }
   }, []);
 
+  const isShowcase =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("showcase") === "1";
+
   if (windowLabel === "toolbar") {
+    if (isShowcase) {
+      return (
+        <div className="flex h-screen w-screen items-center justify-center bg-slate-200/70 dark:bg-[#0d0d0f]">
+          <div className="h-[42px] w-[116px] shadow-xl rounded-[12px]">
+            <SelectionToolbar />
+          </div>
+        </div>
+      );
+    }
     return <SelectionToolbar />;
   }
 
   if (windowLabel === "popup") {
+    if (isShowcase) {
+      return (
+        <div className="flex h-screen w-screen items-center justify-center bg-slate-200/70 dark:bg-[#0d0d0f]">
+          <div className="h-[420px] w-[440px]">
+            <TranslatorPopup />
+          </div>
+        </div>
+      );
+    }
     return <TranslatorPopup />;
   }
 
