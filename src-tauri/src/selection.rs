@@ -12,11 +12,8 @@ fn clone_image_data(img: ImageData<'_>) -> ImageData<'static> {
     }
 }
 
-/// 模拟复制快捷键获取当前选中文本，并安全保护/恢复原剪贴板内容（含截图图片）。
-///
-/// - `allow_touch_non_text`: 为 `false`（静默自动划词）时，若剪贴板当前包含非文本内容
-///   （例如用户刚截取的图片、文件列表等），则直接放弃，绝不写入占位符或清空剪贴板。
-pub fn get_selected_text(allow_touch_non_text: bool) -> Result<String, String> {
+/// 模拟复制快捷键获取当前选中文本，并完整备份/恢复原剪贴板内容（支持纯文本与截图图片）。
+pub fn get_selected_text() -> Result<String, String> {
     let mut clipboard = Clipboard::new().map_err(|e| format!("访问剪贴板失败: {e}"))?;
     let previous_text = clipboard.get_text().ok();
     let previous_image = if previous_text.is_none() {
@@ -25,17 +22,12 @@ pub fn get_selected_text(allow_touch_non_text: bool) -> Result<String, String> {
         None
     };
 
-    // 静默自动划词模式下，如果剪贴板当前是图片/截图或未知非文本格式（如文件），绝不触碰剪贴板
-    if !allow_touch_non_text && previous_text.is_none() {
-        return Err("剪贴板包含非文本内容，跳过自动划词以保护剪贴板".to_string());
-    }
-
-    // 只有原剪贴板确实是文本或明确允许触碰非文本时，才写入哨兵判断复制是否成功
+    // 使用唯一哨兵判断目标应用是否真的复制出了新文本
     let sentinel = format!("__YIKE_SENTINEL_{}__", uuid::Uuid::new_v4());
     let _ = clipboard.set_text(sentinel.clone());
 
     // 留一点时间让用户松开触发热键的修饰键（如 Alt）
-    thread::sleep(Duration::from_millis(80));
+    thread::sleep(Duration::from_millis(70));
 
     let mut enigo = Enigo::new(&Settings::default())
         .map_err(|e| format!("初始化键盘模拟失败: {e}"))?;
@@ -48,7 +40,7 @@ pub fn get_selected_text(allow_touch_non_text: bool) -> Result<String, String> {
     // 先释放可能按住的 Alt/Shift 修饰键，避免组合成 Ctrl+Alt+C
     let _ = enigo.key(Key::Alt, Direction::Release);
     let _ = enigo.key(Key::Shift, Direction::Release);
-    thread::sleep(Duration::from_millis(20));
+    thread::sleep(Duration::from_millis(15));
 
     let _ = enigo.key(modifier, Direction::Press);
     let _ = enigo.key(Key::Unicode('c'), Direction::Click);
@@ -56,8 +48,8 @@ pub fn get_selected_text(allow_touch_non_text: bool) -> Result<String, String> {
 
     // 轮询等待目标应用写入剪贴板
     let mut captured = String::new();
-    for _ in 0..10 {
-        thread::sleep(Duration::from_millis(35));
+    for _ in 0..12 {
+        thread::sleep(Duration::from_millis(30));
         if let Ok(text) = clipboard.get_text() {
             if text != sentinel && !text.trim().is_empty() {
                 captured = text;
@@ -67,7 +59,7 @@ pub fn get_selected_text(allow_touch_non_text: bool) -> Result<String, String> {
     }
 
     // 仅在剪贴板内容确实仍是我们的哨兵或本次捕获的文本时才执行恢复，
-    // 防止在并发截图时误覆盖/清空用户刚写入剪贴板的新内容。
+    // 防止在并发截图时误覆盖/清空用户刚写入剪贴板的新截图。
     let current_text = clipboard.get_text().ok();
     let should_restore = match current_text.as_deref() {
         Some(cur) => cur == sentinel || (!captured.is_empty() && cur == captured),

@@ -84,7 +84,7 @@ where
                     continue;
                 }
 
-                let is_drag_select = drag_dist >= 12.0 && elapsed >= Duration::from_millis(120);
+                let is_drag_select = drag_dist >= 6.0 && elapsed >= Duration::from_millis(80);
 
                 // 按住修饰键（Ctrl/Alt/Shift/Win）拖拽通常是截图、多选或缩放操作，不触发静默划词
                 let modifier_down = unsafe {
