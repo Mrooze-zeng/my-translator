@@ -1,0 +1,595 @@
+mod config;
+mod history;
+mod screenshot;
+mod selection;
+mod translator;
+
+use arboard::Clipboard;
+use config::{load_config, save_config, AppConfig};
+use history::{append_history, clear_history, delete_history_item, load_history, HistoryItem};
+use screenshot::{capture_primary_screen, clear_capture, crop_captured_base64, CapturedScreen, ScreenshotState};
+use selection::get_selected_text;
+use std::sync::Mutex;
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, State, WindowEvent};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+use translator::{ocr_and_translate_image, translate_text, TranslationResult};
+
+/// 缓存最近一次划词捕获的文本，供动作条「翻译 / 复制」按钮直接消费。
+#[derive(Default)]
+struct SelectionState {
+    text: Mutex<String>,
+}
+
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PopupPayload {
+    mode: String, // "selection" | "screenshot"
+    source_text: String,
+    translated_text: String,
+    detected_lang: String,
+    target_lang: String,
+    engine: String,
+    loading: bool,
+    error: Option<String>,
+}
+
+fn show_main_window(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window("main") {
+        let _ = win.show();
+        let _ = win.unminimize();
+        let _ = win.set_focus();
+    }
+}
+
+fn show_popup_near_cursor(app: &AppHandle) {
+    if let Some(popup) = app.get_webview_window("popup") {
+        if let Ok(pos) = app.cursor_position() {
+            let mut x = pos.x + 14.0;
+            let mut y = pos.y + 14.0;
+
+            if let Ok(Some(monitor)) = popup.current_monitor() {
+                let mon_pos = monitor.position();
+                let mon_size = monitor.size();
+                let popup_w = 440.0 * monitor.scale_factor();
+                let popup_h = 340.0 * monitor.scale_factor();
+
+                let max_x = mon_pos.x as f64 + mon_size.width as f64 - popup_w - 16.0;
+                let max_y = mon_pos.y as f64 + mon_size.height as f64 - popup_h - 48.0;
+
+                if x > max_x {
+                    x = (pos.x - popup_w - 14.0).max(mon_pos.x as f64 + 12.0);
+                }
+                if y > max_y {
+                    y = (pos.y - popup_h - 14.0).max(mon_pos.y as f64 + 12.0);
+                }
+            }
+
+            let _ = popup.set_position(PhysicalPosition::new(x as i32, y as i32));
+        }
+        let _ = popup.show();
+        let _ = popup.set_focus();
+    }
+}
+
+fn show_toolbar_near_cursor(app: &AppHandle) {
+    if let Some(toolbar) = app.get_webview_window("toolbar") {
+        if let Ok(pos) = app.cursor_position() {
+            let mut scale = 1.0_f64;
+            let mut x = pos.x;
+            let mut y = pos.y;
+
+            if let Ok(Some(monitor)) = toolbar.current_monitor() {
+                scale = monitor.scale_factor();
+                let mon_pos = monitor.position();
+                let mon_size = monitor.size();
+                let bar_w = 116.0 * scale;
+                let bar_h = 54.0 * scale;
+
+                // 水平居中于光标，垂直优先显示在光标上方
+                x = pos.x - bar_w / 2.0;
+                y = pos.y - bar_h - 10.0 * scale;
+
+                let min_x = mon_pos.x as f64 + 8.0;
+                let max_x = mon_pos.x as f64 + mon_size.width as f64 - bar_w - 8.0;
+                let min_y = mon_pos.y as f64 + 8.0;
+
+                x = x.clamp(min_x, max_x);
+                if y < min_y {
+                    y = pos.y + 18.0 * scale;
+                }
+            } else {
+                x = pos.x - 58.0;
+                y = pos.y - 64.0;
+            }
+
+            let _ = toolbar.set_position(PhysicalPosition::new(x as i32, y as i32));
+        }
+        let _ = toolbar.show();
+        let _ = toolbar.set_focus();
+    }
+}
+
+fn translate_text_into_popup(app: AppHandle, selected: String) {
+    tauri::async_runtime::spawn(async move {
+        let cfg = load_config(&app);
+        show_popup_near_cursor(&app);
+
+        let _ = app.emit(
+            "popup-update",
+            PopupPayload {
+                mode: "selection".into(),
+                source_text: selected.clone(),
+                translated_text: String::new(),
+                detected_lang: cfg.source_lang.clone(),
+                target_lang: cfg.target_lang.clone(),
+                engine: cfg.text_engine.clone(),
+                loading: true,
+                error: None,
+            },
+        );
+
+        match translate_text(&cfg, &selected, &cfg.source_lang, &cfg.target_lang, None).await {
+            Ok(res) => {
+                if cfg.auto_copy_result {
+                    if let Ok(mut cb) = Clipboard::new() {
+                        let _ = cb.set_text(res.translated_text.clone());
+                    }
+                }
+                let _ = append_history(
+                    &app,
+                    res.source_text.clone(),
+                    res.translated_text.clone(),
+                    res.detected_lang.clone(),
+                    res.target_lang.clone(),
+                    res.engine.clone(),
+                    "selection",
+                );
+                let _ = app.emit("history-updated", ());
+                let _ = app.emit(
+                    "popup-update",
+                    PopupPayload {
+                        mode: "selection".into(),
+                        source_text: res.source_text,
+                        translated_text: res.translated_text,
+                        detected_lang: res.detected_lang,
+                        target_lang: res.target_lang,
+                        engine: res.engine,
+                        loading: false,
+                        error: None,
+                    },
+                );
+            }
+            Err(err) => {
+                let _ = app.emit(
+                    "popup-update",
+                    PopupPayload {
+                        mode: "selection".into(),
+                        source_text: selected,
+                        translated_text: String::new(),
+                        detected_lang: cfg.source_lang,
+                        target_lang: cfg.target_lang,
+                        engine: cfg.text_engine,
+                        loading: false,
+                        error: Some(err),
+                    },
+                );
+            }
+        }
+    });
+}
+
+fn trigger_selection_translate(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        let selected = match tokio::task::spawn_blocking(get_selected_text).await {
+            Ok(Ok(text)) => text,
+            Ok(Err(err)) => {
+                show_popup_near_cursor(&app);
+                let _ = app.emit(
+                    "popup-update",
+                    PopupPayload {
+                        mode: "selection".into(),
+                        source_text: String::new(),
+                        translated_text: String::new(),
+                        detected_lang: "auto".into(),
+                        target_lang: load_config(&app).target_lang,
+                        engine: "google".into(),
+                        loading: false,
+                        error: Some(err),
+                    },
+                );
+                return;
+            }
+            Err(e) => {
+                log::error!("划词任务异常: {e}");
+                return;
+            }
+        };
+
+        let cfg = load_config(&app);
+        if cfg.selection_mode == "toolbar" {
+            let state = app.state::<SelectionState>();
+            if let Ok(mut guard) = state.text.lock() {
+                *guard = selected;
+            }
+            if let Some(popup) = app.get_webview_window("popup") {
+                let _ = popup.hide();
+            }
+            show_toolbar_near_cursor(&app);
+        } else {
+            translate_text_into_popup(app, selected);
+        }
+    });
+}
+
+fn trigger_screenshot(app: AppHandle) {
+    let state = app.state::<ScreenshotState>();
+    // 先隐藏悬浮窗，避免遮挡截图
+    if let Some(popup) = app.get_webview_window("popup") {
+        let _ = popup.hide();
+    }
+
+    match capture_primary_screen(&state) {
+        Ok(captured) => {
+            if let Some(win) = app.get_webview_window("screenshot") {
+                let _ = win.show();
+                let _ = win.set_focus();
+                let _ = win.emit("screenshot-captured", captured);
+            }
+        }
+        Err(err) => {
+            show_popup_near_cursor(&app);
+            let _ = app.emit(
+                "popup-update",
+                PopupPayload {
+                    mode: "screenshot".into(),
+                    source_text: String::new(),
+                    translated_text: String::new(),
+                    detected_lang: "auto".into(),
+                    target_lang: load_config(&app).target_lang,
+                    engine: "vision".into(),
+                    loading: false,
+                    error: Some(err),
+                },
+            );
+        }
+    }
+}
+
+fn register_shortcuts(app: &AppHandle, cfg: &AppConfig) -> Result<(), String> {
+    let gs = app.global_shortcut();
+    let _ = gs.unregister_all();
+
+    if !cfg.selection_shortcut.trim().is_empty() {
+        let sc: Shortcut = cfg
+            .selection_shortcut
+            .parse()
+            .map_err(|e| format!("划词快捷键格式无效 ({}): {e}", cfg.selection_shortcut))?;
+        let app_clone = app.clone();
+        gs.on_shortcut(sc, move |_app, _shortcut, event| {
+            if event.state == ShortcutState::Pressed {
+                trigger_selection_translate(app_clone.clone());
+            }
+        })
+        .map_err(|e| format!("注册划词快捷键失败: {e}"))?;
+    }
+
+    if !cfg.screenshot_shortcut.trim().is_empty() {
+        let sc: Shortcut = cfg
+            .screenshot_shortcut
+            .parse()
+            .map_err(|e| format!("截图快捷键格式无效 ({}): {e}", cfg.screenshot_shortcut))?;
+        let app_clone = app.clone();
+        gs.on_shortcut(sc, move |_app, _shortcut, event| {
+            if event.state == ShortcutState::Pressed {
+                trigger_screenshot(app_clone.clone());
+            }
+        })
+        .map_err(|e| format!("注册截图快捷键失败: {e}"))?;
+    }
+
+    Ok(())
+}
+
+// ---------------- Tauri Commands ----------------
+
+#[tauri::command]
+fn get_config(app: AppHandle) -> AppConfig {
+    load_config(&app)
+}
+
+#[tauri::command]
+fn update_config(app: AppHandle, config: AppConfig) -> Result<AppConfig, String> {
+    register_shortcuts(&app, &config)?;
+    save_config(&app, &config)?;
+    Ok(config)
+}
+
+#[tauri::command]
+async fn translate_cmd(
+    app: AppHandle,
+    text: String,
+    source_lang: String,
+    target_lang: String,
+    engine: Option<String>,
+    mode: Option<String>,
+) -> Result<TranslationResult, String> {
+    let cfg = load_config(&app);
+    let res = translate_text(&cfg, &text, &source_lang, &target_lang, engine.as_deref()).await?;
+    let record_mode = mode.unwrap_or_else(|| "manual".to_string());
+    let _ = append_history(
+        &app,
+        res.source_text.clone(),
+        res.translated_text.clone(),
+        res.detected_lang.clone(),
+        res.target_lang.clone(),
+        res.engine.clone(),
+        &record_mode,
+    );
+    let _ = app.emit("history-updated", ());
+    Ok(res)
+}
+
+#[tauri::command]
+fn get_history(app: AppHandle) -> Vec<HistoryItem> {
+    load_history(&app)
+}
+
+#[tauri::command]
+fn remove_history_item(app: AppHandle, id: String) -> Result<Vec<HistoryItem>, String> {
+    delete_history_item(&app, &id)
+}
+
+#[tauri::command]
+fn clear_all_history(app: AppHandle) -> Result<(), String> {
+    clear_history(&app)
+}
+
+#[tauri::command]
+fn start_screenshot_cmd(app: AppHandle) -> Result<(), String> {
+    trigger_screenshot(app);
+    Ok(())
+}
+
+#[tauri::command]
+fn cancel_screenshot_cmd(app: AppHandle, state: State<'_, ScreenshotState>) {
+    clear_capture(&state);
+    if let Some(win) = app.get_webview_window("screenshot") {
+        let _ = win.hide();
+    }
+}
+
+#[tauri::command]
+fn capture_screen_for_overlay(state: State<'_, ScreenshotState>) -> Result<CapturedScreen, String> {
+    capture_primary_screen(&state)
+}
+
+#[tauri::command]
+async fn submit_screenshot_region(
+    app: AppHandle,
+    x: u32,
+    y: u32,
+    width: u32,
+    height: u32,
+) -> Result<(), String> {
+    let state = app.state::<ScreenshotState>();
+    let base64_img = crop_captured_base64(&state, x, y, width, height)?;
+    clear_capture(&state);
+
+    if let Some(win) = app.get_webview_window("screenshot") {
+        let _ = win.hide();
+    }
+
+    let cfg = load_config(&app);
+    show_popup_near_cursor(&app);
+    let _ = app.emit(
+        "popup-update",
+        PopupPayload {
+            mode: "screenshot".into(),
+            source_text: "正在识别截图文字…".into(),
+            translated_text: String::new(),
+            detected_lang: "auto".into(),
+            target_lang: cfg.target_lang.clone(),
+            engine: format!("vision:{}", cfg.ocr_model),
+            loading: true,
+            error: None,
+        },
+    );
+
+    match ocr_and_translate_image(&cfg, &base64_img, &cfg.target_lang).await {
+        Ok(res) => {
+            if cfg.auto_copy_result {
+                if let Ok(mut cb) = Clipboard::new() {
+                    let _ = cb.set_text(res.translated_text.clone());
+                }
+            }
+            let _ = append_history(
+                &app,
+                res.source_text.clone(),
+                res.translated_text.clone(),
+                res.detected_lang.clone(),
+                res.target_lang.clone(),
+                res.engine.clone(),
+                "screenshot",
+            );
+            let _ = app.emit("history-updated", ());
+            let _ = app.emit(
+                "popup-update",
+                PopupPayload {
+                    mode: "screenshot".into(),
+                    source_text: res.source_text,
+                    translated_text: res.translated_text,
+                    detected_lang: res.detected_lang,
+                    target_lang: res.target_lang,
+                    engine: res.engine,
+                    loading: false,
+                    error: None,
+                },
+            );
+        }
+        Err(err) => {
+            let _ = app.emit(
+                "popup-update",
+                PopupPayload {
+                    mode: "screenshot".into(),
+                    source_text: String::new(),
+                    translated_text: String::new(),
+                    detected_lang: "auto".into(),
+                    target_lang: cfg.target_lang,
+                    engine: format!("vision:{}", cfg.ocr_model),
+                    loading: false,
+                    error: Some(err),
+                },
+            );
+        }
+    }
+
+    Ok(())
+}
+
+#[tauri::command]
+fn hide_toolbar_cmd(app: AppHandle) {
+    if let Some(toolbar) = app.get_webview_window("toolbar") {
+        let _ = toolbar.hide();
+    }
+}
+
+#[tauri::command]
+fn toolbar_translate_cmd(app: AppHandle, state: State<'_, SelectionState>) {
+    let text = state
+        .text
+        .lock()
+        .map(|g| g.clone())
+        .unwrap_or_default();
+    if let Some(toolbar) = app.get_webview_window("toolbar") {
+        let _ = toolbar.hide();
+    }
+    if !text.trim().is_empty() {
+        translate_text_into_popup(app, text);
+    }
+}
+
+#[tauri::command]
+fn toolbar_copy_cmd(state: State<'_, SelectionState>) -> Result<(), String> {
+    let text = state
+        .text
+        .lock()
+        .map(|g| g.clone())
+        .map_err(|_| "划词缓存锁异常".to_string())?;
+    if text.trim().is_empty() {
+        return Err("没有可复制的文本".to_string());
+    }
+    let mut clipboard = Clipboard::new().map_err(|e| format!("访问剪贴板失败: {e}"))?;
+    clipboard
+        .set_text(text)
+        .map_err(|e| format!("写入剪贴板失败: {e}"))?;
+    Ok(())
+}
+
+#[tauri::command]
+fn hide_popup_cmd(app: AppHandle) {
+    if let Some(popup) = app.get_webview_window("popup") {
+        let _ = popup.hide();
+    }
+}
+
+#[tauri::command]
+fn open_main_window_cmd(app: AppHandle) {
+    show_main_window(&app);
+}
+
+#[tauri::command]
+fn trigger_selection_from_ui(app: AppHandle) {
+    trigger_selection_translate(app);
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    env_logger::init();
+
+    tauri::Builder::default()
+        .manage(ScreenshotState::default())
+        .manage(SelectionState::default())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .setup(|app| {
+            let handle = app.handle().clone();
+            let cfg = load_config(&handle);
+
+            if let Err(err) = register_shortcuts(&handle, &cfg) {
+                log::warn!("初始化全局快捷键失败: {err}");
+            }
+
+            // 构建系统托盘
+            let show_item = MenuItem::with_id(app, "show", "打开主界面", true, None::<&str>)?;
+            let select_item =
+                MenuItem::with_id(app, "selection", "划词翻译 (Alt+D)", true, None::<&str>)?;
+            let shot_item =
+                MenuItem::with_id(app, "screenshot", "截图翻译 (Alt+S)", true, None::<&str>)?;
+            let sep = PredefinedMenuItem::separator(app)?;
+            let quit_item = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
+
+            let menu = Menu::with_items(app, &[&show_item, &select_item, &shot_item, &sep, &quit_item])?;
+
+            let mut tray_builder = TrayIconBuilder::new()
+                .menu(&menu)
+                .tooltip("译刻 · 划词与截图翻译")
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "show" => show_main_window(app),
+                    "selection" => trigger_selection_translate(app.clone()),
+                    "screenshot" => trigger_screenshot(app.clone()),
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        show_main_window(tray.app_handle());
+                    }
+                });
+
+            if let Some(icon) = app.default_window_icon() {
+                tray_builder = tray_builder.icon(icon.clone());
+            }
+
+            let _ = tray_builder.build(app)?;
+
+            // 关闭主窗口时隐藏到托盘，保持后台快捷键可用
+            if let Some(main_win) = app.get_webview_window("main") {
+                let win_clone = main_win.clone();
+                main_win.on_window_event(move |event| {
+                    if let WindowEvent::CloseRequested { api, .. } = event {
+                        api.prevent_close();
+                        let _ = win_clone.hide();
+                    }
+                });
+            }
+
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            get_config,
+            update_config,
+            translate_cmd,
+            get_history,
+            remove_history_item,
+            clear_all_history,
+            start_screenshot_cmd,
+            cancel_screenshot_cmd,
+            capture_screen_for_overlay,
+            submit_screenshot_region,
+            hide_toolbar_cmd,
+            toolbar_translate_cmd,
+            toolbar_copy_cmd,
+            hide_popup_cmd,
+            open_main_window_cmd,
+            trigger_selection_from_ui,
+        ])
+        .run(tauri::generate_context!())
+        .expect("启动 Tauri 应用失败");
+}

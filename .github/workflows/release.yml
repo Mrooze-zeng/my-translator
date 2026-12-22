@@ -1,0 +1,50 @@
+name: Release Windows Installer
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: npm install
+
+      - name: Build Tauri app & publish release assets
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "译刻翻译 v__VERSION__"
+          releaseBody: |
+            ## 译刻翻译 v__VERSION__
+
+            - 支持 **划词动作条**（深色胶囊悬浮条：翻译 / 复制）与 **划词直接翻译**（默认 `Alt+D`）
+            - 支持 **截图翻译**（默认 `Alt+S`），接入 OpenAI 兼容视觉大模型 OCR
+            - 内置 Google 免费翻译与 MyMemory 免费兜底
+            - 支持系统托盘常驻、历史记录搜索管理与自定义快捷键
+          releaseDraft: false
+          prerelease: false
