@@ -601,13 +601,13 @@ export default function MainWindow() {
                   value={historyQuery}
                   onChange={(e) => setHistoryQuery(e.target.value)}
                   placeholder="搜索历史原文或译文…"
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 shadow-sm outline-none focus:border-indigo-400 select-text"
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 shadow-sm outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#18181b] dark:text-neutral-100 dark:placeholder:text-neutral-500"
                 />
               </div>
               {history.length > 0 && (
                 <button
                   onClick={handleClearHistory}
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-white/10 dark:bg-[#18181b] dark:text-neutral-300 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15 dark:hover:text-rose-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   清空记录
@@ -617,19 +617,19 @@ export default function MainWindow() {
 
             <div className="flex-1 space-y-3 overflow-y-auto pr-1">
               {filteredHistory.length === 0 ? (
-                <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white/60 text-sm text-slate-400">
-                  <History className="mb-2 h-8 w-8 text-slate-300" />
+                <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white/60 text-sm text-slate-400 dark:border-white/10 dark:bg-[#18181b]/60 dark:text-neutral-500">
+                  <History className="mb-2 h-8 w-8 text-slate-300 dark:text-neutral-600" />
                   暂无符合条件的翻译记录
                 </div>
               ) : (
                 filteredHistory.map((item) => (
                   <div
                     key={item.id}
-                    className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:border-indigo-200"
+                    className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:border-indigo-200 dark:border-white/10 dark:bg-[#18181b] dark:hover:border-indigo-500/40"
                   >
-                    <div className="mb-2 flex items-center justify-between text-[11px] text-slate-400">
+                    <div className="mb-2 flex items-center justify-between text-[11px] text-slate-400 dark:text-neutral-500">
                       <div className="flex items-center gap-2">
-                        <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 font-medium text-indigo-600">
+                        <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 font-medium text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
                           {item.mode === "selection"
                             ? "划词"
                             : item.mode === "screenshot"
@@ -666,10 +666,10 @@ export default function MainWindow() {
                         </button>
                       </div>
                     </div>
-                    <p className="mb-1.5 text-xs leading-relaxed text-slate-500 line-clamp-2 select-text">
+                    <p className="mb-1.5 text-xs leading-relaxed text-slate-500 line-clamp-2 select-text dark:text-neutral-400">
                       {item.sourceText}
                     </p>
-                    <p className="text-sm leading-relaxed text-slate-800 line-clamp-3 select-text">
+                    <p className="text-sm leading-relaxed text-slate-800 line-clamp-3 select-text dark:text-neutral-100">
                       {item.translatedText}
                     </p>
                   </div>
@@ -833,7 +833,7 @@ export default function MainWindow() {
                 </p>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <label className="block">
-                    <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                    <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
                       划词翻译快捷键
                     </span>
                     <input
@@ -844,11 +844,11 @@ export default function MainWindow() {
                           selectionShortcut: e.target.value,
                         })
                       }
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-400 select-text"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                    <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
                       截图翻译快捷键
                     </span>
                     <input
@@ -859,7 +859,7 @@ export default function MainWindow() {
                           screenshotShortcut: e.target.value,
                         })
                       }
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-400 select-text"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
                     />
                   </label>
                 </div>
@@ -872,7 +872,7 @@ export default function MainWindow() {
                 </h2>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <label className="block">
-                    <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                    <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
                       默认文本引擎
                     </span>
                     <select
@@ -883,15 +883,15 @@ export default function MainWindow() {
                           textEngine: e.target.value as AppConfig["textEngine"],
                         })
                       }
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-400"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100"
                     >
-                      <option value="google">Google 免费</option>
-                      <option value="mymemory">MyMemory 免费</option>
-                      <option value="openai">OpenAI 兼容</option>
+                      <option value="google" className="bg-white dark:bg-[#18181b]">Google 免费</option>
+                      <option value="mymemory" className="bg-white dark:bg-[#18181b]">MyMemory 免费</option>
+                      <option value="openai" className="bg-white dark:bg-[#18181b]">OpenAI 兼容</option>
                     </select>
                   </label>
                   <label className="block">
-                    <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                    <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
                       默认源语言
                     </span>
                     <select
@@ -899,17 +899,17 @@ export default function MainWindow() {
                       onChange={(e) =>
                         setConfig({ ...config, sourceLang: e.target.value })
                       }
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-400"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100"
                     >
                       {SOURCE_LANGUAGES.map((l) => (
-                        <option key={l.code} value={l.code}>
+                        <option key={l.code} value={l.code} className="bg-white dark:bg-[#18181b]">
                           {l.label}
                         </option>
                       ))}
                     </select>
                   </label>
                   <label className="block">
-                    <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                    <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
                       默认目标语言
                     </span>
                     <select
@@ -917,10 +917,10 @@ export default function MainWindow() {
                       onChange={(e) =>
                         setConfig({ ...config, targetLang: e.target.value })
                       }
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-400"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100"
                     >
                       {TARGET_LANGUAGES.map((l) => (
-                        <option key={l.code} value={l.code}>
+                        <option key={l.code} value={l.code} className="bg-white dark:bg-[#18181b]">
                           {l.label}
                         </option>
                       ))}
@@ -929,7 +929,7 @@ export default function MainWindow() {
                 </div>
 
                 <div className="mt-4">
-                  <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                  <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
                     划词触发行为
                   </span>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -940,8 +940,8 @@ export default function MainWindow() {
                       }
                       className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
                         config.selectionMode === "toolbar"
-                          ? "border-indigo-400 bg-indigo-50 text-indigo-700"
-                          : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                          ? "border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-indigo-400/60 dark:bg-indigo-500/20 dark:text-indigo-300"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-white/20"
                       }`}
                     >
                       <div className="font-medium">弹出动作条（翻译 / 复制）</div>
@@ -956,8 +956,8 @@ export default function MainWindow() {
                       }
                       className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
                         config.selectionMode === "popup"
-                          ? "border-indigo-400 bg-indigo-50 text-indigo-700"
-                          : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                          ? "border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-indigo-400/60 dark:bg-indigo-500/20 dark:text-indigo-300"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-white/20"
                       }`}
                     >
                       <div className="font-medium">直接弹出翻译结果</div>
@@ -968,7 +968,7 @@ export default function MainWindow() {
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-col gap-2.5 text-xs text-slate-600">
+                <div className="mt-4 flex flex-col gap-2.5 text-xs text-slate-600 dark:text-neutral-300">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
@@ -1036,7 +1036,7 @@ export default function MainWindow() {
                           ocrModel: preset.model,
                         })
                       }
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600"
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-indigo-400/50 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300"
                     >
                       {preset.name}
                     </button>
@@ -1045,7 +1045,7 @@ export default function MainWindow() {
 
                 <div className="space-y-3">
                   <label className="block">
-                    <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                    <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
                       Base URL
                     </span>
                     <input
@@ -1054,12 +1054,12 @@ export default function MainWindow() {
                         setConfig({ ...config, ocrBaseUrl: e.target.value })
                       }
                       placeholder="https://api.openai.com/v1"
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-400 select-text"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
                     />
                   </label>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label className="block">
-                      <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                      <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
                         API Key
                       </span>
                       <input
@@ -1069,11 +1069,11 @@ export default function MainWindow() {
                           setConfig({ ...config, ocrApiKey: e.target.value })
                         }
                         placeholder="sk-..."
-                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-400 select-text"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
                       />
                     </label>
                     <label className="block">
-                      <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                      <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
                         视觉模型名称
                       </span>
                       <input
@@ -1082,7 +1082,7 @@ export default function MainWindow() {
                           setConfig({ ...config, ocrModel: e.target.value })
                         }
                         placeholder="gpt-4o-mini"
-                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-400 select-text"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
                       />
                     </label>
                   </div>
