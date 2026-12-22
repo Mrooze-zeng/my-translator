@@ -18,8 +18,10 @@ pub fn recognize_image_offline(image_base64: &str) -> Result<String, String> {
     let temp_path = std::env::temp_dir().join(format!("yike_ocr_{}.png", uuid::Uuid::new_v4()));
     fs::write(&temp_path, bytes).map_err(|e| format!("写入临时截图失败: {e}"))?;
 
+    // Pure ASCII PowerShell script to avoid Windows PowerShell 5.1 GBK/UTF-8 decoding errors
     let ps_script = r#"
 param([string]$ImgPath)
+$ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 
@@ -54,7 +56,7 @@ if ($null -eq $engine) {
     $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($lang)
 }
 if ($null -eq $engine) {
-    throw "未找到可用的 Windows 本地 OCR 语言包，请在系统设置中安装中文或英文语言包。"
+    throw "NO_OCR_LANGUAGE_PACK"
 }
 
 $result = Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
@@ -87,6 +89,9 @@ Write-Output $result.Text
     let output = output.map_err(|e| format!("调用 Windows 本地 OCR 失败: {e}"))?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
+        if stderr.contains("NO_OCR_LANGUAGE_PACK") {
+            return Err("未找到可用的 Windows 本地 OCR 语言包，请在系统设置中安装中文或英文语言包，或切换为视觉大模型 OCR。".to_string());
+        }
         return Err(format!("本地 OCR 执行失败: {}", stderr.trim()));
     }
 
