@@ -14,12 +14,12 @@ import {
   Loader2,
   Pin,
   SlidersHorizontal,
-  Sparkles,
   Volume2,
   WrapText,
   X,
 } from "lucide-react";
 import { AppConfig, PopupPayload, TranslationResult } from "../types";
+import BrandLogo from "./BrandLogo";
 import {
   getEngineLabel,
   getLanguageLabel,
@@ -380,9 +380,7 @@ export default function TranslatorPopup() {
             className="flex items-center justify-between px-3 py-2 text-xs hover:bg-black/5 dark:hover:bg-white/5 transition"
           >
             <div className="flex items-center gap-2">
-              <div className="flex h-5 w-5 items-center justify-center rounded-md bg-gradient-to-br from-indigo-500 to-sky-400 text-white">
-                <Sparkles className="h-3 w-3" />
-              </div>
+              <BrandLogo className="h-5 w-5 shrink-0 rounded-md" />
               <span className="font-medium text-neutral-700 dark:text-neutral-200">
                 {getEngineLabel(payload.engine)}
               </span>

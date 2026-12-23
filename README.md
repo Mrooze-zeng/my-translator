@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="src-tauri/icons/icon.png" width="84" height="84" alt="Yikra 译卡 Logo" />
+  <img src="src-tauri/icons/icon.png" width="84" height="84" alt="轻译 Light Translator Logo" />
 </p>
 
-<h1 align="center">Yikra（译卡）</h1>
+<h1 align="center">轻译 · Light Translator</h1>
 
 <p align="center">
   一款轻量、优雅的桌面划词与截图翻译软件，基于 <strong>Tauri v2 + React + TypeScript + Tailwind CSS</strong> 构建。
@@ -66,7 +66,7 @@
 - **高清截图编辑、标注与马赛克打码**
   - 按 **`Alt + S`**（或点击左侧「**截图 / 标注**」）框选区域后，支持**拖动移动选区位置**（选中「移动」工具或直接拖动尺寸标签/边框）、**重新选取自动重置画板**（点击「重选」或点击遮罩空白处）。
   - 内置矩形框、椭圆、箭头、画笔、**真实像素块马赛克打码**、文字批注、5 色/3 档粗细与 `Ctrl+Z` 撤销（最多 20 步）。
-  - 一键 **OCR 翻译**、**复制高清 PNG 到剪贴板**，或自动保存到 `图片/Yikra/`。
+  - 一键 **OCR 翻译**、**复制高清 PNG 到剪贴板**，或自动保存到 `图片/LightTranslator/`。
 - **截图翻译（多语言 Windows 离线 OCR）**
   - 默认调用 Windows 10/11 系统原生 **`Windows.Media.Ocr`**，免 API Key、免下载模型。
   - 内置 **2× / 3× Lanczos3 放大 + 灰度对比度锐化 + CJK 多余空格清理**，显著提升小字号与中文识别准确率。

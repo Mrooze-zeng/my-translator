@@ -19,8 +19,9 @@
     </radialGradient>
 
     <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#4f46e5"/>
-      <stop offset="100%" stop-color="#3b82f6"/>
+      <stop offset="0%" stop-color="#4338ca"/>
+      <stop offset="52%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
     </linearGradient>
 
     <linearGradient id="titleGrad" x1="0" y1="0" x2="1" y2="0.4">
@@ -76,25 +77,42 @@
   <rect width="1080" height="1440" fill="url(#midGlow)"/>
   <rect width="1080" height="1440" fill="url(#gridPattern)" mask="url(#gridMask)"/>
 
-  <!-- Top App Logo (Vector Sparkles) -->
-  <g transform="translate(482, 82)" filter="url(#logoGlow)">
-    <rect width="116" height="116" rx="28" fill="url(#brandGrad)"/>
-    <path d="M51 24 C53 45 58 50 79 52 C58 54 53 59 51 80 C49 59 44 54 23 52 C44 50 49 45 51 24 Z" fill="#ffffff"/>
-    <path d="M84 18 C85 26 87 28 95 29 C87 30 85 32 84 40 C83 32 81 30 73 29 C81 28 83 26 84 18 Z" fill="#ffffff"/>
-    <path d="M87 72 C87.7 77 89 78.3 94 79 C89 79.7 87.7 81 87 86 C86.3 81 85 79.7 80 79 C85 78.3 86.3 77 87 72 Z" fill="#ffffff"/>
+  <!-- Top App Logo (New Screenshot + Translation Vector Mark) -->
+  <g transform="translate(482, 82) scale(0.2265625)" filter="url(#logoGlow)">
+    <rect x="0" y="0" width="512" height="512" rx="116" fill="url(#brandGrad)"/>
+    <rect x="10" y="10" width="492" height="492" rx="108" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="4"/>
+    <g fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.96">
+      <path d="M 88 170 L 88 118 A 30 30 0 0 1 118 88 L 170 88"/>
+      <path d="M 342 88 L 394 88 A 30 30 0 0 1 424 118 L 424 170"/>
+      <path d="M 88 342 L 88 394 A 30 30 0 0 0 118 424 L 170 424"/>
+      <path d="M 342 424 L 394 424 A 30 30 0 0 0 424 394 L 424 342"/>
+    </g>
+    <g transform="translate(-8, -8)" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="205" y1="142" x2="205" y2="162"/>
+      <line x1="142" y1="184" x2="268" y2="184"/>
+      <path d="M 244 186 C 232 238, 198 278, 146 300"/>
+      <path d="M 166 186 C 178 232, 206 266, 248 292"/>
+    </g>
+    <rect x="236" y="236" width="156" height="156" rx="40" fill="#1e3a8a" fill-opacity="0.22"/>
+    <rect x="242" y="242" width="144" height="144" rx="34" fill="#f0f9ff"/>
+    <g fill="none" stroke="#1d4ed8" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 284 352 L 314 274 L 344 352"/>
+      <line x1="295" y1="328" x2="333" y2="328"/>
+    </g>
+    <path d="M 348 134 C 350 156 356 162 378 164 C 356 166 350 172 348 194 C 346 172 340 166 318 164 C 340 162 346 156 348 134 Z" fill="#fef08a"/>
   </g>
 
   <!-- Version Pill -->
   <g transform="translate(302, 232)">
     <rect width="476" height="44" rx="22" fill="#6366f1" fill-opacity="0.16" stroke="#818cf8" stroke-opacity="0.38" stroke-width="1.5"/>
     <circle cx="28" cy="22" r="5.5" fill="#34d399"/>
-    <text x="48" y="28" class="font" font-size="19" font-weight="600" fill="#c7d2fe">v0.2.6 · Tauri v2 原生构建 · 仅约 5 MB</text>
+    <text x="48" y="28" class="font" font-size="19" font-weight="600" fill="#c7d2fe">v0.2.7 · Tauri v2 原生构建 · 仅约 5 MB</text>
   </g>
 
   <!-- Headline -->
-  <text x="540" y="366" text-anchor="middle" class="font" font-size="84" font-weight="800" letter-spacing="-2">
-    <tspan fill="url(#titleGrad)">Yikra</tspan>
-    <tspan fill="#f4f4f5"> 译卡</tspan>
+  <text x="540" y="366" text-anchor="middle" class="font" font-size="76" font-weight="800" letter-spacing="-1.5">
+    <tspan fill="#f4f4f5">轻译 · </tspan>
+    <tspan fill="url(#titleGrad)">Light Translator</tspan>
   </text>
   <text x="540" y="422" text-anchor="middle" class="font" font-size="28" font-weight="500" fill="#cbd5e1">
     划词即译，截图秒懂 —— 不打断工作流的桌面翻译
@@ -172,9 +190,25 @@
     <g transform="translate(24, 314)">
       <rect width="672" height="154" rx="18" fill="#1c1c21" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.3"/>
       <!-- Mini Brand Icon -->
-      <g transform="translate(22, 16)">
-        <rect width="30" height="30" rx="8" fill="url(#brandGrad)"/>
-        <path d="M14 6 C14.6 12 16 13.4 22 14 C16 14.6 14.6 16 14 22 C13.4 16 12 14.6 6 14 C12 13.4 13.4 12 14 6 Z" fill="#fff"/>
+      <g transform="translate(22, 16) scale(0.05859375)">
+        <rect x="0" y="0" width="512" height="512" rx="116" fill="url(#brandGrad)"/>
+        <g fill="none" stroke="#ffffff" stroke-width="32" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M 88 170 L 88 118 A 30 30 0 0 1 118 88 L 170 88"/>
+          <path d="M 342 88 L 394 88 A 30 30 0 0 1 424 118 L 424 170"/>
+          <path d="M 88 342 L 88 394 A 30 30 0 0 0 118 424 L 170 424"/>
+          <path d="M 342 424 L 394 424 A 30 30 0 0 0 424 394 L 424 342"/>
+        </g>
+        <g transform="translate(-8, -8)" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="205" y1="142" x2="205" y2="162"/>
+          <line x1="142" y1="184" x2="268" y2="184"/>
+          <path d="M 244 186 C 232 238, 198 278, 146 300"/>
+          <path d="M 166 186 C 178 232, 206 266, 248 292"/>
+        </g>
+        <rect x="242" y="242" width="144" height="144" rx="34" fill="#f0f9ff"/>
+        <g fill="none" stroke="#1d4ed8" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M 284 352 L 314 274 L 344 352"/>
+          <line x1="295" y1="328" x2="333" y2="328"/>
+        </g>
       </g>
       <text x="64" y="38" class="font" font-size="19" font-weight="600" fill="#e4e4e7">Google 免费</text>
       <path d="M630 34l6-6 6 6" fill="none" stroke="#a1a1aa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>

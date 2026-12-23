@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="ltBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4338ca"/>
+      <stop offset="52%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="ltGlow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ltCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e0f2fe"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded squircle container -->
+  <rect x="0" y="0" width="512" height="512" rx="116" fill="url(#ltBg)"/>
+  <rect x="0" y="0" width="512" height="512" rx="116" fill="url(#ltGlow)"/>
+
+  <!-- Subtle inner border highlight -->
+  <rect x="10" y="10" width="492" height="492" rx="108" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="4"/>
+
+  <!-- Screenshot viewfinder 4 corner brackets -->
+  <g fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.96">
+    <!-- Top-left -->
+    <path d="M 88 170 L 88 118 A 30 30 0 0 1 118 88 L 170 88"/>
+    <!-- Top-right -->
+    <path d="M 342 88 L 394 88 A 30 30 0 0 1 424 118 L 424 170"/>
+    <!-- Bottom-left -->
+    <path d="M 88 342 L 88 394 A 30 30 0 0 0 118 424 L 170 424"/>
+    <!-- Bottom-right -->
+    <path d="M 342 424 L 394 424 A 30 30 0 0 0 424 394 L 424 342"/>
+  </g>
+
+  <!-- Geometric "文" glyph (upper-left, pure white) -->
+  <g transform="translate(-8, -8)" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Dot -->
+    <line x1="205" y1="142" x2="205" y2="162"/>
+    <!-- Horizontal bar -->
+    <line x1="142" y1="184" x2="268" y2="184"/>
+    <!-- Left-down curving stroke -->
+    <path d="M 244 186 C 232 238, 198 278, 146 300"/>
+    <!-- Right-down curving stroke -->
+    <path d="M 166 186 C 178 232, 206 266, 248 292"/>
+  </g>
+
+  <!-- Crisp floating translation badge with bold "A" (lower-right) -->
+  <rect x="236" y="236" width="156" height="156" rx="40" fill="#1e3a8a" fill-opacity="0.22"/>
+  <rect x="242" y="242" width="144" height="144" rx="34" fill="url(#ltCard)"/>
+  <g fill="none" stroke="#1d4ed8" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 284 352 L 314 274 L 344 352"/>
+    <line x1="295" y1="328" x2="333" y2="328"/>
+  </g>
+
+  <!-- Subtle diagonal sparkle dot at top-right inside frame -->
+  <path d="M 348 134 C 350 156 356 162 378 164 C 356 166 350 172 348 194 C 346 172 340 166 318 164 C 340 162 346 156 348 134 Z" fill="#fef08a"/>
+</svg>
