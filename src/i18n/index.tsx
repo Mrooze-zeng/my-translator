@@ -1,0 +1,450 @@
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { AppConfig, UiLangMode } from "../types";
+
+export type ResolvedLang = "zh-CN" | "en" | "ja" | "ko" | "es" | "fr";
+
+const UI_LANG_CACHE_KEY = "light-translator-ui-lang";
+
+export const UI_LANGUAGE_OPTIONS: { value: UiLangMode; label: string }[] = [
+  { value: "auto", label: "Auto / 跟随系统" },
+  { value: "zh-CN", label: "简体中文" },
+  { value: "en", label: "English" },
+  { value: "ja", label: "日本語" },
+  { value: "ko", label: "한국어" },
+  { value: "es", label: "Español" },
+  { value: "fr", label: "Français" },
+];
+
+type Dict = Record<string, string>;
+
+const zhCN: Dict = {
+  brand_name: "轻译",
+  brand_sub: "Light Translator",
+  nav_translate: "文本翻译",
+  nav_history: "历史记录",
+  nav_settings: "偏好设置",
+  nav_about: "关于 / 反馈",
+  btn_screenshot: "截图 / 标注",
+  btn_selection: "划词翻译",
+  btn_issue: "提交 Issue / 反馈问题",
+  tray_hint: "关闭窗口将最小化至系统托盘，全局快捷键持续可用。",
+  btn_translate: "立即翻译",
+  translating: "翻译中…",
+  label_source: "原文",
+  placeholder_source: "在此输入或粘贴需要翻译的文本，按 Ctrl + Enter 快速翻译…",
+  label_result: "译文",
+  placeholder_result: "翻译结果将显示在这里",
+  chars_count: "{count} 字符",
+  hint_ctrl_enter: "Ctrl + Enter 翻译",
+  history_title: "历史记录",
+  history_clear: "清空全部",
+  history_search: "搜索原文或译文…",
+  history_empty: "暂无匹配的翻译记录",
+  settings_title: "偏好设置",
+  settings_subtitle: "调整快捷键、界面语言、外观主题、OCR 与自动更新。",
+  ui_lang_title: "界面语言",
+  ui_lang_desc: "支持 6 种语言及跟随系统自动切换，多窗口实时同步。",
+  ui_lang_auto: "跟随系统",
+  theme_title: "外观主题",
+  theme_system: "跟随系统",
+  theme_light: "浅色模式",
+  theme_dark: "深色模式",
+  autostart_label: "开机自动启动 轻译（Light Translator）",
+  update_title: "软件更新",
+  update_check: "检查更新",
+  update_checking: "检查中…",
+  update_auto_check: "自动不定时检测新版本并弹窗提醒（关闭后同版本不再打扰）",
+  save_settings: "保存设置",
+  saved_notice: "已保存",
+  about_desc: "一款轻量、安静的桌面划词、截图编辑打码与离线 OCR 翻译软件。不抢输入框焦点，剪贴板零哨兵保护，支持签名校验在线热更新。",
+  about_issue_title: "提交 GitHub Issue",
+  about_issue_desc: "反馈 Bug 或提出新功能建议",
+  about_repo_title: "GitHub 仓库",
+  about_repo_desc: "查看源码与 Star 支持",
+  about_site_title: "产品官网",
+  about_site_desc: "使用指南、海报与版本动态",
+  about_update_title: "检查更新",
+  about_update_desc: "获取最新签名热更新版本",
+  update_found: "发现新版本 v{version}",
+  update_current: "当前版本 v{version} · 已通过签名校验准备就绪",
+  update_default_body: "优化使用体验并修复已知问题，建议升级至最新版本。",
+  update_later: "稍后提醒（本版本不再弹出）",
+  update_now: "立即更新并重启",
+  update_downloading: "下载更新中…",
+  update_dismiss_tip: "本版本不再提醒",
+  toolbar_translate: "翻译选中文本",
+  toolbar_copy: "复制选中文本",
+  toolbar_copied: "已复制",
+  toolbar_paste: "粘贴剪贴板",
+  ss_tip: "拖动鼠标框选区域（支持移动选区、绘图、打码、翻译、复制与保存）· 右键或 Esc 取消",
+  ss_too_small: "选区面积过小，请拖动选取更大的区域（至少 24 × 24 像素）",
+  ss_move_tip: "按住拖动可移动选区位置",
+  ss_reselect: "重选",
+  ss_reselect_tip: "重新选取并重置画板",
+  ss_translate: "翻译",
+  ss_copy: "复制",
+  ss_save: "保存",
+};
+
+const en: Dict = {
+  brand_name: "Light Translator",
+  brand_sub: "轻译",
+  nav_translate: "Translate",
+  nav_history: "History",
+  nav_settings: "Settings",
+  nav_about: "About & Feedback",
+  btn_screenshot: "Screenshot",
+  btn_selection: "Translate Selection",
+  btn_issue: "Report Issue",
+  tray_hint: "Closing minimizes to system tray; global hotkeys stay active.",
+  btn_translate: "Translate",
+  translating: "Translating…",
+  label_source: "Source",
+  placeholder_source: "Enter or paste text here. Press Ctrl + Enter to translate…",
+  label_result: "Translation",
+  placeholder_result: "Translation will appear here",
+  chars_count: "{count} chars",
+  hint_ctrl_enter: "Ctrl + Enter",
+  history_title: "History",
+  history_clear: "Clear All",
+  history_search: "Search source or translation…",
+  history_empty: "No matching history items",
+  settings_title: "Settings",
+  settings_subtitle: "Configure shortcuts, UI language, theme, OCR, and auto-updates.",
+  ui_lang_title: "Interface Language",
+  ui_lang_desc: "Supports 6 languages or follow system, synced live across all windows.",
+  ui_lang_auto: "Follow System",
+  theme_title: "Appearance",
+  theme_system: "System",
+  theme_light: "Light",
+  theme_dark: "Dark",
+  autostart_label: "Launch Light Translator on startup",
+  update_title: "Software Update",
+  update_check: "Check for Updates",
+  update_checking: "Checking…",
+  update_auto_check: "Periodically check for updates in background (silence dismissed version)",
+  save_settings: "Save Settings",
+  saved_notice: "Saved",
+  about_desc: "A lightweight, quiet desktop translator with screenshot annotation, mosaic blur, offline OCR, non-focus-stealing toolbar, and signed auto-updates.",
+  about_issue_title: "Submit GitHub Issue",
+  about_issue_desc: "Report bugs or request features",
+  about_repo_title: "GitHub Repository",
+  about_repo_desc: "View source code & star us",
+  about_site_title: "Official Website",
+  about_site_desc: "Guides, poster & latest releases",
+  about_update_title: "Check for Updates",
+  about_update_desc: "Get the latest signed release",
+  update_found: "New version v{version} available",
+  update_current: "Current v{version} · Verified signature ready",
+  update_default_body: "Performance improvements and bug fixes. Recommended update.",
+  update_later: "Later (skip this version)",
+  update_now: "Update & Restart",
+  update_downloading: "Downloading…",
+  update_dismiss_tip: "Don't remind for this version",
+  toolbar_translate: "Translate selection",
+  toolbar_copy: "Copy selection",
+  toolbar_copied: "Copied",
+  toolbar_paste: "Paste clipboard",
+  ss_tip: "Drag to select region (move, draw, mosaic, OCR, copy & save) · Right-click or Esc to cancel",
+  ss_too_small: "Selection is too small. Please drag a larger area (at least 24 × 24 px).",
+  ss_move_tip: "Drag to move selection",
+  ss_reselect: "Reselect",
+  ss_reselect_tip: "Reselect and reset canvas",
+  ss_translate: "Translate",
+  ss_copy: "Copy",
+  ss_save: "Save",
+};
+
+const ja: Dict = {
+  ...en,
+  brand_name: "Light Translator",
+  brand_sub: "軽訳 · 轻译",
+  nav_translate: "テキスト翻訳",
+  nav_history: "履歴",
+  nav_settings: "設定",
+  nav_about: "概要 / フィードバック",
+  btn_screenshot: "スクショ / 注釈",
+  btn_selection: "選択翻訳",
+  btn_issue: "Issue を送信",
+  tray_hint: "ウィンドウを閉じてもトレイに常駐し、ホットキーは有効のままです。",
+  btn_translate: "翻訳する",
+  translating: "翻訳中…",
+  label_source: "原文",
+  placeholder_source: "翻訳するテキストを入力または貼り付け（Ctrl + Enter）…",
+  label_result: "訳文",
+  placeholder_result: "翻訳結果がここに表示されます",
+  history_title: "履歴",
+  history_clear: "すべて削除",
+  history_search: "原文または訳文を検索…",
+  history_empty: "一致する履歴がありません",
+  settings_title: "設定",
+  settings_subtitle: "ショートカット、表示言語、テーマ、OCR、自動更新を設定します。",
+  ui_lang_title: "表示言語",
+  ui_lang_desc: "6言語とシステム追従に対応し、全ウィンドウに即時反映されます。",
+  ui_lang_auto: "システムに従う",
+  theme_title: "テーマ",
+  theme_system: "システム",
+  theme_light: "ライト",
+  theme_dark: "ダーク",
+  autostart_label: "OS 起動時に Light Translator を自動起動",
+  update_title: "ソフトウェア更新",
+  update_check: "更新を確認",
+  update_checking: "確認中…",
+  update_auto_check: "バックグラウンドで不定期に更新を確認して通知",
+  save_settings: "設定を保存",
+  saved_notice: "保存しました",
+  about_issue_title: "GitHub Issue を送信",
+  about_issue_desc: "バグ報告や機能リクエスト",
+  about_repo_title: "GitHub リポジトリ",
+  about_repo_desc: "ソースコードを見る",
+  about_site_title: "公式サイト",
+  about_site_desc: "使い方・ポスター・更新情報",
+  about_update_title: "更新を確認",
+  about_update_desc: "最新の署名付き更新を取得",
+  update_found: "新バージョン v{version} が利用可能",
+  update_later: "後で（このバージョンは通知しない）",
+  update_now: "今すぐ更新して再起動",
+  update_downloading: "ダウンロード中…",
+  toolbar_translate: "選択テキストを翻訳",
+  toolbar_copy: "コピー",
+  toolbar_copied: "コピーしました",
+  toolbar_paste: "貼り付け",
+  ss_tip: "ドラッグして領域を選択（移動・描画・モザイク・翻訳・保存）· 右クリック/Esc でキャンセル",
+  ss_too_small: "選択範囲が小さすぎます（24 × 24 px 以上で選択してください）",
+  ss_reselect: "再選択",
+  ss_translate: "翻訳",
+  ss_copy: "コピー",
+  ss_save: "保存",
+};
+
+const ko: Dict = {
+  ...en,
+  brand_name: "Light Translator",
+  brand_sub: "경역 · 轻译",
+  nav_translate: "텍스트 번역",
+  nav_history: "기록",
+  nav_settings: "설정",
+  nav_about: "정보 / 피드백",
+  btn_screenshot: "스크린샷 / 편집",
+  btn_selection: "선택 번역",
+  btn_issue: "Issue 제출",
+  tray_hint: "창을 닫으면 트레이로 최소화되며 단축키는 계속 작동합니다.",
+  btn_translate: "번역하기",
+  translating: "번역 중…",
+  label_source: "원문",
+  placeholder_source: "번역할 텍스트를 입력하거나 붙여넣기 (Ctrl + Enter)…",
+  label_result: "번역문",
+  placeholder_result: "번역 결과가 여기에 표시됩니다",
+  history_title: "기록",
+  history_clear: "전체 삭제",
+  history_search: "원문 또는 번역 검색…",
+  history_empty: "일치하는 기록이 없습니다",
+  settings_title: "설정",
+  settings_subtitle: "단축키, UI 언어, 테마, OCR 및 자동 업데이트를 설정합니다.",
+  ui_lang_title: "인터페이스 언어",
+  ui_lang_desc: "6개 언어 및 시스템 자동 감지를 지원하며 모든 창에 즉시 적용됩니다.",
+  ui_lang_auto: "시스템 따르기",
+  theme_title: "테마",
+  theme_system: "시스템",
+  theme_light: "라이트",
+  theme_dark: "다크",
+  autostart_label: "시작 시 Light Translator 자동 실행",
+  update_title: "소프트웨어 업데이트",
+  update_check: "업데이트 확인",
+  update_checking: "확인 중…",
+  update_auto_check: "백그라운드에서 주기적으로 업데이트 확인 및 알림",
+  save_settings: "설정 저장",
+  saved_notice: "저장됨",
+  update_found: "새 버전 v{version} 출시",
+  update_later: "나중에 (이 버전 알림 끄기)",
+  update_now: "업데이트 및 재시작",
+  update_downloading: "다운로드 중…",
+  ss_too_small: "선택 영역이 너무 작습니다 (최소 24 × 24 px).",
+  ss_reselect: "다시 선택",
+  ss_translate: "번역",
+  ss_copy: "복사",
+  ss_save: "저장",
+};
+
+const es: Dict = {
+  ...en,
+  nav_translate: "Traducir",
+  nav_history: "Historial",
+  nav_settings: "Ajustes",
+  nav_about: "Acerca de",
+  btn_screenshot: "Captura / Editar",
+  btn_selection: "Traducir selección",
+  btn_issue: "Reportar problema",
+  btn_translate: "Traducir",
+  translating: "Traduciendo…",
+  label_source: "Origen",
+  label_result: "Traducción",
+  settings_title: "Ajustes",
+  ui_lang_title: "Idioma de interfaz",
+  ui_lang_auto: "Seguir sistema",
+  theme_title: "Tema",
+  theme_system: "Sistema",
+  theme_light: "Claro",
+  theme_dark: "Oscuro",
+  save_settings: "Guardar",
+  saved_notice: "Guardado",
+  update_found: "Nueva versión v{version}",
+  update_later: "Más tarde (omitir versión)",
+  update_now: "Actualizar y reiniciar",
+  ss_too_small: "Selección demasiado pequeña (mínimo 24 × 24 px).",
+  ss_reselect: "Reseleccionar",
+  ss_translate: "Traducir",
+  ss_copy: "Copiar",
+  ss_save: "Guardar",
+};
+
+const fr: Dict = {
+  ...en,
+  nav_translate: "Traduire",
+  nav_history: "Historique",
+  nav_settings: "Paramètres",
+  nav_about: "À propos",
+  btn_screenshot: "Capture / Éditer",
+  btn_selection: "Traduire sélection",
+  btn_issue: "Signaler un bug",
+  btn_translate: "Traduire",
+  translating: "Traduction…",
+  label_source: "Source",
+  label_result: "Traduction",
+  settings_title: "Paramètres",
+  ui_lang_title: "Langue de l’interface",
+  ui_lang_auto: "Système",
+  theme_title: "Thème",
+  theme_system: "Système",
+  theme_light: "Clair",
+  theme_dark: "Sombre",
+  save_settings: "Enregistrer",
+  saved_notice: "Enregistré",
+  update_found: "Nouvelle version v{version}",
+  update_later: "Plus tard (ignorer cette version)",
+  update_now: "Mettre à jour",
+  ss_too_small: "Zone trop petite (minimum 24 × 24 px).",
+  ss_reselect: "Resélectionner",
+  ss_translate: "Traduire",
+  ss_copy: "Copier",
+  ss_save: "Enregistrer",
+};
+
+const DICTS: Record<ResolvedLang, Dict> = {
+  "zh-CN": zhCN,
+  en,
+  ja,
+  ko,
+  es,
+  fr,
+};
+
+export function resolveUiLang(mode: UiLangMode): ResolvedLang {
+  if (mode !== "auto") return mode;
+  const raw =
+    typeof navigator !== "undefined" ? navigator.language.toLowerCase() : "zh-cn";
+  if (raw.startsWith("zh")) return "zh-CN";
+  if (raw.startsWith("ja")) return "ja";
+  if (raw.startsWith("ko")) return "ko";
+  if (raw.startsWith("es")) return "es";
+  if (raw.startsWith("fr")) return "fr";
+  return "en";
+}
+
+interface I18nContextValue {
+  uiLang: UiLangMode;
+  resolvedLang: ResolvedLang;
+  setUiLang: (mode: UiLangMode) => void;
+  t: (key: string, vars?: Record<string, string | number>) => string;
+}
+
+const I18nContext = createContext<I18nContextValue>({
+  uiLang: "auto",
+  resolvedLang: "zh-CN",
+  setUiLang: () => {},
+  t: (key) => zhCN[key] || key,
+});
+
+function readCachedUiLang(): UiLangMode {
+  try {
+    const val = localStorage.getItem(UI_LANG_CACHE_KEY) as UiLangMode | null;
+    if (
+      val === "auto" ||
+      val === "zh-CN" ||
+      val === "en" ||
+      val === "ja" ||
+      val === "ko" ||
+      val === "es" ||
+      val === "fr"
+    ) {
+      return val;
+    }
+  } catch {
+    // noop
+  }
+  return "auto";
+}
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [uiLang, setUiLangState] = useState<UiLangMode>(readCachedUiLang);
+
+  const setUiLang = useCallback((mode: UiLangMode) => {
+    setUiLangState(mode);
+    try {
+      localStorage.setItem(UI_LANG_CACHE_KEY, mode);
+    } catch {
+      // noop
+    }
+  }, []);
+
+  useEffect(() => {
+    invoke<AppConfig>("get_config")
+      .then((cfg) => {
+        if (cfg.uiLang) {
+          setUiLang(cfg.uiLang);
+        }
+      })
+      .catch(() => {});
+
+    let unlisten: (() => void) | undefined;
+    listen<AppConfig>("config-updated", (event) => {
+      if (event.payload.uiLang) {
+        setUiLang(event.payload.uiLang);
+      }
+    }).then((fn) => {
+      unlisten = fn;
+    });
+
+    return () => {
+      if (unlisten) unlisten();
+    };
+  }, [setUiLang]);
+
+  const resolvedLang = useMemo(() => resolveUiLang(uiLang), [uiLang]);
+
+  const t = useCallback(
+    (key: string, vars?: Record<string, string | number>) => {
+      let text = DICTS[resolvedLang]?.[key] ?? zhCN[key] ?? key;
+      if (vars) {
+        for (const [k, v] of Object.entries(vars)) {
+          text = text.replace(`{${k}}`, String(v));
+        }
+      }
+      return text;
+    },
+    [resolvedLang]
+  );
+
+  const value = useMemo(
+    () => ({ uiLang, resolvedLang, setUiLang, t }),
+    [uiLang, resolvedLang, setUiLang, t]
+  );
+
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
+export function useI18n() {
+  return useContext(I18nContext);
+}

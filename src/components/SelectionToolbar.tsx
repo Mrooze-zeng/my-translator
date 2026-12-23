@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Check, Clipboard, Copy, Languages } from "lucide-react";
+import { useI18n } from "../i18n";
 
 export default function SelectionToolbar() {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -45,8 +47,8 @@ export default function SelectionToolbar() {
       <div className="flex h-full w-full items-center justify-center gap-1 rounded-[12px] border border-black/[0.12] bg-white/95 px-1.5 dark:border-white/15 dark:bg-[#1c1c1e]/95">
         <button
           onClick={handleTranslate}
-          title="翻译选中文本"
-          aria-label="翻译选中文本"
+          title={t("toolbar_translate")}
+          aria-label={t("toolbar_translate")}
           className="flex h-8 w-8 items-center justify-center rounded-[8px] text-neutral-700 outline-none transition hover:bg-black/[0.08] hover:text-neutral-950 active:scale-95 dark:text-white/90 dark:hover:bg-white/15 dark:hover:text-white"
         >
           <Languages className="h-[16px] w-[16px]" strokeWidth={1.9} />
@@ -54,8 +56,8 @@ export default function SelectionToolbar() {
 
         <button
           onClick={handleCopy}
-          title={copied ? "已复制" : "复制选中文本"}
-          aria-label="复制"
+          title={copied ? t("toolbar_copied") : t("toolbar_copy")}
+          aria-label={t("toolbar_copy")}
           className="flex h-8 w-8 items-center justify-center rounded-[8px] text-neutral-700 outline-none transition hover:bg-black/[0.08] hover:text-neutral-950 active:scale-95 dark:text-white/90 dark:hover:bg-white/15 dark:hover:text-white"
         >
           {copied ? (
@@ -70,8 +72,8 @@ export default function SelectionToolbar() {
 
         <button
           onClick={handlePaste}
-          title="粘贴剪贴板"
-          aria-label="粘贴"
+          title={t("toolbar_paste")}
+          aria-label={t("toolbar_paste")}
           className="flex h-8 w-8 items-center justify-center rounded-[8px] text-neutral-700 outline-none transition hover:bg-black/[0.08] hover:text-neutral-950 active:scale-95 dark:text-white/90 dark:hover:bg-white/15 dark:hover:text-white"
         >
           <Clipboard className="h-[15px] w-[15px]" strokeWidth={1.9} />

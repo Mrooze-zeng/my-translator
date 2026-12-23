@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { CapturedScreen } from "../types";
+import { useI18n } from "../i18n";
 
 interface Rect {
   x: number;
@@ -36,6 +37,7 @@ const STROKE_SIZES = [
 ];
 
 export default function ScreenshotOverlay() {
+  const { t } = useI18n();
   const [screen, setScreen] = useState<CapturedScreen | null>(null);
   const [phase, setPhase] = useState<"select" | "edit">("select");
   const [selecting, setSelecting] = useState(false);
@@ -297,7 +299,7 @@ export default function ScreenshotOverlay() {
     setSelecting(false);
     if (!rect || rect.w < 24 || rect.h < 24 || !screen) {
       setRect(null);
-      showTempNotice("选区面积过小，请拖动选取更大的区域（至少 24 × 24 像素）");
+      showTempNotice(t("ss_too_small"));
       return;
     }
     setNotice(null);
@@ -593,7 +595,7 @@ export default function ScreenshotOverlay() {
       {/* 顶部操作提示 */}
       {phase === "select" && (
         <div className="pointer-events-none fixed left-1/2 top-5 -translate-x-1/2 rounded-full bg-slate-900/80 px-4 py-1.5 text-xs font-medium text-white shadow-lg backdrop-blur-sm">
-          拖动鼠标框选区域（支持绘图、打码、翻译、复制与保存）· 右键或 Esc 取消
+          {t("ss_tip")}
         </div>
       )}
 
@@ -622,7 +624,7 @@ export default function ScreenshotOverlay() {
                 startMoveSelection(e);
               }
             }}
-            title={phase === "edit" ? "按住拖动可移动选区位置" : undefined}
+            title={phase === "edit" ? t("ss_move_tip") : undefined}
             className={`absolute flex items-center gap-1 rounded bg-indigo-600/90 px-1.5 py-0.5 text-[11px] font-medium text-white shadow backdrop-blur-sm ${
               rect.y >= 34
                 ? "-top-7 left-0"
@@ -754,11 +756,11 @@ export default function ScreenshotOverlay() {
           <button
             type="button"
             onClick={handleReselect}
-            title="重新选取并重置画板"
+            title={t("ss_reselect_tip")}
             className="flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-neutral-300 transition hover:bg-white/10 hover:text-white"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            重选
+            {t("ss_reselect")}
           </button>
 
           <div className="mx-1 h-4 w-px bg-white/15" />
@@ -771,7 +773,7 @@ export default function ScreenshotOverlay() {
             className="flex h-8 items-center gap-1 rounded-lg bg-indigo-600 px-2.5 text-xs font-medium text-white transition hover:bg-indigo-700"
           >
             <Languages className="h-3.5 w-3.5" />
-            翻译
+            {t("ss_translate")}
           </button>
           <button
             type="button"
@@ -780,7 +782,7 @@ export default function ScreenshotOverlay() {
             className="flex h-8 items-center gap-1 rounded-lg bg-white/10 px-2.5 text-xs font-medium text-white transition hover:bg-white/20"
           >
             <Copy className="h-3.5 w-3.5" />
-            复制
+            {t("ss_copy")}
           </button>
           <button
             type="button"
@@ -789,7 +791,7 @@ export default function ScreenshotOverlay() {
             className="flex h-8 items-center gap-1 rounded-lg bg-white/10 px-2.5 text-xs font-medium text-white transition hover:bg-white/20"
           >
             <Download className="h-3.5 w-3.5" />
-            保存
+            {t("ss_save")}
           </button>
           <button
             type="button"

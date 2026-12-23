@@ -1,4 +1,5 @@
 export type ThemeMode = "system" | "light" | "dark";
+export type UiLangMode = "auto" | "zh-CN" | "en" | "ja" | "ko" | "es" | "fr";
 
 export interface AppConfig {
   selectionShortcut: string;
@@ -18,6 +19,7 @@ export interface AppConfig {
   autoCheckUpdate: boolean;
   ocrEngine: "offline" | "vision";
   ocrLang: string;
+  uiLang: UiLangMode;
 }
 
 export interface OcrLanguage {

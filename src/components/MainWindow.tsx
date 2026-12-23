@@ -23,7 +23,8 @@ import {
   Trash2,
   Volume2,
 } from "lucide-react";
-import { AppConfig, HistoryItem, OcrLanguage, ThemeMode, TranslationResult } from "../types";
+import { AppConfig, HistoryItem, OcrLanguage, ThemeMode, TranslationResult, UiLangMode } from "../types";
+import { UI_LANGUAGE_OPTIONS, useI18n } from "../i18n";
 import BrandLogo from "./BrandLogo";
 import AboutTab from "./AboutTab";
 import UpdateModal from "./UpdateModal";
@@ -57,6 +58,7 @@ const DEFAULT_CONFIG: AppConfig = {
   autoCheckUpdate: true,
   ocrEngine: "offline",
   ocrLang: "auto",
+  uiLang: "auto",
 };
 
 const OCR_PRESETS = [
@@ -83,6 +85,7 @@ const OCR_PRESETS = [
 ];
 
 export default function MainWindow() {
+  const { t, setUiLang } = useI18n();
   const [activeTab, setActiveTab] = useState<TabId>("translate");
   const [config, setConfig] = useState<AppConfig>(DEFAULT_CONFIG);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
@@ -305,10 +308,10 @@ export default function MainWindow() {
   };
 
   const navItems: { id: TabId; label: string; icon: typeof Languages }[] = [
-    { id: "translate", label: "文本翻译", icon: Languages },
-    { id: "history", label: "历史记录", icon: History },
-    { id: "settings", label: "偏好设置", icon: Settings },
-    { id: "about", label: "关于 / 反馈", icon: Info },
+    { id: "translate", label: t("nav_translate"), icon: Languages },
+    { id: "history", label: t("nav_history"), icon: History },
+    { id: "settings", label: t("nav_settings"), icon: Settings },
+    { id: "about", label: t("nav_about"), icon: Info },
   ];
 
   return (
@@ -319,9 +322,9 @@ export default function MainWindow() {
           <BrandLogo className="h-9 w-9 shrink-0 rounded-xl shadow-sm" />
           <div>
             <h1 className="text-sm font-semibold tracking-tight text-slate-900 dark:text-neutral-100">
-              轻译
+              {t("brand_name")}
             </h1>
-            <p className="text-[11px] text-slate-400 dark:text-neutral-500">Light Translator</p>
+            <p className="text-[11px] text-slate-400 dark:text-neutral-500">{t("brand_sub")}</p>
           </div>
         </div>
 
@@ -357,7 +360,7 @@ export default function MainWindow() {
           >
             <span className="flex items-center gap-1.5">
               <Camera className="h-3.5 w-3.5" />
-              截图 / 标注
+              {t("btn_screenshot")}
             </span>
             <kbd className="rounded bg-white/20 px-1.5 py-0.5 text-[10px]">
               {config.screenshotShortcut}
@@ -370,7 +373,7 @@ export default function MainWindow() {
           >
             <span className="flex items-center gap-1.5">
               <MousePointerClick className="h-3.5 w-3.5" />
-              划词翻译
+              {t("btn_selection")}
             </span>
             <kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500 dark:bg-white/10 dark:text-neutral-400">
               {config.selectionShortcut}
@@ -378,7 +381,7 @@ export default function MainWindow() {
           </button>
 
           <p className="px-0.5 text-[11px] leading-relaxed text-slate-400 dark:text-neutral-500">
-            关闭窗口将最小化至系统托盘，全局快捷键持续可用。
+            {t("tray_hint")}
           </p>
 
           <button
@@ -386,7 +389,7 @@ export default function MainWindow() {
             className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-transparent py-1.5 text-[11px] font-medium text-slate-500 transition hover:bg-slate-200/70 hover:text-indigo-600 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-indigo-300"
           >
             <Bug className="h-3.5 w-3.5" />
-            提交 Issue / 反馈问题
+            {t("btn_issue")}
           </button>
         </div>
       </aside>
@@ -671,15 +674,41 @@ export default function MainWindow() {
                 </h2>
 
                 <div className="mb-4">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-xs font-medium text-slate-600 dark:text-neutral-400">
+                      {t("ui_lang_title")}
+                    </span>
+                    <span className="text-[11px] text-slate-400 dark:text-neutral-500">
+                      {t("ui_lang_desc")}
+                    </span>
+                  </div>
+                  <select
+                    value={config.uiLang || "auto"}
+                    onChange={(e) => {
+                      const nextLang = e.target.value as UiLangMode;
+                      setConfig({ ...config, uiLang: nextLang });
+                      setUiLang(nextLang);
+                    }}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-indigo-400 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-200"
+                  >
+                    {UI_LANGUAGE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value} className="bg-white dark:bg-[#18181b]">
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="mb-4">
                   <span className="mb-2 block text-xs font-medium text-slate-600 dark:text-neutral-400">
-                    界面主题
+                    {t("theme_title")}
                   </span>
                   <div className="grid grid-cols-3 gap-2">
                     {(
                       [
-                        { id: "system", label: "跟随系统", icon: Monitor },
-                        { id: "light", label: "浅色模式", icon: Sun },
-                        { id: "dark", label: "深色模式", icon: Moon },
+                        { id: "system", label: t("theme_system"), icon: Monitor },
+                        { id: "light", label: t("theme_light"), icon: Sun },
+                        { id: "dark", label: t("theme_dark"), icon: Moon },
                       ] as { id: ThemeMode; label: string; icon: typeof Monitor }[]
                     ).map((opt) => {
                       const Icon = opt.icon;
