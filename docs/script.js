@@ -2,7 +2,17 @@
   const root = document.documentElement;
   const themeToggle = document.getElementById("theme-toggle");
   const themeIcon = document.getElementById("theme-icon");
-  const langSelect = document.getElementById("lang-select");
+  const langDropdown = document.getElementById("lang-dropdown");
+  const langTrigger = document.getElementById("lang-trigger");
+  const langCurrent = document.getElementById("lang-current");
+  const LANG_LABELS = {
+    "zh-CN": "简体中文",
+    en: "English",
+    ja: "日本語",
+    ko: "한국어",
+    es: "Español",
+    fr: "Français",
+  };
 
   const sunSvg =
     '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
@@ -322,9 +332,14 @@
         el.innerHTML = dict[key];
       }
     });
-    if (langSelect && langSelect.value !== normalized) {
-      langSelect.value = normalized;
+    if (langCurrent) {
+      langCurrent.textContent = LANG_LABELS[normalized] || "简体中文";
     }
+    document.querySelectorAll(".lang-option").forEach((opt) => {
+      const active = opt.getAttribute("data-lang") === normalized;
+      opt.classList.toggle("active", active);
+      opt.setAttribute("aria-selected", active ? "true" : "false");
+    });
     if (persist) {
       try {
         localStorage.setItem("yike-pages-lang", normalized);
@@ -382,9 +397,33 @@
   }
   applyLang(initialLang, false);
 
-  if (langSelect) {
-    langSelect.addEventListener("change", () => {
-      applyLang(langSelect.value, true);
+  if (langDropdown && langTrigger) {
+    const closeMenu = () => {
+      langDropdown.classList.remove("open");
+      langTrigger.setAttribute("aria-expanded", "false");
+    };
+
+    langTrigger.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = !langDropdown.classList.contains("open");
+      langDropdown.classList.toggle("open", willOpen);
+      langTrigger.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    });
+
+    document.querySelectorAll(".lang-option").forEach((opt) => {
+      opt.addEventListener("click", () => {
+        const chosen = opt.getAttribute("data-lang");
+        if (chosen) applyLang(chosen, true);
+        closeMenu();
+      });
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!langDropdown.contains(e.target)) closeMenu();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeMenu();
     });
   }
 
