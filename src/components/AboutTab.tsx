@@ -1,6 +1,7 @@
 import { Bug, Download, ExternalLink, Globe, Info, RefreshCw } from "lucide-react";
 import BrandLogo from "./BrandLogo";
 import { GITHUB_ISSUE_URL, GITHUB_REPO_URL, WEBSITE_URL } from "../constants/links";
+import { useI18n } from "../i18n";
 
 interface AboutTabProps {
   appVersion: string;
@@ -13,6 +14,7 @@ export default function AboutTab({
   onOpenUrl,
   onCheckUpdate,
 }: AboutTabProps) {
+  const { t } = useI18n();
   return (
     <div className="flex h-full flex-col overflow-y-auto p-6">
       <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-5">
@@ -26,7 +28,7 @@ export default function AboutTab({
             版本 v{appVersion}
           </p>
           <p className="mt-3 max-w-sm text-xs leading-relaxed text-slate-500 dark:text-neutral-400">
-            一款轻量、安静的桌面划词、截图编辑打码与离线 OCR 翻译软件。不抢输入框焦点，剪贴板零哨兵保护，支持签名校验在线热更新。
+            {t("about_desc")}
           </p>
 
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-500 dark:text-neutral-400">
@@ -57,10 +59,10 @@ export default function AboutTab({
               </div>
               <div>
                 <div className="text-sm font-semibold text-indigo-900 dark:text-indigo-200">
-                  提交 GitHub Issue
+                  {t("about_issue_title")}
                 </div>
                 <div className="text-[11px] text-indigo-600/80 dark:text-indigo-300/80">
-                  反馈 Bug 或提出新功能建议
+                  {t("about_issue_desc")}
                 </div>
               </div>
             </div>
@@ -77,10 +79,10 @@ export default function AboutTab({
               </div>
               <div>
                 <div className="text-sm font-semibold text-slate-800 dark:text-neutral-100">
-                  GitHub 仓库
+                  {t("about_repo_title")}
                 </div>
                 <div className="text-[11px] text-slate-400 dark:text-neutral-500">
-                  查看源码与 Star 支持
+                  {t("about_repo_desc")}
                 </div>
               </div>
             </div>
@@ -97,10 +99,10 @@ export default function AboutTab({
               </div>
               <div>
                 <div className="text-sm font-semibold text-slate-800 dark:text-neutral-100">
-                  产品官网
+                  {t("about_site_title")}
                 </div>
                 <div className="text-[11px] text-slate-400 dark:text-neutral-500">
-                  使用指南、海报与版本动态
+                  {t("about_site_desc")}
                 </div>
               </div>
             </div>
@@ -117,10 +119,10 @@ export default function AboutTab({
               </div>
               <div>
                 <div className="text-sm font-semibold text-slate-800 dark:text-neutral-100">
-                  检查更新
+                  {t("about_update_title")}
                 </div>
                 <div className="text-[11px] text-slate-400 dark:text-neutral-500">
-                  获取最新签名热更新版本
+                  {t("about_update_desc")}
                 </div>
               </div>
             </div>

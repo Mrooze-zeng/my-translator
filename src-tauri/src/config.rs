@@ -30,6 +30,12 @@ pub struct AppConfig {
     pub ocr_engine: String, // "offline" | "vision"
     #[serde(default = "default_ocr_lang")]
     pub ocr_lang: String, // "auto" or Windows LanguageTag (e.g. "zh-Hans-CN", "en-US", "ja")
+    #[serde(default = "default_ui_lang")]
+    pub ui_lang: String, // "auto" | "zh-CN" | "en" | "ja" | "ko" | "es" | "fr"
+}
+
+fn default_ui_lang() -> String {
+    "auto".to_string()
 }
 
 fn default_ocr_engine() -> String {
@@ -72,6 +78,7 @@ impl Default for AppConfig {
             auto_check_update: true,
             ocr_engine: default_ocr_engine(),
             ocr_lang: default_ocr_lang(),
+            ui_lang: default_ui_lang(),
         }
     }
 }
