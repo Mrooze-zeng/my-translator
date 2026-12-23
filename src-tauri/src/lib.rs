@@ -10,7 +10,10 @@ use arboard::Clipboard;
 use config::{load_config, save_config, AppConfig};
 use history::{append_history, clear_history, delete_history_item, load_history, HistoryItem};
 use mouse_watch::{start_mouse_watcher, MouseWatchState};
-use screenshot::{capture_primary_screen, clear_capture, crop_captured_base64, CapturedScreen, ScreenshotState};
+use screenshot::{
+    capture_primary_screen, clear_capture, copy_base64_png_to_clipboard, crop_captured_base64,
+    save_base64_png_to_dir, CapturedScreen, ScreenshotState,
+};
 use selection::{get_selected_text, trigger_paste};
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
@@ -416,22 +419,7 @@ fn capture_screen_for_overlay(state: State<'_, ScreenshotState>) -> Result<Captu
     capture_primary_screen(&state)
 }
 
-#[tauri::command]
-async fn submit_screenshot_region(
-    app: AppHandle,
-    x: u32,
-    y: u32,
-    width: u32,
-    height: u32,
-) -> Result<(), String> {
-    let state = app.state::<ScreenshotState>();
-    let base64_img = crop_captured_base64(&state, x, y, width, height)?;
-    clear_capture(&state);
-
-    if let Some(win) = app.get_webview_window("screenshot") {
-        let _ = win.hide();
-    }
-
+async fn run_screenshot_ocr_and_popup(app: AppHandle, base64_img: String) {
     let cfg = load_config(&app);
     let use_offline = cfg.ocr_engine != "vision";
     let engine_label = if use_offline {
@@ -533,8 +521,75 @@ async fn submit_screenshot_region(
             );
         }
     }
+}
 
+#[tauri::command]
+async fn submit_screenshot_region(
+    app: AppHandle,
+    x: u32,
+    y: u32,
+    width: u32,
+    height: u32,
+) -> Result<(), String> {
+    let state = app.state::<ScreenshotState>();
+    let base64_img = crop_captured_base64(&state, x, y, width, height)?;
+    clear_capture(&state);
+
+    if let Some(win) = app.get_webview_window("screenshot") {
+        let _ = win.hide();
+    }
+
+    run_screenshot_ocr_and_popup(app, base64_img).await;
     Ok(())
+}
+
+#[tauri::command]
+async fn submit_screenshot_image_cmd(
+    app: AppHandle,
+    image_base64: String,
+) -> Result<(), String> {
+    let state = app.state::<ScreenshotState>();
+    clear_capture(&state);
+
+    if let Some(win) = app.get_webview_window("screenshot") {
+        let _ = win.hide();
+    }
+
+    let clean_base64 = image_base64
+        .strip_prefix("data:image/png;base64,")
+        .unwrap_or(&image_base64)
+        .to_string();
+
+    run_screenshot_ocr_and_popup(app, clean_base64).await;
+    Ok(())
+}
+
+#[tauri::command]
+fn copy_edited_screenshot_cmd(
+    app: AppHandle,
+    image_base64: String,
+) -> Result<(), String> {
+    let state = app.state::<ScreenshotState>();
+    copy_base64_png_to_clipboard(&image_base64)?;
+    clear_capture(&state);
+    if let Some(win) = app.get_webview_window("screenshot") {
+        let _ = win.hide();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn save_edited_screenshot_cmd(
+    app: AppHandle,
+    image_base64: String,
+) -> Result<String, String> {
+    let state = app.state::<ScreenshotState>();
+    let saved_path = save_base64_png_to_dir(&app, &image_base64)?;
+    clear_capture(&state);
+    if let Some(win) = app.get_webview_window("screenshot") {
+        let _ = win.hide();
+    }
+    Ok(saved_path)
 }
 
 #[tauri::command]
@@ -729,6 +784,9 @@ pub fn run() {
             cancel_screenshot_cmd,
             capture_screen_for_overlay,
             submit_screenshot_region,
+            submit_screenshot_image_cmd,
+            copy_edited_screenshot_cmd,
+            save_edited_screenshot_cmd,
             hide_toolbar_cmd,
             toolbar_translate_cmd,
             toolbar_copy_cmd,

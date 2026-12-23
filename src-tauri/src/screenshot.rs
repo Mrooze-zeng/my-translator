@@ -104,3 +104,64 @@ pub fn clear_capture(state: &ScreenshotState) {
         *guard = None;
     }
 }
+
+/// 将前端编辑标注后的 PNG Base64 图像直接写入系统剪贴板。
+pub fn copy_base64_png_to_clipboard(png_base64: &str) -> Result<(), String> {
+    use arboard::{Clipboard, ImageData};
+    use std::borrow::Cow;
+
+    let clean = png_base64
+        .strip_prefix("data:image/png;base64,")
+        .unwrap_or(png_base64);
+    let bytes = STANDARD
+        .decode(clean)
+        .map_err(|e| format!("解码图片失败: {e}"))?;
+    let rgba = image::load_from_memory(&bytes)
+        .map_err(|e| format!("解析 PNG 失败: {e}"))?
+        .to_rgba8();
+
+    let (width, height) = (rgba.width() as usize, rgba.height() as usize);
+    let img_data = ImageData {
+        width,
+        height,
+        bytes: Cow::Owned(rgba.into_raw()),
+    };
+
+    let mut clipboard = Clipboard::new().map_err(|e| format!("访问剪贴板失败: {e}"))?;
+    clipboard
+        .set_image(img_data)
+        .map_err(|e| format!("写入图片到剪贴板失败: {e}"))?;
+    Ok(())
+}
+
+/// 将前端编辑标注后的 PNG Base64 图像保存到系统图片目录（或桌面）。
+pub fn save_base64_png_to_dir(
+    app: &tauri::AppHandle,
+    png_base64: &str,
+) -> Result<String, String> {
+    use chrono::Local;
+    use std::fs;
+    use tauri::Manager;
+
+    let clean = png_base64
+        .strip_prefix("data:image/png;base64,")
+        .unwrap_or(png_base64);
+    let bytes = STANDARD
+        .decode(clean)
+        .map_err(|e| format!("解码图片失败: {e}"))?;
+
+    let base_dir = app
+        .path()
+        .picture_dir()
+        .or_else(|_| app.path().desktop_dir())
+        .map_err(|e| format!("无法获取保存目录: {e}"))?
+        .join("Yikra");
+
+    fs::create_dir_all(&base_dir).map_err(|e| format!("创建保存目录失败: {e}"))?;
+
+    let filename = format!("Yikra_{}.png", Local::now().format("%Y%m%d_%H%M%S"));
+    let full_path = base_dir.join(filename);
+    fs::write(&full_path, bytes).map_err(|e| format!("保存图片失败: {e}"))?;
+
+    Ok(full_path.to_string_lossy().to_string())
+}
