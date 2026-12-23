@@ -9,7 +9,9 @@ import {
   Download,
   Grid3x3,
   Languages,
+  Move,
   Pencil,
+  RotateCcw,
   Square,
   Type,
   Undo2,
@@ -24,7 +26,7 @@ interface Rect {
   h: number;
 }
 
-type ToolType = "rect" | "ellipse" | "arrow" | "pen" | "mosaic" | "text";
+type ToolType = "move" | "rect" | "ellipse" | "arrow" | "pen" | "mosaic" | "text";
 
 const COLORS = ["#ef4444", "#f97316", "#22c55e", "#3b82f6", "#ffffff"];
 const STROKE_SIZES = [
@@ -37,8 +39,10 @@ export default function ScreenshotOverlay() {
   const [screen, setScreen] = useState<CapturedScreen | null>(null);
   const [phase, setPhase] = useState<"select" | "edit">("select");
   const [selecting, setSelecting] = useState(false);
+  const [draggingMove, setDraggingMove] = useState(false);
   const [startPt, setStartPt] = useState<{ x: number; y: number } | null>(null);
   const [rect, setRect] = useState<Rect | null>(null);
+  const [canvasKey, setCanvasKey] = useState(0);
 
   // 编辑工具状态
   const [tool, setTool] = useState<ToolType>("rect");
@@ -63,21 +67,48 @@ export default function ScreenshotOverlay() {
   const drawStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const snapshotRef = useRef<ImageData | null>(null);
   const textInputRef = useRef<HTMLInputElement | null>(null);
+  const rectRef = useRef<Rect | null>(null);
+  const moveOffsetRef = useRef<{ dx: number; dy: number } | null>(null);
+
+  rectRef.current = rect;
+
+  const resetBoard = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (canvas) {
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (ctx) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+    setTextInput(null);
+    setNotice(null);
+    historyRef.current = [];
+    setCanUndo(false);
+    drawingRef.current = false;
+    snapshotRef.current = null;
+    setDraggingMove(false);
+    moveOffsetRef.current = null;
+  }, []);
 
   const resetAll = useCallback(() => {
+    resetBoard();
     setScreen(null);
     setPhase("select");
     setSelecting(false);
     setStartPt(null);
     setRect(null);
-    setTextInput(null);
-    setNotice(null);
-    historyRef.current = [];
-    setCanUndo(false);
     baseImageRef.current = null;
-    drawingRef.current = false;
-    snapshotRef.current = null;
-  }, []);
+    setCanvasKey((k) => k + 1);
+  }, [resetBoard]);
+
+  const handleReselect = useCallback(() => {
+    resetBoard();
+    setSelecting(false);
+    setStartPt(null);
+    setRect(null);
+    setPhase("select");
+    setCanvasKey((k) => k + 1);
+  }, [resetBoard]);
 
   const handleCancel = useCallback(() => {
     resetAll();
@@ -148,27 +179,30 @@ export default function ScreenshotOverlay() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleCancel, handleUndo, phase, textInput]);
 
-  // 进入编辑态后，将选区原图按真实物理像素绘制到 Canvas
+  // 进入编辑态或移动选区结束后，将选区原图按真实物理像素绘制到 Canvas 并重置历史画板
   useEffect(() => {
-    if (phase !== "edit" || !rect || !screen || !canvasRef.current || !baseImageRef.current) {
+    const currentRect = rectRef.current;
+    if (phase !== "edit" || !currentRect || !screen || !canvasRef.current || !baseImageRef.current) {
       return;
     }
     const canvas = canvasRef.current;
     const scaleX = screen.width / window.innerWidth;
     const scaleY = screen.height / window.innerHeight;
-    const px = Math.round(rect.x * scaleX);
-    const py = Math.round(rect.y * scaleY);
-    const pw = Math.max(8, Math.round(rect.w * scaleX));
-    const ph = Math.max(8, Math.round(rect.h * scaleY));
+    const px = Math.round(currentRect.x * scaleX);
+    const py = Math.round(currentRect.y * scaleY);
+    const pw = Math.max(8, Math.round(currentRect.w * scaleX));
+    const ph = Math.max(8, Math.round(currentRect.h * scaleY));
 
     canvas.width = pw;
     canvas.height = ph;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) return;
+    ctx.clearRect(0, 0, pw, ph);
     ctx.drawImage(baseImageRef.current, px, py, pw, ph, 0, 0, pw, ph);
     historyRef.current = [];
+    setCanUndo(false);
     pushHistory();
-  }, [phase, rect, screen, pushHistory]);
+  }, [phase, screen, canvasKey, pushHistory]);
 
   // 自动聚焦文字输入框
   useEffect(() => {
@@ -177,20 +211,52 @@ export default function ScreenshotOverlay() {
     }
   }, [textInput]);
 
-  // -------- 选区阶段鼠标事件 --------
+  // -------- 开始移动选区 --------
+  const startMoveSelection = (e: MouseEvent<HTMLElement>) => {
+    if (e.button !== 0 || !rect) return;
+    e.stopPropagation();
+    setTextInput(null);
+    drawingRef.current = false;
+    snapshotRef.current = null;
+    moveOffsetRef.current = {
+      dx: e.clientX - rect.x,
+      dy: e.clientY - rect.y,
+    };
+    setDraggingMove(true);
+  };
+
+  // -------- 选区阶段 & 背景重选鼠标事件 --------
   const handleSelectDown = (e: MouseEvent<HTMLDivElement>) => {
-    if (phase !== "select") return;
     if (e.button === 2) {
       handleCancel();
       return;
     }
     if (e.button !== 0) return;
+    if (phase === "edit") {
+      // 在编辑态点击遮罩空白处直接重置画板并重新框选
+      resetBoard();
+      setPhase("select");
+    }
     setSelecting(true);
     setStartPt({ x: e.clientX, y: e.clientY });
     setRect({ x: e.clientX, y: e.clientY, w: 0, h: 0 });
   };
 
   const handleSelectMove = (e: MouseEvent<HTMLDivElement>) => {
+    if (draggingMove && moveOffsetRef.current) {
+      const { dx, dy } = moveOffsetRef.current;
+      setRect((prev) => {
+        if (!prev) return prev;
+        const maxX = Math.max(0, window.innerWidth - prev.w);
+        const maxY = Math.max(0, window.innerHeight - prev.h);
+        return {
+          ...prev,
+          x: Math.max(0, Math.min(maxX, e.clientX - dx)),
+          y: Math.max(0, Math.min(maxY, e.clientY - dy)),
+        };
+      });
+      return;
+    }
     if (phase !== "select" || !selecting || !startPt) return;
     const x = Math.min(startPt.x, e.clientX);
     const y = Math.min(startPt.y, e.clientY);
@@ -200,12 +266,19 @@ export default function ScreenshotOverlay() {
   };
 
   const handleSelectUp = () => {
+    if (draggingMove) {
+      setDraggingMove(false);
+      moveOffsetRef.current = null;
+      setCanvasKey((k) => k + 1);
+      return;
+    }
     if (phase !== "select" || !selecting) return;
     setSelecting(false);
     if (!rect || rect.w < 12 || rect.h < 12 || !screen) {
       setRect(null);
       return;
     }
+    setCanvasKey((k) => k + 1);
     setPhase("edit");
   };
 
@@ -307,6 +380,13 @@ export default function ScreenshotOverlay() {
       return;
     }
     if (e.button !== 0 || !canvasRef.current) return;
+
+    if (tool === "move") {
+      startMoveSelection(e);
+      return;
+    }
+
+    e.stopPropagation();
     const { x, y, cssX, cssY } = getCanvasCoords(e);
 
     if (tool === "text") {
@@ -438,8 +518,8 @@ export default function ScreenshotOverlay() {
   const toolbarStyle = rect
     ? {
         left: Math.min(
-          Math.max(12, rect.x + rect.w - 580),
-          Math.max(12, window.innerWidth - 620)
+          Math.max(12, rect.x + rect.w - 670),
+          Math.max(12, window.innerWidth - 710)
         ),
         top:
           rect.y + rect.h + 56 < window.innerHeight
@@ -449,6 +529,7 @@ export default function ScreenshotOverlay() {
     : undefined;
 
   const toolItems: { id: ToolType; icon: typeof Square; title: string }[] = [
+    { id: "move", icon: Move, title: "移动选区位置" },
     { id: "rect", icon: Square, title: "矩形框" },
     { id: "ellipse", icon: Circle, title: "圆形 / 椭圆" },
     { id: "arrow", icon: ArrowUpRight, title: "箭头标注" },
@@ -495,7 +576,14 @@ export default function ScreenshotOverlay() {
       {/* 框选区域（编辑态挂载高清 Canvas） */}
       {rect && rect.w > 0 && rect.h > 0 && (
         <div
-          className="absolute border-2 border-indigo-400"
+          onMouseDown={(e) => {
+            if (phase === "edit") {
+              startMoveSelection(e);
+            }
+          }}
+          className={`absolute border-2 border-indigo-400 ${
+            phase === "edit" ? "cursor-move" : ""
+          }`}
           style={{
             left: rect.x,
             top: rect.y,
@@ -504,8 +592,19 @@ export default function ScreenshotOverlay() {
             boxShadow: "0 0 0 9999px rgba(2, 6, 23, 0.5)",
           }}
         >
-          <div className="pointer-events-none absolute -top-6 left-0 rounded bg-indigo-600 px-1.5 py-0.5 text-[11px] font-medium text-white shadow">
+          <div
+            onMouseDown={(e) => {
+              if (phase === "edit") {
+                startMoveSelection(e);
+              }
+            }}
+            title={phase === "edit" ? "按住拖动可移动选区位置" : undefined}
+            className={`absolute -top-6 left-0 flex items-center gap-1 rounded bg-indigo-600 px-1.5 py-0.5 text-[11px] font-medium text-white shadow ${
+              phase === "edit" ? "cursor-move" : "pointer-events-none"
+            }`}
+          >
             {Math.round(rect.w)} × {Math.round(rect.h)}
+            {phase === "edit" && <span className="opacity-75">· 拖动移动</span>}
           </div>
 
           {phase === "edit" && (
@@ -516,7 +615,9 @@ export default function ScreenshotOverlay() {
                 onMouseMove={handleCanvasMove}
                 onMouseUp={handleCanvasUp}
                 onMouseLeave={handleCanvasUp}
-                className="block h-full w-full cursor-crosshair"
+                className={`block h-full w-full ${
+                  tool === "move" ? "cursor-move" : "cursor-crosshair"
+                } ${draggingMove ? "pointer-events-none opacity-0" : ""}`}
               />
               {textInput && (
                 <input
@@ -620,6 +721,16 @@ export default function ScreenshotOverlay() {
             className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-300 transition hover:bg-white/10 hover:text-white disabled:opacity-35"
           >
             <Undo2 className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleReselect}
+            title="重新选取并重置画板"
+            className="flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-neutral-300 transition hover:bg-white/10 hover:text-white"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            重选
           </button>
 
           <div className="mx-1 h-4 w-px bg-white/15" />
