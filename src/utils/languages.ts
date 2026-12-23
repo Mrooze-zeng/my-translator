@@ -4,16 +4,16 @@ export interface LanguageOption {
 }
 
 export const SOURCE_LANGUAGES: LanguageOption[] = [
-  { code: "auto", label: "自动检测" },
+  { code: "auto", label: "Auto / 自动检测" },
   { code: "zh-CN", label: "简体中文" },
-  { code: "zh-TW", label: "繁体中文" },
-  { code: "en", label: "英语" },
-  { code: "ja", label: "日语" },
-  { code: "ko", label: "韩语" },
-  { code: "fr", label: "法语" },
-  { code: "de", label: "德语" },
-  { code: "es", label: "西班牙语" },
-  { code: "ru", label: "俄语" },
+  { code: "zh-TW", label: "繁體中文" },
+  { code: "en", label: "English" },
+  { code: "ja", label: "日本語" },
+  { code: "ko", label: "한국어" },
+  { code: "fr", label: "Français" },
+  { code: "de", label: "Deutsch" },
+  { code: "es", label: "Español" },
+  { code: "ru", label: "Русский" },
 ];
 
 export const TARGET_LANGUAGES: LanguageOption[] = SOURCE_LANGUAGES.filter(
@@ -26,16 +26,16 @@ export function getLanguageLabel(code: string): string {
   );
   if (found) return found.label;
   if (code.toLowerCase().startsWith("zh")) return "中文";
-  return code || "未知";
+  return code || "Auto";
 }
 
 export function getEngineLabel(engine: string): string {
-  if (engine === "google") return "Google 免费";
-  if (engine === "mymemory") return "MyMemory 免费";
-  if (engine === "openai") return "OpenAI 兼容";
+  if (engine === "google") return "Google Free";
+  if (engine === "mymemory") return "MyMemory Free";
+  if (engine === "openai") return "OpenAI API";
   if (engine.startsWith("offline-ocr+")) {
-    return `离线 OCR · ${getEngineLabel(engine.slice(12))}`;
+    return `Offline OCR · ${getEngineLabel(engine.slice(12))}`;
   }
-  if (engine.startsWith("vision:")) return `视觉 OCR · ${engine.slice(7)}`;
+  if (engine.startsWith("vision:")) return `Vision OCR · ${engine.slice(7)}`;
   return engine;
 }

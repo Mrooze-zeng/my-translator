@@ -414,7 +414,7 @@ export default function MainWindow() {
                 </select>
                 <button
                   onClick={handleSwapLanguages}
-                  title="互换语言"
+                  title={t("swap_lang")}
                   className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-indigo-600 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-indigo-300"
                 >
                   <ArrowLeftRight className="h-4 w-4" />
@@ -440,9 +440,9 @@ export default function MainWindow() {
                   }
                   className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm outline-none hover:border-indigo-300 dark:border-white/10 dark:bg-[#18181b] dark:text-neutral-200"
                 >
-                  <option value="google" className="bg-white dark:bg-[#18181b]">Google 免费（自动兜底）</option>
-                  <option value="mymemory" className="bg-white dark:bg-[#18181b]">MyMemory 免费</option>
-                  <option value="openai" className="bg-white dark:bg-[#18181b]">OpenAI 兼容接口</option>
+                  <option value="google" className="bg-white dark:bg-[#18181b]">{t("engine_google_fallback")}</option>
+                  <option value="mymemory" className="bg-white dark:bg-[#18181b]">{t("engine_mymemory")}</option>
+                  <option value="openai" className="bg-white dark:bg-[#18181b]">{t("engine_openai")}</option>
                 </select>
 
                 <button
@@ -455,7 +455,7 @@ export default function MainWindow() {
                   ) : (
                     <Languages className="h-3.5 w-3.5" />
                   )}
-                  立即翻译
+                  {t("btn_translate")}
                 </button>
               </div>
             </div>
@@ -465,9 +465,9 @@ export default function MainWindow() {
               <div className="flex flex-col rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#18181b]">
                 <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
                   <span>
-                    原文
+                    {t("label_source")}
                     {detectedLang && sourceLang === "auto"
-                      ? ` · 检测到 ${getLanguageLabel(detectedLang)}`
+                      ? ` · ${t("detected_prefix")} ${getLanguageLabel(detectedLang)}`
                       : ""}
                   </span>
                   <div className="flex items-center gap-1">
@@ -476,7 +476,7 @@ export default function MainWindow() {
                         <button
                           onClick={() => handleSpeak(sourceText, sourceLang)}
                           className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                          title="朗读原文"
+                          title={t("speak_source")}
                         >
                           <Volume2 className="h-3.5 w-3.5" />
                         </button>
@@ -488,7 +488,7 @@ export default function MainWindow() {
                           }}
                           className="rounded-lg px-1.5 py-0.5 text-[11px] text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                         >
-                          清空
+                          {t("clear")}
                         </button>
                       </>
                     )}
@@ -503,25 +503,25 @@ export default function MainWindow() {
                       handleTranslate();
                     }
                   }}
-                  placeholder="在此输入或粘贴需要翻译的文本，按 Ctrl + Enter 快速翻译…"
+                  placeholder={t("placeholder_source")}
                   className="flex-1 resize-none bg-transparent text-[15px] leading-relaxed text-slate-800 outline-none placeholder:text-slate-300 select-text dark:text-neutral-100 dark:placeholder:text-neutral-600"
                 />
                 <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-400 dark:border-white/10 dark:text-neutral-500">
-                  <span>{sourceText.length} 字符</span>
-                  <span>Ctrl + Enter 翻译</span>
+                  <span>{t("chars_count", { count: sourceText.length })}</span>
+                  <span>{t("hint_ctrl_enter")}</span>
                 </div>
               </div>
 
               <div className="flex flex-col rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#18181b]">
                 <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
-                  <span>译文 · {getEngineLabel(engine)}</span>
+                  <span>{t("label_result")} · {getEngineLabel(engine)}</span>
                   <div className="flex items-center gap-1">
                     {translatedText && (
                       <>
                         <button
                           onClick={() => handleSpeak(translatedText, targetLang)}
                           className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                          title="朗读译文"
+                          title={t("speak_result")}
                         >
                           <Volume2 className="h-3.5 w-3.5" />
                         </button>
@@ -532,12 +532,12 @@ export default function MainWindow() {
                           {copiedId === "main-result" ? (
                             <>
                               <Check className="h-3.5 w-3.5 text-emerald-500" />
-                              已复制
+                              {t("copied")}
                             </>
                           ) : (
                             <>
                               <Copy className="h-3.5 w-3.5" />
-                              复制
+                              {t("copy")}
                             </>
                           )}
                         </button>
@@ -556,7 +556,7 @@ export default function MainWindow() {
                       translatedText
                     ) : (
                       <span className="text-slate-300 dark:text-neutral-600">
-                        {translating ? "正在翻译中…" : "翻译结果将显示在这里"}
+                        {translating ? t("translating") : t("placeholder_result")}
                       </span>
                     )}
                   </div>
@@ -566,10 +566,10 @@ export default function MainWindow() {
                   <span>{getLanguageLabel(targetLang)}</span>
                   <span>
                     {config.ocrEngine === "offline"
-                      ? "本地离线 OCR 已就绪"
+                      ? t("ocr_status_offline")
                       : config.ocrApiKey
-                      ? "视觉 OCR 已就绪"
-                      : "未配置视觉 OCR Key"}
+                      ? t("ocr_status_vision_ok")
+                      : t("ocr_status_vision_no_key")}
                   </span>
                 </div>
               </div>
@@ -585,7 +585,7 @@ export default function MainWindow() {
                 <input
                   value={historyQuery}
                   onChange={(e) => setHistoryQuery(e.target.value)}
-                  placeholder="搜索历史原文或译文…"
+                  placeholder={t("history_search")}
                   className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 shadow-sm outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#18181b] dark:text-neutral-100 dark:placeholder:text-neutral-500"
                 />
               </div>
@@ -595,7 +595,7 @@ export default function MainWindow() {
                   className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-white/10 dark:bg-[#18181b] dark:text-neutral-300 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15 dark:hover:text-rose-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  清空记录
+                  {t("history_clear")}
                 </button>
               )}
             </div>
@@ -604,7 +604,7 @@ export default function MainWindow() {
               {filteredHistory.length === 0 ? (
                 <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white/60 text-sm text-slate-400 dark:border-white/10 dark:bg-[#18181b]/60 dark:text-neutral-500">
                   <History className="mb-2 h-8 w-8 text-slate-300 dark:text-neutral-600" />
-                  暂无符合条件的翻译记录
+                  {t("history_empty")}
                 </div>
               ) : (
                 filteredHistory.map((item) => (
@@ -616,10 +616,10 @@ export default function MainWindow() {
                       <div className="flex items-center gap-2">
                         <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 font-medium text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
                           {item.mode === "selection"
-                            ? "划词"
+                            ? t("history_mode_selection")
                             : item.mode === "screenshot"
-                            ? "截图"
-                            : "手动"}
+                            ? t("history_mode_screenshot")
+                            : t("history_mode_manual")}
                         </span>
                         <span>
                           {getLanguageLabel(item.sourceLang)} →{" "}
@@ -634,7 +634,7 @@ export default function MainWindow() {
                             handleCopy(item.translatedText, item.id)
                           }
                           className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-indigo-600"
-                          title="复制译文"
+                          title={t("history_copy_result")}
                         >
                           {copiedId === item.id ? (
                             <Check className="h-3.5 w-3.5 text-emerald-500" />
@@ -645,7 +645,7 @@ export default function MainWindow() {
                         <button
                           onClick={() => handleDeleteHistory(item.id)}
                           className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                          title="删除"
+                          title={t("history_delete")}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -670,7 +670,7 @@ export default function MainWindow() {
               {/* 外观与开机启动 */}
               <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#18181b]">
                 <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-neutral-100">
-                  外观与系统
+                  {t("settings_appearance_title")}
                 </h2>
 
                 <div className="mb-4">
@@ -744,7 +744,7 @@ export default function MainWindow() {
                     }
                     className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                   />
-                  开机自动启动 轻译（Light Translator）
+                  {t("autostart_label")}
                 </label>
               </section>
 
@@ -753,10 +753,10 @@ export default function MainWindow() {
                 <div className="mb-3 flex items-center justify-between">
                   <div>
                     <h2 className="text-sm font-semibold text-slate-900 dark:text-neutral-100">
-                      软件更新
+                      {t("update_title")}
                     </h2>
                     <p className="mt-0.5 text-xs text-slate-400 dark:text-neutral-500">
-                      当前版本 v{appVersion} · 支持签名校验在线更新
+                      {t("update_subtitle", { version: appVersion })}
                     </p>
                   </div>
 
@@ -768,7 +768,7 @@ export default function MainWindow() {
                         className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition hover:bg-indigo-700"
                       >
                         <Download className="h-3.5 w-3.5" />
-                        更新至 v{availableUpdate.version}
+                        {t("update_to_ver", { version: availableUpdate.version })}
                       </button>
                     )}
                     <button
@@ -786,7 +786,7 @@ export default function MainWindow() {
                       ) : (
                         <RefreshCw className="h-3.5 w-3.5" />
                       )}
-                      {updateStatus === "checking" ? "检查中…" : "检查更新"}
+                      {updateStatus === "checking" ? t("update_checking") : t("update_check")}
                     </button>
                   </div>
                 </div>
@@ -800,7 +800,7 @@ export default function MainWindow() {
                     }
                     className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                   />
-                  自动不定时检测新版本并弹窗提醒（关闭后同版本不再打扰）
+                  {t("update_auto_check")}
                 </label>
 
                 {updateStatus === "downloading" && (
@@ -836,16 +836,15 @@ export default function MainWindow() {
               {/* 快捷键设置 */}
               <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#18181b]">
                 <h2 className="mb-1 text-sm font-semibold text-slate-900 dark:text-neutral-100">
-                  全局快捷键
+                  {t("shortcuts_title")}
                 </h2>
                 <p className="mb-4 text-xs text-slate-400">
-                  支持组合键格式，例如 <code>Alt+D</code>、
-                  <code>Ctrl+Shift+S</code>、<code>Alt+Q</code>
+                  {t("shortcuts_desc")}
                 </p>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <label className="block">
                     <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
-                      划词翻译快捷键
+                      {t("shortcut_selection")}
                     </span>
                     <input
                       value={config.selectionShortcut}
@@ -860,7 +859,7 @@ export default function MainWindow() {
                   </label>
                   <label className="block">
                     <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
-                      截图翻译快捷键
+                      {t("shortcut_screenshot")}
                     </span>
                     <input
                       value={config.screenshotShortcut}
@@ -879,12 +878,12 @@ export default function MainWindow() {
               {/* 默认翻译设置 */}
               <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#18181b]">
                 <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-neutral-100">
-                  默认翻译偏好
+                  {t("prefs_title")}
                 </h2>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <label className="block">
                     <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
-                      默认文本引擎
+                      {t("pref_default_engine")}
                     </span>
                     <select
                       value={config.textEngine}
@@ -896,14 +895,14 @@ export default function MainWindow() {
                       }
                       className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100"
                     >
-                      <option value="google" className="bg-white dark:bg-[#18181b]">Google 免费</option>
-                      <option value="mymemory" className="bg-white dark:bg-[#18181b]">MyMemory 免费</option>
-                      <option value="openai" className="bg-white dark:bg-[#18181b]">OpenAI 兼容</option>
+                      <option value="google" className="bg-white dark:bg-[#18181b]">{t("engine_google")}</option>
+                      <option value="mymemory" className="bg-white dark:bg-[#18181b]">{t("engine_mymemory")}</option>
+                      <option value="openai" className="bg-white dark:bg-[#18181b]">{t("engine_openai_short")}</option>
                     </select>
                   </label>
                   <label className="block">
                     <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
-                      默认源语言
+                      {t("pref_source_lang")}
                     </span>
                     <select
                       value={config.sourceLang}
@@ -921,7 +920,7 @@ export default function MainWindow() {
                   </label>
                   <label className="block">
                     <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
-                      默认目标语言
+                      {t("pref_target_lang")}
                     </span>
                     <select
                       value={config.targetLang}
@@ -941,7 +940,7 @@ export default function MainWindow() {
 
                 <div className="mt-4">
                   <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
-                    划词触发行为
+                    {t("pref_selection_behavior")}
                   </span>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <button
@@ -955,9 +954,9 @@ export default function MainWindow() {
                           : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-white/20"
                       }`}
                     >
-                      <div className="font-medium">弹出动作条（翻译 / 复制）</div>
+                      <div className="font-medium">{t("pref_mode_toolbar_title")}</div>
                       <div className="mt-0.5 text-[11px] opacity-75">
-                        在鼠标上方显示深色胶囊条，按需选择
+                        {t("pref_mode_toolbar_desc")}
                       </div>
                     </button>
                     <button
@@ -971,9 +970,9 @@ export default function MainWindow() {
                           : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-white/20"
                       }`}
                     >
-                      <div className="font-medium">直接弹出翻译结果</div>
+                      <div className="font-medium">{t("pref_mode_popup_title")}</div>
                       <div className="mt-0.5 text-[11px] opacity-75">
-                        跳过动作条，立即翻译并展示结果卡片
+                        {t("pref_mode_popup_desc")}
                       </div>
                     </button>
                   </div>
@@ -992,7 +991,7 @@ export default function MainWindow() {
                       }
                       className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                     />
-                    鼠标划词松开 / 双击选词后自动弹出悬浮动作条（免快捷键）
+                    {t("pref_auto_toolbar")}
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -1006,7 +1005,7 @@ export default function MainWindow() {
                       }
                       className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                     />
-                    翻译完成后自动复制译文到剪贴板
+                    {t("pref_auto_copy")}
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -1020,7 +1019,7 @@ export default function MainWindow() {
                       }
                       className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                     />
-                    划词悬浮窗失去焦点时自动隐藏（未钉住状态）
+                    {t("pref_hide_blur")}
                   </label>
                 </div>
               </section>
@@ -1029,11 +1028,11 @@ export default function MainWindow() {
               <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#18181b]">
                 <div className="mb-1 flex items-center justify-between">
                   <h2 className="text-sm font-semibold text-slate-900 dark:text-neutral-100">
-                    截图 OCR 识别方案
+                    {t("ocr_title")}
                   </h2>
                 </div>
                 <p className="mb-3 text-xs text-slate-400 dark:text-neutral-500">
-                  默认使用 Windows 系统自带离线 OCR，免 Key 即开即用；也可切换为 OpenAI 兼容视觉大模型。
+                  {t("ocr_desc")}
                 </p>
 
                 <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -1046,9 +1045,9 @@ export default function MainWindow() {
                         : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-white/20"
                     }`}
                   >
-                    <div className="font-medium">Windows 本地离线 OCR（推荐）</div>
+                    <div className="font-medium">{t("ocr_offline_title")}</div>
                     <div className="mt-0.5 text-[11px] opacity-75">
-                      系统自带、离线免 Key、识别后走默认翻译引擎
+                      {t("ocr_offline_desc")}
                     </div>
                   </button>
                   <button
@@ -1060,9 +1059,9 @@ export default function MainWindow() {
                         : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-white/20"
                     }`}
                   >
-                    <div className="font-medium">视觉大模型 OCR（API）</div>
+                    <div className="font-medium">{t("ocr_vision_title")}</div>
                     <div className="mt-0.5 text-[11px] opacity-75">
-                      OpenAI 兼容多模态接口，适合复杂排版
+                      {t("ocr_vision_desc")}
                     </div>
                   </button>
                 </div>
@@ -1118,7 +1117,7 @@ export default function MainWindow() {
                         </label>
                         <label className="block">
                           <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
-                            视觉模型名称
+                            {t("ocr_model_name")}
                           </span>
                           <input
                             value={config.ocrModel}
@@ -1137,7 +1136,7 @@ export default function MainWindow() {
                     <div className="flex flex-wrap items-end gap-2">
                       <label className="block flex-1 min-w-[200px]">
                         <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
-                          离线 OCR 识别语言（系统已安装 {ocrLanguages.length} 个）
+                          {t("ocr_installed_lang", { count: ocrLanguages.length })}
                         </span>
                         <select
                           value={config.ocrLang}
@@ -1147,7 +1146,7 @@ export default function MainWindow() {
                           className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100"
                         >
                           <option value="auto" className="bg-white dark:bg-[#18181b]">
-                            自动（优先匹配默认源语言 / 系统语言）
+                            {t("ocr_lang_auto")}
                           </option>
                           {ocrLanguages.map((l) => (
                             <option
@@ -1166,7 +1165,7 @@ export default function MainWindow() {
                         onClick={loadOcrLanguages}
                         className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300"
                       >
-                        刷新列表
+                        {t("ocr_refresh")}
                       </button>
                       <button
                         type="button"
@@ -1175,12 +1174,12 @@ export default function MainWindow() {
                         }
                         className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-300"
                       >
-                        安装更多语言包
+                        {t("ocr_install_more")}
                       </button>
                     </div>
 
                     <p className="rounded-xl border border-emerald-200/70 bg-emerald-50/70 px-3 py-2 text-xs leading-relaxed text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                      Windows 离线 OCR 仅能识别系统已安装的语言包。点击「安装更多语言包」可添加日 / 韩 / 英 / 法 / 德 / 西等离线识别支持；如需多语言混排或超高准确率，可切换上方「视觉大模型 OCR（API）」。
+                      {t("ocr_offline_note")}
                     </p>
                   </div>
                 )}
@@ -1200,7 +1199,7 @@ export default function MainWindow() {
                   onClick={handleSaveConfig}
                   className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700"
                 >
-                  保存设置
+                  {t("save_settings")}
                 </button>
               </div>
             </div>

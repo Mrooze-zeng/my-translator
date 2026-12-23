@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { AppConfig, PopupPayload, TranslationResult } from "../types";
 import BrandLogo from "./BrandLogo";
+import { useI18n } from "../i18n";
 import {
   getEngineLabel,
   getLanguageLabel,
@@ -39,6 +40,7 @@ const INITIAL_PAYLOAD: PopupPayload = {
 };
 
 export default function TranslatorPopup() {
+  const { t } = useI18n();
   const [payload, setPayload] = useState<PopupPayload>(INITIAL_PAYLOAD);
   const [draftText, setDraftText] = useState("");
   const [sourceLang, setSourceLang] = useState("auto");
@@ -318,7 +320,7 @@ export default function TranslatorPopup() {
             <button
               onClick={() => handleTranslate()}
               disabled={payload.loading || !draftText.trim()}
-              title="重新翻译 (Ctrl+Enter)"
+              title={t("popup_retranslate")}
               className="flex h-7 w-9 items-center justify-center rounded-lg bg-[#b85d19] text-white transition hover:bg-[#cf6b20] disabled:opacity-45"
             >
               {payload.loading ? (
@@ -350,7 +352,7 @@ export default function TranslatorPopup() {
 
           <button
             onClick={handleSwapLang}
-            title="互换语言"
+            title={t("swap_lang")}
             className="mx-2 flex h-6 w-6 items-center justify-center rounded-md text-neutral-500 transition hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-neutral-100"
           >
             <ArrowLeftRight className="h-3.5 w-3.5" />
@@ -406,8 +408,8 @@ export default function TranslatorPopup() {
               {payload.loading ? (
                 <div className="py-4 text-xs text-neutral-500 dark:text-neutral-400">
                   {payload.mode === "screenshot"
-                    ? "正在识别截图文字并翻译…"
-                    : "正在翻译…"}
+                    ? t("popup_ocr_loading")
+                    : t("popup_loading")}
                 </div>
               ) : payload.error ? (
                 <div className="text-xs leading-relaxed text-rose-500 dark:text-rose-400 select-text">
@@ -415,7 +417,7 @@ export default function TranslatorPopup() {
                 </div>
               ) : (
                 <div className="whitespace-pre-wrap text-[14px] leading-relaxed text-neutral-900 select-text dark:text-neutral-100">
-                  {payload.translatedText || "暂无结果"}
+                  {payload.translatedText || t("popup_empty")}
                 </div>
               )}
 
@@ -427,7 +429,7 @@ export default function TranslatorPopup() {
                         onClick={() =>
                           handleSpeak(payload.translatedText, targetLang)
                         }
-                        title="朗读译文"
+                        title={t("speak_result")}
                         className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-neutral-100"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
@@ -436,7 +438,7 @@ export default function TranslatorPopup() {
                         onClick={() =>
                           handleCopy(payload.translatedText, "result")
                         }
-                        title="复制译文"
+                        title={t("history_copy_result")}
                         className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-neutral-100"
                       >
                         {copiedKey === "result" ? (
@@ -460,7 +462,7 @@ export default function TranslatorPopup() {
                     }
                     className="rounded-md px-2 py-0.5 text-[11px] text-neutral-500 transition hover:bg-black/5 hover:text-neutral-800 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-neutral-200"
                   >
-                    切换引擎重试
+                    {t("popup_retry_engine")}
                   </button>
                 )}
               </div>
