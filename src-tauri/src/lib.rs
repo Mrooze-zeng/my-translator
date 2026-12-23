@@ -106,8 +106,8 @@ fn show_toolbar_near_cursor(app: &AppHandle) {
 
             let _ = toolbar.set_position(PhysicalPosition::new(x as i32, y as i32));
         }
+        // 不调用 set_focus()，避免抢走浏览器/编辑器输入框的焦点导致无法打字、删除或粘贴
         let _ = toolbar.show();
-        let _ = toolbar.set_focus();
     }
 }
 
