@@ -5,8 +5,6 @@ use std::sync::{Mutex, OnceLock};
 use std::thread;
 use std::time::Duration;
 
-const SENTINEL_PREFIX: &str = "__YIKE_SENTINEL_";
-
 fn selection_lock() -> &'static Mutex<()> {
     static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
     LOCK.get_or_init(|| Mutex::new(()))
@@ -26,9 +24,7 @@ pub fn sanitize_captured_text(raw: &str) -> String {
     let stripped: String = raw
         .chars()
         .filter_map(|c| match c {
-            // 移除常见网页隐藏/零宽控制字符
             '\u{200B}' | '\u{200C}' | '\u{200D}' | '\u{2060}' | '\u{FEFF}' | '\u{00AD}' => None,
-            // 不间断空格转普通空格
             '\u{00A0}' => Some(' '),
             '\r' => None,
             other => Some(other),
@@ -46,7 +42,6 @@ pub fn sanitize_captured_text(raw: &str) -> String {
             }
         } else {
             empty_run = 0;
-            // 压缩行内多余连续空格/制表符
             let compact = trimmed.split_whitespace().collect::<Vec<_>>().join(" ");
             lines.push(compact);
         }
@@ -55,8 +50,18 @@ pub fn sanitize_captured_text(raw: &str) -> String {
     lines.join("\n").trim().to_string()
 }
 
-/// 模拟复制快捷键获取当前选中文本，并完整备份/恢复原剪贴板内容（支持纯文本与截图图片）。
-/// 全局加锁防止并发取词互相误读哨兵字符串或污染剪贴板。
+#[cfg(target_os = "windows")]
+fn clipboard_seq() -> u32 {
+    use windows_sys::Win32::System::DataExchange::GetClipboardSequenceNumber;
+    unsafe { GetClipboardSequenceNumber() }
+}
+
+/// 模拟复制快捷键获取当前选中文本。
+///
+/// 关键设计：**彻底不再向剪贴板写入任何占位符 / 哨兵字符串！**
+/// - Windows 下通过原生 `GetClipboardSequenceNumber()` 检测目标应用是否真的写入了新内容；
+/// - 若没有选中文字，全程对剪贴板零写入，Windows 剪贴板历史（Win+V）绝对不会再出现垃圾记录；
+/// - 若真的捕获了文本，再安全恢复此前备份的文本或截图图片。
 pub fn get_selected_text() -> Result<String, String> {
     let _guard = selection_lock()
         .try_lock()
@@ -70,12 +75,11 @@ pub fn get_selected_text() -> Result<String, String> {
         None
     };
 
-    // 使用唯一哨兵判断目标应用是否真的复制出了新文本
-    let sentinel = format!("{}{}", SENTINEL_PREFIX, uuid::Uuid::new_v4());
-    let _ = clipboard.set_text(sentinel.clone());
+    #[cfg(target_os = "windows")]
+    let seq_before = clipboard_seq();
 
     // 留一点时间让用户松开触发热键的修饰键（如 Alt）
-    thread::sleep(Duration::from_millis(70));
+    thread::sleep(Duration::from_millis(65));
 
     let mut enigo = Enigo::new(&Settings::default())
         .map_err(|e| format!("初始化键盘模拟失败: {e}"))?;
@@ -94,50 +98,55 @@ pub fn get_selected_text() -> Result<String, String> {
     let _ = enigo.key(Key::Unicode('c'), Direction::Click);
     let _ = enigo.key(modifier, Direction::Release);
 
-    // 轮询等待目标应用写入剪贴板
+    // 轮询等待目标应用写入剪贴板（零哨兵写入！）
     let mut captured = String::new();
+    let mut changed = false;
+
     for _ in 0..12 {
-        thread::sleep(Duration::from_millis(30));
-        if let Ok(text) = clipboard.get_text() {
-            if text != sentinel
-                && !text.starts_with(SENTINEL_PREFIX)
-                && !text.trim().is_empty()
-            {
-                captured = text;
-                break;
+        thread::sleep(Duration::from_millis(25));
+
+        #[cfg(target_os = "windows")]
+        {
+            if clipboard_seq() == seq_before {
+                continue;
+            }
+            changed = true;
+            if let Ok(text) = clipboard.get_text() {
+                if !text.trim().is_empty() {
+                    captured = text;
+                    break;
+                }
+            }
+        }
+
+        #[cfg(not(target_os = "windows"))]
+        {
+            if let Ok(text) = clipboard.get_text() {
+                if !text.trim().is_empty()
+                    && previous_text.as_deref() != Some(text.as_str())
+                {
+                    changed = true;
+                    captured = text;
+                    break;
+                }
             }
         }
     }
 
-    // 仅在剪贴板内容确实仍是我们的哨兵或本次捕获的文本时才执行恢复，
-    // 防止在并发截图时误覆盖/清空用户刚写入剪贴板的新截图。
-    let current_text = clipboard.get_text().ok();
-    let should_restore = match current_text.as_deref() {
-        Some(cur) => {
-            cur == sentinel
-                || cur.starts_with(SENTINEL_PREFIX)
-                || (!captured.is_empty() && cur == captured)
-        }
-        None => false,
-    };
-
-    if should_restore {
+    // 只有确实发生了复制变化，才恢复原剪贴板内容（避免无意义的重复写入）
+    if changed {
         if let Some(prev) = previous_text {
-            // 如果上一次异常残留了哨兵，不要恢复回去
-            if prev.starts_with(SENTINEL_PREFIX) {
-                let _ = clipboard.clear();
-            } else {
+            // 仅当原文本与刚捕获的不同时才恢复，减少 Win+V 重复条目
+            if prev != captured {
                 let _ = clipboard.set_text(prev);
             }
         } else if let Some(img) = previous_image {
             let _ = clipboard.set_image(img);
-        } else {
-            let _ = clipboard.clear();
         }
     }
 
     let cleaned = sanitize_captured_text(&captured);
-    if cleaned.is_empty() || cleaned.starts_with(SENTINEL_PREFIX) {
+    if cleaned.is_empty() {
         return Err("未检测到选中文本，请先选中文字后再按快捷键".to_string());
     }
 
