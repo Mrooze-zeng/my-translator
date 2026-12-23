@@ -88,7 +88,7 @@
   <g transform="translate(302, 232)">
     <rect width="476" height="44" rx="22" fill="#6366f1" fill-opacity="0.16" stroke="#818cf8" stroke-opacity="0.38" stroke-width="1.5"/>
     <circle cx="28" cy="22" r="5.5" fill="#34d399"/>
-    <text x="48" y="28" class="font" font-size="19" font-weight="600" fill="#c7d2fe">v0.2.0 · Tauri v2 原生构建 · 仅约 5 MB</text>
+    <text x="48" y="28" class="font" font-size="19" font-weight="600" fill="#c7d2fe">v0.2.4 · Tauri v2 原生构建 · 仅约 5 MB</text>
   </g>
 
   <!-- Headline -->
@@ -224,8 +224,8 @@
       <rect x="22" y="26" width="54" height="54" rx="14" fill="#6366f1" fill-opacity="0.2"/>
       <path d="M49 38l11 4.5v8.5c0 7-5 12-11 14.5-6-2.5-11-7.5-11-14.5v-8.5z" fill="none" stroke="#a5b4fc" stroke-width="2.2" stroke-linejoin="round"/>
       <path d="M44.5 52l3.5 3.5 6.5-7" fill="none" stroke="#a5b4fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="94" y="49" class="font" font-size="22" font-weight="700" fill="#f8fafc">剪贴板零污染保护</text>
-      <text x="94" y="77" class="font" font-size="17" fill="#94a3b8">完整备份截图 · 清理网页隐藏字符</text>
+      <text x="94" y="49" class="font" font-size="22" font-weight="700" fill="#f8fafc">剪贴板零哨兵保护</text>
+      <text x="94" y="77" class="font" font-size="17" fill="#94a3b8">Win+V 历史无垃圾 · 完整备份截图</text>
     </g>
 
     <!-- Card 3 -->
@@ -234,8 +234,8 @@
       <rect x="22" y="26" width="54" height="54" rx="14" fill="#6366f1" fill-opacity="0.2"/>
       <rect x="36" y="41" width="26" height="24" rx="5" fill="none" stroke="#a5b4fc" stroke-width="2.2"/>
       <circle cx="49" cy="53" r="5" fill="none" stroke="#a5b4fc" stroke-width="2.2"/>
-      <text x="94" y="49" class="font" font-size="22" font-weight="700" fill="#f8fafc">Windows 原生离线 OCR</text>
-      <text x="94" y="77" class="font" font-size="17" fill="#94a3b8">免 API Key · 免下载大模型 · 秒级识别</text>
+      <text x="94" y="49" class="font" font-size="22" font-weight="700" fill="#f8fafc">截图编辑 · 马赛克打码</text>
+      <text x="94" y="77" class="font" font-size="17" fill="#94a3b8">矩形/箭头/画笔/文字 · 一键复制保存</text>
     </g>
 
     <!-- Card 4 -->
@@ -243,8 +243,8 @@
       <rect width="440" height="106" rx="20" fill="#ffffff" fill-opacity="0.045" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.4"/>
       <rect x="22" y="26" width="54" height="54" rx="14" fill="#6366f1" fill-opacity="0.2"/>
       <path d="M59 49a10 10 0 1 0-2.5 9M59 42v7h-7" fill="none" stroke="#a5b4fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="94" y="49" class="font" font-size="22" font-weight="700" fill="#f8fafc">免费双引擎 · 在线热更新</text>
-      <text x="94" y="77" class="font" font-size="17" fill="#94a3b8">Google + MyMemory · 签名校验升级</text>
+      <text x="94" y="49" class="font" font-size="22" font-weight="700" fill="#f8fafc">多语言离线 OCR · 热更新</text>
+      <text x="94" y="77" class="font" font-size="17" fill="#94a3b8">放大锐化去空格 · 系统语言包切换</text>
     </g>
   </g>
 
