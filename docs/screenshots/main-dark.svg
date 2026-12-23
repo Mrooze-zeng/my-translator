@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="680" viewBox="0 0 980 680">
+  <defs>
+    <linearGradient id="mdBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4338ca"/>
+      <stop offset="52%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .f { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+  </style>
+
+  <!-- App Background -->
+  <rect width="980" height="680" fill="#111113"/>
+
+  <!-- Left Sidebar -->
+  <rect x="0" y="0" width="212" height="680" fill="#18181b"/>
+  <line x1="212" y1="0" x2="212" y2="680" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1"/>
+
+  <!-- Brand Header -->
+  <g transform="translate(22, 22)">
+    <g transform="scale(0.0703125)">
+      <rect width="512" height="512" rx="116" fill="url(#mdBg)"/>
+      <g fill="none" stroke="#ffffff" stroke-width="32" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 88 170 L 88 118 A 30 30 0 0 1 118 88 L 170 88"/>
+        <path d="M 342 88 L 394 88 A 30 30 0 0 1 424 118 L 424 170"/>
+        <path d="M 88 342 L 88 394 A 30 30 0 0 0 118 424 L 170 424"/>
+        <path d="M 342 424 L 394 424 A 30 30 0 0 0 424 394 L 424 342"/>
+      </g>
+      <g transform="translate(-8, -8)" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="205" y1="142" x2="205" y2="162"/>
+        <line x1="142" y1="184" x2="268" y2="184"/>
+        <path d="M 244 186 C 232 238, 198 278, 146 300"/>
+        <path d="M 166 186 C 178 232, 206 266, 248 292"/>
+      </g>
+      <rect x="242" y="242" width="144" height="144" rx="34" fill="#f0f9ff"/>
+      <g fill="none" stroke="#1d4ed8" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 284 352 L 314 274 L 344 352"/>
+        <line x1="295" y1="328" x2="333" y2="328"/>
+      </g>
+    </g>
+    <text x="48" y="16" class="f" font-size="14.5" font-weight="700" fill="#f4f4f5">轻译</text>
+    <text x="48" y="32" class="f" font-size="11" font-weight="500" fill="#71717a">Light Translator</text>
+  </g>
+
+  <!-- Sidebar Nav -->
+  <g transform="translate(12, 84)">
+    <rect x="0" y="0" width="188" height="40" rx="12" fill="#6366f1" fill-opacity="0.22"/>
+    <text x="42" y="25" class="f" font-size="14" font-weight="600" fill="#a5b4fc">文本翻译</text>
+    <text x="16" y="25" class="f" font-size="14" fill="#a5b4fc">文</text>
+
+    <text x="42" y="69" class="f" font-size="14" font-weight="500" fill="#a1a1aa">历史记录</text>
+    <circle cx="22" cy="64" r="6.5" fill="none" stroke="#a1a1aa" stroke-width="1.6"/>
+    <path d="M22 60.5V64l2.5 1.5" fill="none" stroke="#a1a1aa" stroke-width="1.5" stroke-linecap="round"/>
+
+    <text x="42" y="113" class="f" font-size="14" font-weight="500" fill="#a1a1aa">偏好设置</text>
+    <circle cx="22" cy="108" r="5" fill="none" stroke="#a1a1aa" stroke-width="1.6"/>
+    <circle cx="22" cy="108" r="1.8" fill="#a1a1aa"/>
+
+    <text x="42" y="157" class="f" font-size="14" font-weight="500" fill="#a1a1aa">关于 / 反馈</text>
+    <circle cx="22" cy="152" r="6.5" fill="none" stroke="#a1a1aa" stroke-width="1.6"/>
+    <line x1="22" y1="151" x2="22" y2="155.5" stroke="#a1a1aa" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="22" cy="148.5" r="0.9" fill="#a1a1aa"/>
+  </g>
+
+  <!-- Sidebar Bottom Quick Panel -->
+  <g transform="translate(12, 476)">
+    <rect x="0" y="0" width="188" height="184" rx="14" fill="#141417" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1"/>
+
+    <rect x="12" y="12" width="164" height="36" rx="10" fill="url(#mdBg)"/>
+    <text x="26" y="34" class="f" font-size="12.5" font-weight="600" fill="#ffffff">截图 / 标注</text>
+    <rect x="120" y="20" width="44" height="20" rx="5" fill="#ffffff" fill-opacity="0.22"/>
+    <text x="142" y="34" text-anchor="middle" class="f" font-size="10.5" font-weight="600" fill="#ffffff">Alt+S</text>
+
+    <rect x="12" y="56" width="164" height="36" rx="10" fill="#1c1c21" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1"/>
+    <text x="26" y="78" class="f" font-size="12.5" font-weight="500" fill="#e4e4e7">划词翻译</text>
+    <rect x="120" y="64" width="44" height="20" rx="5" fill="#ffffff" fill-opacity="0.08"/>
+    <text x="142" y="78" text-anchor="middle" class="f" font-size="10.5" font-weight="600" fill="#a1a1aa">Alt+D</text>
+
+    <rect x="12" y="100" width="164" height="32" rx="9" fill="#1c1c21" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1"/>
+    <text x="94" y="120" text-anchor="middle" class="f" font-size="11.5" font-weight="500" fill="#d4d4d8">提交 Issue / 反馈问题</text>
+
+    <text x="12" y="152" class="f" font-size="10.5" fill="#71717a">关闭窗口将最小化至系统托</text>
+    <text x="12" y="168" class="f" font-size="10.5" fill="#71717a">盘，全局快捷键持续可用。</text>
+  </g>
+
+  <!-- Main Content Top Toolbar -->
+  <g transform="translate(238, 22)">
+    <rect x="0" y="0" width="252" height="42" rx="12" fill="#18181b" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1"/>
+    <text x="20" y="26" class="f" font-size="13.5" font-weight="500" fill="#e4e4e7">自动检测</text>
+    <path d="M90 20l4 4 4-4" fill="none" stroke="#a1a1aa" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="124" y="26" text-anchor="middle" class="f" font-size="14" fill="#a1a1aa">⇄</text>
+    <text x="154" y="26" class="f" font-size="13.5" font-weight="500" fill="#e4e4e7">简体中文</text>
+    <path d="M226 20l4 4 4-4" fill="none" stroke="#a1a1aa" stroke-width="1.6" stroke-linecap="round"/>
+
+    <rect x="424" y="0" width="186" height="42" rx="12" fill="#18181b" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1"/>
+    <text x="440" y="26" class="f" font-size="13" font-weight="500" fill="#d4d4d8">Google 免费（兜底）</text>
+    <path d="M590 20l4 4 4-4" fill="none" stroke="#a1a1aa" stroke-width="1.6" stroke-linecap="round"/>
+
+    <rect x="620" y="0" width="98" height="42" rx="12" fill="#4f46e5"/>
+    <text x="669" y="26" text-anchor="middle" class="f" font-size="13.5" font-weight="600" fill="#ffffff">立即翻译</text>
+  </g>
+
+  <!-- Dual Translation Cards -->
+  <g transform="translate(238, 86)">
+    <rect x="0" y="0" width="350" height="568" rx="18" fill="#18181b" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1"/>
+    <text x="20" y="34" class="f" font-size="12" font-weight="600" fill="#71717a">原文</text>
+    <text x="20" y="72" class="f" font-size="16" font-weight="500" fill="#f4f4f5">Seamless translation at your</text>
+    <text x="20" y="98" class="f" font-size="16" font-weight="500" fill="#f4f4f5">fingertips, without stealing focus.</text>
+    <line x1="20" y1="528" x2="330" y2="528" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>
+    <text x="20" y="551" class="f" font-size="11.5" fill="#71717a">62 字符</text>
+    <text x="330" y="551" text-anchor="end" class="f" font-size="11.5" fill="#71717a">Ctrl + Enter 翻译</text>
+
+    <rect x="368" y="0" width="350" height="568" rx="18" fill="#18181b" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1"/>
+    <text x="388" y="34" class="f" font-size="12" font-weight="600" fill="#71717a">译文 · Google 免费</text>
+    <text x="388" y="72" class="f" font-size="16" font-weight="500" fill="#f4f4f5">指尖轻触，畅享无缝翻译，</text>
+    <text x="388" y="98" class="f" font-size="16" font-weight="500" fill="#f4f4f5">绝不抢夺输入框焦点。</text>
+    <line x1="388" y1="528" x2="698" y2="528" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>
+    <text x="388" y="551" class="f" font-size="11.5" fill="#71717a">简体中文</text>
+    <text x="698" y="551" text-anchor="end" class="f" font-size="11.5" fill="#71717a">Windows 离线 OCR 已就绪</text>
+  </g>
+</svg>
