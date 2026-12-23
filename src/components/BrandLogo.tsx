@@ -11,40 +11,28 @@ export default function BrandLogo({ className = "h-9 w-9" }: BrandLogoProps) {
       aria-label="轻译 Light Translator Logo"
     >
       <defs>
-        <linearGradient id="ltBgWhite" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="100%" stopColor="#f3f7ff" />
-        </linearGradient>
-        <linearGradient id="ltBlueBracket" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#2563eb" />
-          <stop offset="100%" stopColor="#0d52e3" />
-        </linearGradient>
         <linearGradient id="ltBlueBubble" x1="0" y1="0" x2="0.85" y2="1">
           <stop offset="0%" stopColor="#0ea5e9" />
           <stop offset="48%" stopColor="#1463f3" />
           <stop offset="100%" stopColor="#1749d8" />
         </linearGradient>
-        <linearGradient id="ltWhiteCard" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#f8fbff" />
-          <stop offset="100%" stopColor="#e5efff" />
-        </linearGradient>
       </defs>
 
+      {/* 外框：浅色纯白 / 深色深海蓝灰，带细腻描边 */}
       <rect
         x="12"
         y="12"
         width="488"
         height="488"
         rx="116"
-        fill="url(#ltBgWhite)"
-        stroke="#dbe4f3"
+        className="fill-[#f8fbff] stroke-[#dbe4f3] transition-colors duration-200 dark:fill-[#141926] dark:stroke-[#2c3b5e]"
         strokeWidth="6"
       />
 
       {/* 截图取景框四角 */}
       <g
         fill="none"
-        stroke="url(#ltBlueBracket)"
+        className="stroke-[#1558ec] transition-colors duration-200 dark:stroke-[#3b82f6]"
         strokeWidth="26"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -55,7 +43,7 @@ export default function BrandLogo({ className = "h-9 w-9" }: BrandLogoProps) {
         <path d="M 354 434 L 404 434 A 30 30 0 0 0 434 404 L 434 354" />
       </g>
 
-      {/* 右后倾斜白卡 A */}
+      {/* 右后倾斜卡片 A */}
       <g transform="rotate(9 322 282)">
         <rect
           x="234"
@@ -63,8 +51,7 @@ export default function BrandLogo({ className = "h-9 w-9" }: BrandLogoProps) {
           width="176"
           height="176"
           rx="34"
-          fill="#1e40af"
-          fillOpacity="0.14"
+          className="fill-[#1e40af]/15 dark:fill-black/40"
         />
         <rect
           x="234"
@@ -72,13 +59,12 @@ export default function BrandLogo({ className = "h-9 w-9" }: BrandLogoProps) {
           width="176"
           height="176"
           rx="34"
-          fill="url(#ltWhiteCard)"
-          stroke="#d9e7ff"
+          className="fill-[#edf4ff] stroke-[#d9e7ff] transition-colors duration-200 dark:fill-[#1e2a45] dark:stroke-[#3b5280]"
           strokeWidth="3"
         />
         <g
           fill="none"
-          stroke="#1558ec"
+          className="stroke-[#1558ec] transition-colors duration-200 dark:stroke-[#60a5fa]"
           strokeWidth="22"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -92,8 +78,7 @@ export default function BrandLogo({ className = "h-9 w-9" }: BrandLogoProps) {
       <g transform="rotate(-7 202 238)">
         <path
           d="M 142 156 L 262 156 A 34 34 0 0 1 296 190 L 296 296 A 34 34 0 0 1 262 330 L 246 330 L 204 364 L 206 330 L 142 330 A 34 34 0 0 1 108 296 L 108 190 A 34 34 0 0 1 142 156 Z"
-          fill="#1d4ed8"
-          fillOpacity="0.22"
+          className="fill-[#1d4ed8]/25 dark:fill-black/45"
         />
         <path
           d="M 142 146 L 262 146 A 34 34 0 0 1 296 180 L 296 286 A 34 34 0 0 1 262 320 L 246 320 L 204 356 L 206 320 L 142 320 A 34 34 0 0 1 108 286 L 108 180 A 34 34 0 0 1 142 146 Z"
