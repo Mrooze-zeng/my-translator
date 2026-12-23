@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getVersion } from "@tauri-apps/api/app";
-import { check, Update } from "@tauri-apps/plugin-updater";
-import { relaunch } from "@tauri-apps/plugin-process";
 import {
   ArrowLeftRight,
   Bug,
@@ -11,8 +9,6 @@ import {
   Check,
   Copy,
   Download,
-  ExternalLink,
-  Globe,
   History,
   Info,
   Languages,
@@ -29,6 +25,10 @@ import {
 } from "lucide-react";
 import { AppConfig, HistoryItem, OcrLanguage, ThemeMode, TranslationResult } from "../types";
 import BrandLogo from "./BrandLogo";
+import AboutTab from "./AboutTab";
+import UpdateModal from "./UpdateModal";
+import { GITHUB_ISSUE_URL } from "../constants/links";
+import { useUpdater } from "../hooks/useUpdater";
 import { applyTheme } from "../hooks/useTheme";
 import {
   getEngineLabel,
@@ -38,10 +38,6 @@ import {
 } from "../utils/languages";
 
 type TabId = "translate" | "history" | "settings" | "about";
-
-const GITHUB_REPO_URL = "https://github.com/Mrooze-zeng/yikra";
-const GITHUB_ISSUE_URL = "https://github.com/Mrooze-zeng/yikra/issues/new";
-const WEBSITE_URL = "https://mrooze-zeng.github.io/yikra/";
 
 const DEFAULT_CONFIG: AppConfig = {
   selectionShortcut: "Alt+D",
@@ -117,68 +113,18 @@ export default function MainWindow() {
     }
   }, []);
 
-  // 软件更新状态
-  const [appVersion, setAppVersion] = useState("0.1.3");
-  const [updateStatus, setUpdateStatus] = useState<
-    "idle" | "checking" | "available" | "latest" | "downloading" | "error"
-  >("idle");
-  const [availableUpdate, setAvailableUpdate] = useState<Update | null>(null);
-  const [updateMessage, setUpdateMessage] = useState<string | null>(null);
-  const [downloadProgress, setDownloadProgress] = useState<number>(0);
-
-  const handleCheckUpdate = useCallback(async (silent = false) => {
-    if (!silent) {
-      setUpdateStatus("checking");
-      setUpdateMessage(null);
-    }
-    try {
-      const update = await check();
-      if (update) {
-        setAvailableUpdate(update);
-        setUpdateStatus("available");
-        setUpdateMessage(
-          update.body ? update.body.slice(0, 240) : `发现新版本 v${update.version}`
-        );
-      } else if (!silent) {
-        setAvailableUpdate(null);
-        setUpdateStatus("latest");
-        setUpdateMessage("当前已是最新版本");
-      }
-    } catch (err) {
-      if (!silent) {
-        setUpdateStatus("error");
-        setUpdateMessage(`检查更新失败: ${String(err)}`);
-      }
-    }
-  }, []);
-
-  const handleInstallUpdate = async () => {
-    if (!availableUpdate) return;
-    setUpdateStatus("downloading");
-    setDownloadProgress(0);
-    setUpdateMessage("正在下载更新包…");
-    try {
-      let downloaded = 0;
-      let total = 0;
-      await availableUpdate.downloadAndInstall((event) => {
-        if (event.event === "Started") {
-          total = event.data.contentLength ?? 0;
-        } else if (event.event === "Progress") {
-          downloaded += event.data.chunkLength;
-          if (total > 0) {
-            setDownloadProgress(Math.min(100, Math.round((downloaded / total) * 100)));
-          }
-        } else if (event.event === "Finished") {
-          setDownloadProgress(100);
-          setUpdateMessage("下载完成，正在重启应用…");
-        }
-      });
-      await relaunch();
-    } catch (err) {
-      setUpdateStatus("error");
-      setUpdateMessage(`安装更新失败: ${String(err)}`);
-    }
-  };
+  // 软件更新状态（不定时后台检测 + 弹窗提醒 + 关闭后同版本不再打扰）
+  const [appVersion, setAppVersion] = useState("0.2.8");
+  const {
+    updateStatus,
+    availableUpdate,
+    updateMessage,
+    downloadProgress,
+    showUpdateModal,
+    checkForUpdate: handleCheckUpdate,
+    dismissUpdateModal,
+    installUpdate: handleInstallUpdate,
+  } = useUpdater(config.autoCheckUpdate);
 
   const loadInitialData = useCallback(async () => {
     try {
@@ -187,9 +133,6 @@ export default function MainWindow() {
       setSourceLang(cfg.sourceLang);
       setTargetLang(cfg.targetLang);
       setEngine(cfg.textEngine);
-      if (cfg.autoCheckUpdate) {
-        handleCheckUpdate(true);
-      }
     } catch {
       // 忽略预览环境错误
     }
@@ -206,7 +149,7 @@ export default function MainWindow() {
       // 忽略预览环境错误
     }
     loadOcrLanguages();
-  }, [handleCheckUpdate, loadOcrLanguages]);
+  }, [loadOcrLanguages]);
 
   useEffect(() => {
     loadInitialData();
@@ -343,14 +286,15 @@ export default function MainWindow() {
     }
   };
 
-  const filteredHistory = history.filter((item) => {
+  const filteredHistory = useMemo(() => {
     const q = historyQuery.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      item.sourceText.toLowerCase().includes(q) ||
-      item.translatedText.toLowerCase().includes(q)
+    if (!q) return history;
+    return history.filter(
+      (item) =>
+        item.sourceText.toLowerCase().includes(q) ||
+        item.translatedText.toLowerCase().includes(q)
     );
-  });
+  }, [history, historyQuery]);
 
   const handleOpenUrl = async (url: string) => {
     try {
@@ -827,7 +771,7 @@ export default function MainWindow() {
                     }
                     className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                   />
-                  启动时自动检查新版本
+                  自动不定时检测新版本并弹窗提醒（关闭后同版本不再打扰）
                 </label>
 
                 {updateStatus === "downloading" && (
@@ -1235,130 +1179,27 @@ export default function MainWindow() {
         )}
 
         {activeTab === "about" && (
-          <div className="flex h-full flex-col overflow-y-auto p-6">
-            <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-5">
-              {/* 品牌头部卡片 */}
-              <section className="flex flex-col items-center rounded-2xl border border-slate-200/80 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-[#18181b]">
-                <BrandLogo className="mb-4 h-16 w-16 rounded-2xl shadow-lg shadow-indigo-500/25" />
-                <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-neutral-100">
-                  轻译 · Light Translator
-                </h2>
-                <p className="mt-1 text-xs font-medium text-indigo-600 dark:text-indigo-400">
-                  版本 v{appVersion}
-                </p>
-                <p className="mt-3 max-w-sm text-xs leading-relaxed text-slate-500 dark:text-neutral-400">
-                  一款轻量、安静的桌面划词、截图编辑打码与离线 OCR 翻译软件。不抢输入框焦点，剪贴板零哨兵保护，支持签名校验在线热更新。
-                </p>
-
-                <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-500 dark:text-neutral-400">
-                  <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 dark:border-white/10 dark:bg-[#111113]">
-                    Tauri v2
-                  </span>
-                  <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 dark:border-white/10 dark:bg-[#111113]">
-                    React + TypeScript
-                  </span>
-                  <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 dark:border-white/10 dark:bg-[#111113]">
-                    Windows Offline OCR
-                  </span>
-                  <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 dark:border-white/10 dark:bg-[#111113]">
-                    Auto-Update
-                  </span>
-                </div>
-              </section>
-
-              {/* 快捷链接卡片 */}
-              <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <button
-                  onClick={() => handleOpenUrl(GITHUB_ISSUE_URL)}
-                  className="flex items-center justify-between rounded-2xl border border-indigo-200/80 bg-indigo-50/70 p-4 text-left transition hover:border-indigo-400 hover:bg-indigo-50 dark:border-indigo-400/30 dark:bg-indigo-500/10 dark:hover:border-indigo-400/60"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
-                      <Bug className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-semibold text-indigo-900 dark:text-indigo-200">
-                        提交 GitHub Issue
-                      </div>
-                      <div className="text-[11px] text-indigo-600/80 dark:text-indigo-300/80">
-                        反馈 Bug 或提出新功能建议
-                      </div>
-                    </div>
-                  </div>
-                  <ExternalLink className="h-4 w-4 text-indigo-500" />
-                </button>
-
-                <button
-                  onClick={() => handleOpenUrl(GITHUB_REPO_URL)}
-                  className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left transition hover:border-slate-300 dark:border-white/10 dark:bg-[#18181b] dark:hover:border-white/25"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-neutral-200">
-                      <Info className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-semibold text-slate-800 dark:text-neutral-100">
-                        GitHub 仓库
-                      </div>
-                      <div className="text-[11px] text-slate-400 dark:text-neutral-500">
-                        查看源码与 Star 支持
-                      </div>
-                    </div>
-                  </div>
-                  <ExternalLink className="h-4 w-4 text-slate-400" />
-                </button>
-
-                <button
-                  onClick={() => handleOpenUrl(WEBSITE_URL)}
-                  className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left transition hover:border-slate-300 dark:border-white/10 dark:bg-[#18181b] dark:hover:border-white/25"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-neutral-200">
-                      <Globe className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-semibold text-slate-800 dark:text-neutral-100">
-                        产品官网
-                      </div>
-                      <div className="text-[11px] text-slate-400 dark:text-neutral-500">
-                        使用指南、海报与版本动态
-                      </div>
-                    </div>
-                  </div>
-                  <ExternalLink className="h-4 w-4 text-slate-400" />
-                </button>
-
-                <button
-                  onClick={() => {
-                    setActiveTab("settings");
-                    handleCheckUpdate(false);
-                  }}
-                  className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left transition hover:border-slate-300 dark:border-white/10 dark:bg-[#18181b] dark:hover:border-white/25"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-neutral-200">
-                      <RefreshCw className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-semibold text-slate-800 dark:text-neutral-100">
-                        检查更新
-                      </div>
-                      <div className="text-[11px] text-slate-400 dark:text-neutral-500">
-                        获取最新签名热更新版本
-                      </div>
-                    </div>
-                  </div>
-                  <Download className="h-4 w-4 text-slate-400" />
-                </button>
-              </section>
-
-              <p className="text-center text-[11px] text-slate-400 dark:text-neutral-500">
-                © 2026 Mrooze-zeng · Open Source
-              </p>
-            </div>
-          </div>
+          <AboutTab
+            appVersion={appVersion}
+            onOpenUrl={handleOpenUrl}
+            onCheckUpdate={() => {
+              setActiveTab("settings");
+              handleCheckUpdate(false);
+            }}
+          />
         )}
       </main>
+
+      <UpdateModal
+        open={showUpdateModal}
+        currentVersion={appVersion}
+        update={availableUpdate}
+        status={updateStatus}
+        progress={downloadProgress}
+        message={updateMessage}
+        onDismiss={dismissUpdateModal}
+        onInstall={handleInstallUpdate}
+      />
     </div>
   );
 }
