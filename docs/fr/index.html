@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Yikra Translator — Traducteur léger de sélection et capture pour Windows | OCR hors ligne</title>
+    <meta name="description" content="Yikra est un traducteur de bureau gratuit et open source basé sur Tauri v2 (~5 Mo) : barre sans perte de focus, presse-papiers protégé et OCR hors ligne natif Windows." />
+    <meta name="keywords" content="Yikra,Yikra Translator,traducteur Windows,OCR hors ligne,traducteur open source,Tauri" />
+    <meta name="author" content="Mrooze-zeng" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://mrooze-zeng.github.io/yikra/fr/" />
+    <link rel="alternate" hreflang="zh-CN" href="https://mrooze-zeng.github.io/yikra/" />
+    <link rel="alternate" hreflang="en" href="https://mrooze-zeng.github.io/yikra/en/" />
+    <link rel="alternate" hreflang="ja" href="https://mrooze-zeng.github.io/yikra/ja/" />
+    <link rel="alternate" hreflang="ko" href="https://mrooze-zeng.github.io/yikra/ko/" />
+    <link rel="alternate" hreflang="es" href="https://mrooze-zeng.github.io/yikra/es/" />
+    <link rel="alternate" hreflang="fr" href="https://mrooze-zeng.github.io/yikra/fr/" />
+    <link rel="alternate" hreflang="x-default" href="https://mrooze-zeng.github.io/yikra/en/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:site_name" content="Yikra Translator" />
+    <meta property="og:title" content="Yikra Translator — Traducteur léger de sélection et capture pour Windows | OCR hors ligne" />
+    <meta property="og:description" content="Yikra est un traducteur de bureau gratuit et open source basé sur Tauri v2 (~5 Mo) : barre sans perte de focus, presse-papiers protégé et OCR hors ligne natif Windows." />
+    <meta property="og:url" content="https://mrooze-zeng.github.io/yikra/fr/" />
+    <meta property="og:image" content="https://mrooze-zeng.github.io/yikra/screenshots/main-light.png" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Yikra Translator — Traducteur léger de sélection et capture pour Windows | OCR hors ligne" />
+    <meta name="twitter:description" content="Yikra est un traducteur de bureau gratuit et open source basé sur Tauri v2 (~5 Mo) : barre sans perte de focus, presse-papiers protégé et OCR hors ligne natif Windows." />
+    <meta name="twitter:image" content="https://mrooze-zeng.github.io/yikra/screenshots/main-light.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Yikra Translator",
+        "inLanguage": "fr",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Windows 10, Windows 11",
+        "softwareVersion": "0.2.0",
+        "url": "https://mrooze-zeng.github.io/yikra/fr/",
+        "downloadUrl": "https://github.com/Mrooze-zeng/yikra/releases/latest",
+        "screenshot": "https://mrooze-zeng.github.io/yikra/screenshots/main-light.png",
+        "description": "Yikra est un traducteur de bureau gratuit et open source basé sur Tauri v2 (~5 Mo) : barre sans perte de focus, presse-papiers protégé et OCR hors ligne natif Windows.",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
+
+    <link rel="icon" type="image/png" href="../assets/logo.png" />
+    <link rel="stylesheet" href="../styles.css?v=3" />
+  </head>
+  <body>
+    <div class="ambient-glow" aria-hidden="true"></div>
+    <header class="navbar">
+      <div class="container nav-inner">
+        <a href="./" class="brand">
+          <img src="../assets/logo.png" alt="Yikra Logo" />
+          <span>Yikra</span>
+        </a>
+        <nav class="nav-links">
+          <a href="#features">Fonctions</a>
+          <a href="#preview">Aperçu</a>
+          <a href="#usage">Démarrer</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <div class="nav-actions">
+          <div class="lang-dropdown" id="lang-dropdown">
+            <button id="lang-trigger" class="lang-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+              <span>Français</span>
+              <svg class="lang-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="lang-menu" role="listbox">
+              <a class="lang-option" href="../" role="option" aria-selected="false"><span class="lang-option-left"><span class="lang-code">ZH</span><span>简体中文</span></span><svg class="lang-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></a>
+              <a class="lang-option" href="../en/" role="option" aria-selected="false"><span class="lang-option-left"><span class="lang-code">EN</span><span>English</span></span><svg class="lang-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></a>
+              <a class="lang-option" href="../ja/" role="option" aria-selected="false"><span class="lang-option-left"><span class="lang-code">JA</span><span>日本語</span></span><svg class="lang-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></a>
+              <a class="lang-option" href="../ko/" role="option" aria-selected="false"><span class="lang-option-left"><span class="lang-code">KO</span><span>한국어</span></span><svg class="lang-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></a>
+              <a class="lang-option" href="../es/" role="option" aria-selected="false"><span class="lang-option-left"><span class="lang-code">ES</span><span>Español</span></span><svg class="lang-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></a>
+              <a class="lang-option active" href="../fr/" role="option" aria-selected="true"><span class="lang-option-left"><span class="lang-code">FR</span><span>Français</span></span><svg class="lang-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></a>
+            </div>
+          </div>
+          <button id="theme-toggle" class="icon-btn" type="button" aria-label="Theme">
+            <span id="theme-icon"></span>
+          </button>
+          <a href="https://github.com/Mrooze-zeng/yikra/releases/latest" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Télécharger</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="container">
+          <div class="badge"><span class="badge-dot"></span><span>Dernière v0.2.0 · Conçu nativement avec Tauri v2</span></div>
+          <h1>Sélectionnez pour traduire,<br /><span class="gradient-text">capturez pour comprendre.</span></h1>
+          <p class="hero-sub">Un traducteur de bureau léger (~5 Mo) : barre flottante sans perte de focus, OCR hors ligne natif Windows et traduction gratuite sans clé API.</p>
+          <div class="hero-cta">
+            <a href="https://github.com/Mrooze-zeng/yikra/releases/latest" target="_blank" rel="noopener" class="btn btn-primary">Télécharger pour Windows</a>
+            <a href="https://github.com/Mrooze-zeng/yikra" target="_blank" rel="noopener" class="btn btn-secondary">Voir sur GitHub</a>
+          </div>
+          <div class="hero-meta"><span>✓ Open source · Sans clé API</span><span>✓ OCR hors ligne Windows 10 / 11</span><span>✓ Mises à jour signées intégrées</span></div>
+          <div class="hero-showcase">
+            <div class="showcase-frame">
+              <img src="../screenshots/main-light.png" data-preview-light="../screenshots/main-light.png" data-preview-dark="../screenshots/main-dark.png" alt="Yikra Translator" fetchpriority="high" decoding="async" />
+            </div>
+            <div class="showcase-switcher">
+              <button class="switch-btn active" type="button" data-theme="light">Clair</button>
+              <button class="switch-btn" type="button" data-theme="dark">Sombre</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" class="section">
+        <div class="container">
+          <div class="section-header">
+            <div class="section-eyebrow">Features</div>
+            <h2>Chaque détail pensé pour votre flux de travail</h2>
+            <p>Discret et efficace dans les navigateurs, éditeurs et champs de saisie.</p>
+          </div>
+          <div class="features-grid">
+            <article class="feature-card"><h3>Barre flottante sans voler le focus</h3><p>Grâce à <code>WS_EX_NOACTIVATE</code>, continuez à taper ou coller dans vos champs web.</p></article>
+            <article class="feature-card"><h3>Presse-papiers protégé</h3><p>Sauvegarde complète du texte et des captures, suppression des caractères invisibles.</p></article>
+            <article class="feature-card"><h3>OCR hors ligne natif Windows</h3><p>Basé sur <code>Windows.Media.Ocr</code> sans modèle lourd ni clé API.</p></article>
+            <article class="feature-card"><h3>Double moteur gratuit</h3><p>Google Translate gratuit avec bascule automatique vers MyMemory et support OpenAI / Ollama.</p></article>
+            <article class="feature-card"><h3>Thème synchronisé sur toutes les fenêtres</h3><p>Clair, Sombre et Système synchronisés en temps réel.</p></article>
+            <article class="feature-card"><h3>Mises à jour signées et démarrage auto</h3><p>Vérification ed25519 via <code>tauri-plugin-updater</code> et restauration du démarrage auto.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section id="preview" class="section">
+        <div class="container">
+          <div class="section-header">
+            <div class="section-eyebrow">Preview</div>
+            <h2>Sobre et net dans chaque fenêtre</h2>
+            <p>Changez de thème pour comparer les modes clair et sombre en temps réel.</p>
+          </div>
+          <div class="gallery-grid">
+            <div class="gallery-card">
+              <h3>Barre de sélection flottante</h3><p>Capsule 116×42 qui se masque automatiquement dès que vous tapez ou cliquez à l'extérieur.</p>
+              <div class="gallery-img-wrap"><img src="../screenshots/toolbar-light.png" data-preview-light="../screenshots/toolbar-light.png" data-preview-dark="../screenshots/toolbar-dark.png" alt="Barre de sélection flottante" loading="lazy" /></div>
+            </div>
+            <div class="gallery-card">
+              <h3>Popup de traduction</h3><p>Épinglage, édition du texte source, lecture vocale et changement de moteur.</p>
+              <div class="gallery-img-wrap popup-wrap"><img src="../screenshots/popup-light.png" data-preview-light="../screenshots/popup-light.png" data-preview-dark="../screenshots/popup-dark.png" alt="Popup de traduction" loading="lazy" /></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="usage" class="section">
+        <div class="container">
+          <div class="section-header">
+            <div class="section-eyebrow">Quick Start</div>
+            <h2>Prêt en trois étapes</h2>
+            <p>Fonctionne immédiatement avec des raccourcis naturels.</p>
+          </div>
+          <div class="steps-grid">
+            <div class="step-card"><span class="step-num">STEP 01</span><h3>Télécharger et installer</h3><p>Récupérez l'installeur <code>.exe</code> ou <code>.msi</code> depuis Releases.</p></div>
+            <div class="step-card"><span class="step-num">STEP 02</span><h3>Sélectionner pour traduire</h3><p>Sélectionnez du texte ou appuyez sur <kbd>Alt</kbd> + <kbd>D</kbd>.</p></div>
+            <div class="step-card"><span class="step-num">STEP 03</span><h3>Capture OCR hors ligne</h3><p>Appuyez sur <kbd>Alt</kbd> + <kbd>S</kbd> et glissez pour traduire hors ligne.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" class="section">
+        <div class="container">
+          <div class="section-header"><div class="section-eyebrow">FAQ</div><h2>Questions fréquentes</h2></div>
+          <div class="faq-list">
+            <div class="faq-item open"><button class="faq-q" type="button"><span>Faut-il une clé API ?</span><svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="faq-a" style="max-height:200px"><div class="faq-a-inner">Non. Google / MyMemory gratuits et l'OCR hors ligne Windows sont intégrés par défaut.</div></div></div>
+            <div class="faq-item"><button class="faq-q" type="button"><span>Les mises à jour sont-elles sûres ?</span><svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="faq-a"><div class="faq-a-inner">Oui, chaque version est signée en ed25519 et vérifiée avant installation.</div></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="container">
+        <div class="cta-banner">
+          <h2>Rendez chaque lecture plus fluide</h2>
+          <p>Téléchargez Yikra pour une traduction rapide et discrète.</p>
+          <a href="https://github.com/Mrooze-zeng/yikra/releases/latest" target="_blank" rel="noopener" class="btn btn-light">Télécharger v0.2.0</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner">
+        <div class="brand"><img src="../assets/logo.png" alt="Yikra Logo" /><span>Yikra Translator</span></div>
+        <div class="footer-links">
+          <a href="https://github.com/Mrooze-zeng/yikra" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/Mrooze-zeng/yikra/releases" target="_blank" rel="noopener">Releases</a>
+          <a href="../poster.html">Poster</a>
+        </div>
+        <div>© 2026 Mrooze-zeng · Built with Tauri v2</div>
+      </div>
+    </footer>
+    <script src="../script.js?v=3"></script>
+  </body>
+</html>
