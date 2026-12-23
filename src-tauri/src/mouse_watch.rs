@@ -94,12 +94,55 @@ fn is_in_editable_input(pt: windows_sys::Win32::Foundation::POINT) -> bool {
 }
 
 #[cfg(target_os = "windows")]
+fn is_point_inside_toolbar(app: &AppHandle, pt: windows_sys::Win32::Foundation::POINT) -> bool {
+    use tauri::Manager;
+    if let Some(toolbar) = app.get_webview_window("toolbar") {
+        if let (Ok(pos), Ok(size)) = (toolbar.outer_position(), toolbar.outer_size()) {
+            let x1 = pos.x;
+            let y1 = pos.y;
+            let x2 = x1 + size.width as i32;
+            let y2 = y1 + size.height as i32;
+            return pt.x >= x1 && pt.x <= x2 && pt.y >= y1 && pt.y <= y2;
+        }
+    }
+    false
+}
+
+#[cfg(target_os = "windows")]
+fn should_dismiss_toolbar_on_key() -> bool {
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+        GetAsyncKeyState, VK_BACK, VK_DELETE, VK_ESCAPE, VK_RETURN, VK_SPACE,
+    };
+
+    let special_keys = [
+        VK_BACK as i32,
+        VK_DELETE as i32,
+        VK_ESCAPE as i32,
+        VK_RETURN as i32,
+        VK_SPACE as i32,
+    ];
+    for vk in special_keys {
+        if unsafe { (GetAsyncKeyState(vk) as u16) & 0x8000 != 0 } {
+            return true;
+        }
+    }
+    // 字母与数字键 (0-9, A-Z)
+    for vk in 0x30i32..=0x5Ai32 {
+        if unsafe { (GetAsyncKeyState(vk) as u16) & 0x8000 != 0 } {
+            return true;
+        }
+    }
+    false
+}
+
+#[cfg(target_os = "windows")]
 pub fn start_mouse_watcher<F>(app: AppHandle, enabled: Arc<AtomicBool>, on_select: F)
 where
     F: Fn(AppHandle) + Send + Sync + 'static,
 {
     use std::thread;
     use std::time::{Duration, Instant};
+    use tauri::Manager;
     use windows_sys::Win32::Foundation::POINT;
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
         GetAsyncKeyState, VK_CONTROL, VK_LBUTTON, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
@@ -120,16 +163,34 @@ where
         loop {
             thread::sleep(Duration::from_millis(25));
 
-            if !enabled.load(Ordering::Relaxed) {
-                was_down = false;
-                continue;
-            }
+            let mut pt = POINT { x: 0, y: 0 };
+            let got_pos = unsafe { GetCursorPos(&mut pt) != 0 };
+
+            // 悬浮栏设为不抢焦点模式后，当用户点击外部区域或开始输入/退格/删除时自动隐藏
+            let toolbar_visible = app
+                .get_webview_window("toolbar")
+                .and_then(|w| w.is_visible().ok())
+                .unwrap_or(false);
 
             let is_down = unsafe { (GetAsyncKeyState(VK_LBUTTON as i32) as u16) & 0x8000 != 0 };
 
-            let mut pt = POINT { x: 0, y: 0 };
-            let got_pos = unsafe { GetCursorPos(&mut pt) != 0 };
+            if toolbar_visible {
+                if should_dismiss_toolbar_on_key()
+                    || (is_down && !was_down && got_pos && !is_point_inside_toolbar(&app, pt))
+                {
+                    if let Some(toolbar) = app.get_webview_window("toolbar") {
+                        let _ = toolbar.hide();
+                    }
+                }
+            }
+
+            if !enabled.load(Ordering::Relaxed) {
+                was_down = is_down;
+                continue;
+            }
+
             if !got_pos {
+                was_down = is_down;
                 continue;
             }
 
