@@ -51,6 +51,8 @@ html.dark {
 
 html {
   scroll-behavior: smooth;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 body {
@@ -62,7 +64,8 @@ body {
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  overflow-x: hidden;
+  max-width: 100%;
+  overflow-x: clip;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
@@ -103,7 +106,7 @@ kbd {
   top: -220px;
   left: 50%;
   transform: translateX(-50%);
-  width: 980px;
+  width: min(980px, 140vw);
   height: 540px;
   background: radial-gradient(
     ellipse at center,
@@ -903,17 +906,66 @@ kbd {
 }
 
 @media (max-width: 600px) {
+  .container {
+    padding: 0 16px;
+  }
+  .nav-inner {
+    height: 58px;
+    gap: 8px;
+  }
+  .nav-actions {
+    gap: 6px;
+  }
+  .brand {
+    gap: 7px;
+    font-size: 14px;
+  }
+  .brand img {
+    width: 26px;
+    height: 26px;
+  }
+  .lang-trigger {
+    height: 32px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .lang-trigger > span {
+    display: none;
+  }
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+  .nav-actions a.icon-btn {
+    display: none;
+  }
+  .btn-sm {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .lang-menu {
+    right: -36px;
+  }
   .features-grid,
   .steps-grid {
     grid-template-columns: 1fr;
   }
   .hero {
-    padding: 52px 0 44px;
+    padding: 44px 0 36px;
+  }
+  .hero-showcase {
+    padding: 6px;
+    border-radius: 16px;
+  }
+  .gallery-card {
+    padding: 18px;
   }
   .section {
-    padding: 56px 0;
+    padding: 48px 0;
   }
   .cta-banner {
-    padding: 40px 20px;
+    padding: 36px 20px;
   }
 }
