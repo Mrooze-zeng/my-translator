@@ -1,21 +1,29 @@
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
+use serde::Serialize;
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OcrLanguage {
+    pub tag: String,
+    pub display_name: String,
+}
 
 fn is_cjk(c: char) -> bool {
     matches!(
         c as u32,
-        0x4E00..=0x9FFF   // CJK Unified Ideographs
-            | 0x3400..=0x4DBF // CJK Extension A
-            | 0x3000..=0x303F // CJK Symbols & Punctuation
-            | 0x3040..=0x309F // Hiragana
-            | 0x30A0..=0x30FF // Katakana
-            | 0xAC00..=0xD7AF // Hangul
-            | 0xFF00..=0xFFEF // Fullwidth Forms
+        0x4E00..=0x9FFF
+            | 0x3400..=0x4DBF
+            | 0x3000..=0x303F
+            | 0x3040..=0x309F
+            | 0x30A0..=0x30FF
+            | 0xAC00..=0xD7AF
+            | 0xFF00..=0xFFEF
     )
 }
 
 /// 清理 Windows.Media.Ocr 在中文/日文/韩文字符之间自动插入的多余空格，
-/// 同时保留英文单词之间的正常空格。
+/// 同时保留英文/拉丁单词之间的正常空格。
 pub fn clean_ocr_spaces(raw: &str) -> String {
     let chars: Vec<char> = raw.chars().collect();
     let mut out = String::with_capacity(raw.len());
@@ -48,9 +56,86 @@ pub fn clean_ocr_spaces(raw: &str) -> String {
         .join("\n")
 }
 
-/// 对截图做轻量图像预处理以显著提升 Windows.Media.Ocr 对小字号/低对比度文字的识别准确率：
-/// 1) 依据分辨率自动 2x / 3x Lanczos3 放大（避免过小文字识别漏字或错字）；
-/// 2) 轻微锐化边缘 + 转高清晰灰度图后输出 PNG。
+#[cfg(target_os = "windows")]
+fn run_ps_script(ps_script: &str, extra_args: &[&str]) -> Result<String, String> {
+    use std::fs;
+    use std::os::windows::process::CommandExt;
+    use std::process::Command;
+
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+    let script_path = std::env::temp_dir().join(format!("yike_ocr_{}.ps1", uuid::Uuid::new_v4()));
+    fs::write(&script_path, ps_script).map_err(|e| format!("写入 OCR 脚本失败: {e}"))?;
+
+    let mut args = vec![
+        "-NoProfile".to_string(),
+        "-NonInteractive".to_string(),
+        "-ExecutionPolicy".to_string(),
+        "Bypass".to_string(),
+        "-File".to_string(),
+        script_path.to_string_lossy().to_string(),
+    ];
+    for a in extra_args {
+        args.push((*a).to_string());
+    }
+
+    let output = Command::new("powershell")
+        .creation_flags(CREATE_NO_WINDOW)
+        .args(&args)
+        .output();
+
+    let _ = fs::remove_file(&script_path);
+
+    let output = output.map_err(|e| format!("调用 Windows 本地 OCR 失败: {e}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        if stderr.contains("NO_OCR_LANGUAGE_PACK") {
+            return Err("未找到可用的 Windows 本地 OCR 语言包，请在系统设置中安装对应语言包，或切换为视觉大模型 OCR。".to_string());
+        }
+        return Err(format!("本地 OCR 执行失败: {}", stderr.trim()));
+    }
+
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
+/// 枚举当前 Windows 系统已安装的所有离线 OCR 语言包。
+#[cfg(target_os = "windows")]
+pub fn list_installed_ocr_languages() -> Vec<OcrLanguage> {
+    let ps = r#"
+$ErrorActionPreference = "Stop"
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType=WindowsRuntime]
+$langs = [Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages
+foreach ($l in $langs) {
+    Write-Output ($l.LanguageTag + "|" + $l.DisplayName)
+}
+"#;
+    let Ok(out) = run_ps_script(ps, &[]) else {
+        return Vec::new();
+    };
+    out.lines()
+        .filter_map(|line| {
+            let mut parts = line.splitn(2, '|');
+            let tag = parts.next()?.trim();
+            let name = parts.next().unwrap_or(tag).trim();
+            if tag.is_empty() {
+                None
+            } else {
+                Some(OcrLanguage {
+                    tag: tag.to_string(),
+                    display_name: name.to_string(),
+                })
+            }
+        })
+        .collect()
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn list_installed_ocr_languages() -> Vec<OcrLanguage> {
+    Vec::new()
+}
+
+/// 对截图做轻量图像预处理以提升 Windows.Media.Ocr 对小字号/低对比度文字的准确率。
 #[cfg(target_os = "windows")]
 fn preprocess_image_for_ocr(png_bytes: &[u8]) -> Result<Vec<u8>, String> {
     use image::imageops::FilterType;
@@ -79,7 +164,6 @@ fn preprocess_image_for_ocr(png_bytes: &[u8]) -> Result<Vec<u8>, String> {
         img
     };
 
-    // 转灰度 + 轻微增强对比度与锐化，突出文字边缘
     let enhanced = scaled.grayscale().adjust_contrast(12.0).unsharpen(0.8, 2);
 
     let mut out = Vec::new();
@@ -90,28 +174,22 @@ fn preprocess_image_for_ocr(png_bytes: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 /// 使用 Windows 10/11 原生离线 OCR 引擎（Windows.Media.Ocr）识别 PNG Base64 图像文字。
-/// 免 API Key、免下载模型，离线可用。
+/// `preferred_lang` 为 `"auto"` 或空时优先使用系统语言，否则按指定语言标签（如 `ja`, `en-US`, `zh-Hans-CN`）匹配。
 #[cfg(target_os = "windows")]
-pub fn recognize_image_offline(image_base64: &str) -> Result<String, String> {
+pub fn recognize_image_offline(image_base64: &str, preferred_lang: &str) -> Result<String, String> {
     use std::fs;
-    use std::os::windows::process::CommandExt;
-    use std::process::Command;
-
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
     let raw_bytes = STANDARD
         .decode(image_base64)
         .map_err(|e| format!("解码截图数据失败: {e}"))?;
 
-    // 预处理失败时回退原图，确保稳定可用
     let bytes = preprocess_image_for_ocr(&raw_bytes).unwrap_or(raw_bytes);
 
     let temp_path = std::env::temp_dir().join(format!("yike_ocr_{}.png", uuid::Uuid::new_v4()));
     fs::write(&temp_path, bytes).map_err(|e| format!("写入临时截图失败: {e}"))?;
 
-    // Pure ASCII PowerShell script to avoid Windows PowerShell 5.1 GBK/UTF-8 decoding errors
     let ps_script = r#"
-param([string]$ImgPath)
+param([string]$ImgPath, [string]$LangTag)
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
@@ -137,14 +215,24 @@ $stream = Await ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Wind
 $decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
 $bitmap = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
 
-$engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
-if ($null -eq $engine) {
-    $lang = New-Object Windows.Globalization.Language("zh-Hans-CN")
-    $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($lang)
+$engine = $null
+if ($LangTag -and $LangTag -ne "auto") {
+    $available = [Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages
+    $matched = $available | Where-Object {
+        $_.LanguageTag -eq $LangTag -or $_.LanguageTag.ToLower().StartsWith($LangTag.ToLower().Split('-')[0])
+    } | Select-Object -First 1
+    if ($null -ne $matched) {
+        $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($matched)
+    }
 }
 if ($null -eq $engine) {
-    $lang = New-Object Windows.Globalization.Language("en-US")
-    $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($lang)
+    $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+}
+if ($null -eq $engine) {
+    $available = [Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages
+    if ($available.Count -gt 0) {
+        $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($available[0])
+    }
 }
 if ($null -eq $engine) {
     throw "NO_OCR_LANGUAGE_PACK"
@@ -159,48 +247,25 @@ if ($lines) {
 }
 "#;
 
-    let script_path = std::env::temp_dir().join(format!("yike_ocr_{}.ps1", uuid::Uuid::new_v4()));
-    if let Err(e) = fs::write(&script_path, ps_script) {
-        let _ = fs::remove_file(&temp_path);
-        return Err(format!("写入 OCR 脚本失败: {e}"));
-    }
-
-    let output = Command::new("powershell")
-        .creation_flags(CREATE_NO_WINDOW)
-        .args([
-            "-NoProfile",
-            "-NonInteractive",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-File",
-            &script_path.to_string_lossy(),
-            "-ImgPath",
-            &temp_path.to_string_lossy(),
-        ])
-        .output();
-
+    let temp_str = temp_path.to_string_lossy().to_string();
+    let lang_arg = if preferred_lang.trim().is_empty() {
+        "auto"
+    } else {
+        preferred_lang.trim()
+    };
+    let result = run_ps_script(ps_script, &["-ImgPath", &temp_str, "-LangTag", lang_arg]);
     let _ = fs::remove_file(&temp_path);
-    let _ = fs::remove_file(&script_path);
 
-    let output = output.map_err(|e| format!("调用 Windows 本地 OCR 失败: {e}"))?;
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        if stderr.contains("NO_OCR_LANGUAGE_PACK") {
-            return Err("未找到可用的 Windows 本地 OCR 语言包，请在系统设置中安装中文或英文语言包，或切换为视觉大模型 OCR。".to_string());
-        }
-        return Err(format!("本地 OCR 执行失败: {}", stderr.trim()));
-    }
-
-    let raw_text = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    let raw_text = result?;
     let text = clean_ocr_spaces(&raw_text);
     if text.is_empty() {
-        return Err("本地 OCR 未在截图中识别到文字，请尝试框选更清晰的区域或切换视觉大模型 OCR".to_string());
+        return Err("本地 OCR 未在截图中识别到文字，请尝试切换 OCR 语言包或使用视觉大模型 OCR".to_string());
     }
 
     Ok(text)
 }
 
 #[cfg(not(target_os = "windows"))]
-pub fn recognize_image_offline(_image_base64: &str) -> Result<String, String> {
+pub fn recognize_image_offline(_image_base64: &str, _preferred_lang: &str) -> Result<String, String> {
     Err("当前系统暂不支持 Windows 本地离线 OCR，请在设置中切换为视觉大模型 OCR".to_string())
 }

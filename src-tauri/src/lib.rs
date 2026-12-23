@@ -461,8 +461,15 @@ async fn submit_screenshot_region(
 
     let ocr_result: Result<TranslationResult, String> = if use_offline {
         let img_clone = base64_img.clone();
-        match tokio::task::spawn_blocking(move || offline_ocr::recognize_image_offline(&img_clone))
-            .await
+        let preferred_lang = if cfg.ocr_lang != "auto" && !cfg.ocr_lang.trim().is_empty() {
+            cfg.ocr_lang.clone()
+        } else {
+            cfg.source_lang.clone()
+        };
+        match tokio::task::spawn_blocking(move || {
+            offline_ocr::recognize_image_offline(&img_clone, &preferred_lang)
+        })
+        .await
         {
             Ok(Ok(recognized_text)) => {
                 translate_text(&cfg, &recognized_text, "auto", &cfg.target_lang, None)
@@ -598,6 +605,26 @@ fn open_main_window_cmd(app: AppHandle) {
 }
 
 #[tauri::command]
+async fn get_ocr_languages_cmd() -> Vec<offline_ocr::OcrLanguage> {
+    tokio::task::spawn_blocking(offline_ocr::list_installed_ocr_languages)
+        .await
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+fn open_windows_lang_settings_cmd() {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let _ = std::process::Command::new("cmd")
+            .creation_flags(CREATE_NO_WINDOW)
+            .args(["/C", "start", "", "ms-settings:regionlanguage"])
+            .spawn();
+    }
+}
+
+#[tauri::command]
 fn trigger_selection_from_ui(app: AppHandle) {
     trigger_selection_translate(app);
 }
@@ -709,6 +736,8 @@ pub fn run() {
             open_settings_cmd,
             hide_popup_cmd,
             open_main_window_cmd,
+            get_ocr_languages_cmd,
+            open_windows_lang_settings_cmd,
             trigger_selection_from_ui,
         ])
         .run(tauri::generate_context!())

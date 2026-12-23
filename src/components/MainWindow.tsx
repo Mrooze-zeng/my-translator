@@ -24,7 +24,7 @@ import {
   Trash2,
   Volume2,
 } from "lucide-react";
-import { AppConfig, HistoryItem, ThemeMode, TranslationResult } from "../types";
+import { AppConfig, HistoryItem, OcrLanguage, ThemeMode, TranslationResult } from "../types";
 import { applyTheme } from "../hooks/useTheme";
 import {
   getEngineLabel,
@@ -52,6 +52,7 @@ const DEFAULT_CONFIG: AppConfig = {
   autostart: false,
   autoCheckUpdate: true,
   ocrEngine: "offline",
+  ocrLang: "auto",
 };
 
 const OCR_PRESETS = [
@@ -97,6 +98,16 @@ export default function MainWindow() {
   // 历史记录
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyQuery, setHistoryQuery] = useState("");
+  const [ocrLanguages, setOcrLanguages] = useState<OcrLanguage[]>([]);
+
+  const loadOcrLanguages = useCallback(async () => {
+    try {
+      const list = await invoke<OcrLanguage[]>("get_ocr_languages_cmd");
+      setOcrLanguages(list);
+    } catch {
+      // noop
+    }
+  }, []);
 
   // 软件更新状态
   const [appVersion, setAppVersion] = useState("0.1.3");
@@ -186,7 +197,8 @@ export default function MainWindow() {
     } catch {
       // 忽略预览环境错误
     }
-  }, [handleCheckUpdate]);
+    loadOcrLanguages();
+  }, [handleCheckUpdate, loadOcrLanguages]);
 
   useEffect(() => {
     loadInitialData();
@@ -1125,9 +1137,56 @@ export default function MainWindow() {
                     </div>
                   </>
                 ) : (
-                  <p className="rounded-xl border border-emerald-200/70 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                    已启用 Windows 原生离线 OCR（<code>Windows.Media.Ocr</code>），识别无需联网或 API Key；若需识别竖排/复杂表格，可随时切换上方「视觉大模型 OCR」。
-                  </p>
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-end gap-2">
+                      <label className="block flex-1 min-w-[200px]">
+                        <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
+                          离线 OCR 识别语言（系统已安装 {ocrLanguages.length} 个）
+                        </span>
+                        <select
+                          value={config.ocrLang}
+                          onChange={(e) =>
+                            setConfig({ ...config, ocrLang: e.target.value })
+                          }
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100"
+                        >
+                          <option value="auto" className="bg-white dark:bg-[#18181b]">
+                            自动（优先匹配默认源语言 / 系统语言）
+                          </option>
+                          {ocrLanguages.map((l) => (
+                            <option
+                              key={l.tag}
+                              value={l.tag}
+                              className="bg-white dark:bg-[#18181b]"
+                            >
+                              {l.displayName} ({l.tag})
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <button
+                        type="button"
+                        onClick={loadOcrLanguages}
+                        className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300"
+                      >
+                        刷新列表
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          invoke("open_windows_lang_settings_cmd").catch(() => {})
+                        }
+                        className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-300"
+                      >
+                        安装更多语言包
+                      </button>
+                    </div>
+
+                    <p className="rounded-xl border border-emerald-200/70 bg-emerald-50/70 px-3 py-2 text-xs leading-relaxed text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                      Windows 离线 OCR 仅能识别系统已安装的语言包。点击「安装更多语言包」可添加日 / 韩 / 英 / 法 / 德 / 西等离线识别支持；如需多语言混排或超高准确率，可切换上方「视觉大模型 OCR（API）」。
+                    </p>
+                  </div>
                 )}
               </section>
 
