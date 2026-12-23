@@ -61,6 +61,7 @@ export default function ScreenshotOverlay() {
   } | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const baseImageRef = useRef<HTMLImageElement | null>(null);
   const historyRef = useRef<ImageData[]>([]);
   const drawingRef = useRef(false);
@@ -69,8 +70,28 @@ export default function ScreenshotOverlay() {
   const textInputRef = useRef<HTMLInputElement | null>(null);
   const rectRef = useRef<Rect | null>(null);
   const moveOffsetRef = useRef<{ dx: number; dy: number } | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
 
   rectRef.current = rect;
+
+  const showTempNotice = useCallback((msg: string, durationMs = 2600) => {
+    setNotice(msg);
+    if (noticeTimerRef.current !== null) {
+      window.clearTimeout(noticeTimerRef.current);
+    }
+    noticeTimerRef.current = window.setTimeout(() => {
+      setNotice(null);
+      noticeTimerRef.current = null;
+    }, durationMs);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current);
+      }
+    };
+  }, []);
 
   const resetBoard = useCallback(() => {
     const canvas = canvasRef.current;
@@ -274,10 +295,12 @@ export default function ScreenshotOverlay() {
     }
     if (phase !== "select" || !selecting) return;
     setSelecting(false);
-    if (!rect || rect.w < 12 || rect.h < 12 || !screen) {
+    if (!rect || rect.w < 24 || rect.h < 24 || !screen) {
       setRect(null);
+      showTempNotice("选区面积过小，请拖动选取更大的区域（至少 24 × 24 像素）");
       return;
     }
+    setNotice(null);
     setCanvasKey((k) => k + 1);
     setPhase("edit");
   };
@@ -397,6 +420,7 @@ export default function ScreenshotOverlay() {
 
     const ctx = canvasRef.current.getContext("2d", { willReadFrequently: true });
     if (!ctx) return;
+    ctxRef.current = ctx;
 
     drawingRef.current = true;
     drawStartRef.current = { x, y };
@@ -424,7 +448,7 @@ export default function ScreenshotOverlay() {
 
   const handleCanvasMove = (e: MouseEvent<HTMLCanvasElement>) => {
     if (!drawingRef.current || !canvasRef.current) return;
-    const ctx = canvasRef.current.getContext("2d", { willReadFrequently: true });
+    const ctx = ctxRef.current || canvasRef.current.getContext("2d", { willReadFrequently: true });
     if (!ctx) return;
 
     const { x, y } = getCanvasCoords(e);
@@ -599,12 +623,16 @@ export default function ScreenshotOverlay() {
               }
             }}
             title={phase === "edit" ? "按住拖动可移动选区位置" : undefined}
-            className={`absolute -top-6 left-0 flex items-center gap-1 rounded bg-indigo-600 px-1.5 py-0.5 text-[11px] font-medium text-white shadow ${
-              phase === "edit" ? "cursor-move" : "pointer-events-none"
-            }`}
+            className={`absolute flex items-center gap-1 rounded bg-indigo-600/90 px-1.5 py-0.5 text-[11px] font-medium text-white shadow backdrop-blur-sm ${
+              rect.y >= 34
+                ? "-top-7 left-0"
+                : rect.y + rect.h + 32 < window.innerHeight
+                ? "-bottom-7 left-0"
+                : "right-1.5 top-1.5 bg-slate-900/75"
+            } ${phase === "edit" ? "cursor-move" : "pointer-events-none"}`}
           >
+            {phase === "edit" && <Move className="h-2.5 w-2.5 opacity-85" />}
             {Math.round(rect.w)} × {Math.round(rect.h)}
-            {phase === "edit" && <span className="opacity-75">· 拖动移动</span>}
           </div>
 
           {phase === "edit" && (
