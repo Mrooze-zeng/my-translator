@@ -680,6 +680,43 @@ fn open_windows_lang_settings_cmd() {
 }
 
 #[tauri::command]
+fn open_external_url_cmd(url: String) -> Result<(), String> {
+    let trimmed = url.trim();
+    if !trimmed.starts_with("https://") && !trimmed.starts_with("http://") {
+        return Err("仅允许打开 http/https 链接".to_string());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        std::process::Command::new("cmd")
+            .creation_flags(CREATE_NO_WINDOW)
+            .args(["/C", "start", "", trimmed])
+            .spawn()
+            .map_err(|e| format!("打开链接失败: {e}"))?;
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|e| format!("打开链接失败: {e}"))?;
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|e| format!("打开链接失败: {e}"))?;
+    }
+
+    Ok(())
+}
+
+#[tauri::command]
 fn trigger_selection_from_ui(app: AppHandle) {
     trigger_selection_translate(app);
 }
@@ -796,6 +833,7 @@ pub fn run() {
             open_main_window_cmd,
             get_ocr_languages_cmd,
             open_windows_lang_settings_cmd,
+            open_external_url_cmd,
             trigger_selection_from_ui,
         ])
         .run(tauri::generate_context!())
