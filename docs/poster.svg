@@ -77,18 +77,18 @@
   <rect width="1080" height="1440" fill="url(#midGlow)"/>
   <rect width="1080" height="1440" fill="url(#gridPattern)" mask="url(#gridMask)"/>
 
-  <!-- Top App Logo (White/Blue Tilted Bubble + Viewfinder Vector Mark) -->
+  <!-- Top App Logo (Dark-Mode Adaptive White/Blue Tilted Bubble + Viewfinder) -->
   <g transform="translate(482, 82) scale(0.2265625)" filter="url(#logoGlow)">
-    <rect x="12" y="12" width="488" height="488" rx="116" fill="#f8fbff" stroke="#dbe4f3" stroke-width="6"/>
-    <g fill="none" stroke="#1558ec" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="12" y="12" width="488" height="488" rx="116" fill="#141926" stroke="#2c3b5e" stroke-width="6"/>
+    <g fill="none" stroke="#3b82f6" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
       <path d="M 78 158 L 78 108 A 30 30 0 0 1 108 78 L 158 78"/>
       <path d="M 354 78 L 404 78 A 30 30 0 0 1 434 108 L 434 158"/>
       <path d="M 78 354 L 78 404 A 30 30 0 0 0 108 434 L 158 434"/>
       <path d="M 354 434 L 404 434 A 30 30 0 0 0 434 404 L 434 354"/>
     </g>
     <g transform="rotate(9 322 282)">
-      <rect x="234" y="196" width="176" height="176" rx="34" fill="#edf4ff" stroke="#d9e7ff" stroke-width="3"/>
-      <g fill="none" stroke="#1558ec" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="234" y="196" width="176" height="176" rx="34" fill="#1e2a45" stroke="#3b5280" stroke-width="3"/>
+      <g fill="none" stroke="#60a5fa" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
         <path d="M 290 330 L 326 238 L 362 330"/>
         <line x1="302" y1="304" x2="350" y2="304"/>
       </g>
@@ -108,7 +108,7 @@
   <g transform="translate(302, 232)">
     <rect width="476" height="44" rx="22" fill="#6366f1" fill-opacity="0.16" stroke="#818cf8" stroke-opacity="0.38" stroke-width="1.5"/>
     <circle cx="28" cy="22" r="5.5" fill="#34d399"/>
-    <text x="48" y="28" class="font" font-size="19" font-weight="600" fill="#c7d2fe">v0.2.10 · Tauri v2 原生构建 · 仅约 5 MB</text>
+    <text x="48" y="28" class="font" font-size="19" font-weight="600" fill="#c7d2fe">v0.2.11 · Tauri v2 原生构建 · 仅约 5 MB</text>
   </g>
 
   <!-- Headline -->
@@ -191,18 +191,18 @@
     <!-- Result Card -->
     <g transform="translate(24, 314)">
       <rect width="672" height="154" rx="18" fill="#1c1c21" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.3"/>
-      <!-- Mini Brand Icon -->
+      <!-- Mini Brand Icon (Dark-Mode Variant) -->
       <g transform="translate(22, 16) scale(0.05859375)">
-        <rect x="12" y="12" width="488" height="488" rx="116" fill="#f8fbff" stroke="#dbe4f3" stroke-width="10"/>
-        <g fill="none" stroke="#1558ec" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="12" y="12" width="488" height="488" rx="116" fill="#141926" stroke="#2c3b5e" stroke-width="10"/>
+        <g fill="none" stroke="#3b82f6" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
           <path d="M 78 158 L 78 108 A 30 30 0 0 1 108 78 L 158 78"/>
           <path d="M 354 78 L 404 78 A 30 30 0 0 1 434 108 L 434 158"/>
           <path d="M 78 354 L 78 404 A 30 30 0 0 0 108 434 L 158 434"/>
           <path d="M 354 434 L 404 434 A 30 30 0 0 0 434 404 L 434 354"/>
         </g>
         <g transform="rotate(9 322 282)">
-          <rect x="234" y="196" width="176" height="176" rx="34" fill="#edf4ff" stroke="#d9e7ff" stroke-width="4"/>
-          <g fill="none" stroke="#1558ec" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="234" y="196" width="176" height="176" rx="34" fill="#1e2a45" stroke="#3b5280" stroke-width="4"/>
+          <g fill="none" stroke="#60a5fa" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
             <path d="M 290 330 L 326 238 L 362 330"/>
             <line x1="302" y1="304" x2="350" y2="304"/>
           </g>

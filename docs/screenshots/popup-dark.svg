@@ -62,16 +62,16 @@
       <rect width="412" height="162" rx="14" fill="#1b1b1e" stroke="#ffffff" stroke-opacity="0.09" stroke-width="1"/>
       <!-- New BrandLogo -->
       <g transform="translate(14, 12) scale(0.04296875)">
-        <rect x="12" y="12" width="488" height="488" rx="116" fill="#f8fbff" stroke="#dbe4f3" stroke-width="10"/>
-        <g fill="none" stroke="#1558ec" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="12" y="12" width="488" height="488" rx="116" fill="#141926" stroke="#2c3b5e" stroke-width="10"/>
+        <g fill="none" stroke="#3b82f6" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
           <path d="M 78 158 L 78 108 A 30 30 0 0 1 108 78 L 158 78"/>
           <path d="M 354 78 L 404 78 A 30 30 0 0 1 434 108 L 434 158"/>
           <path d="M 78 354 L 78 404 A 30 30 0 0 0 108 434 L 158 434"/>
           <path d="M 354 434 L 404 434 A 30 30 0 0 0 434 404 L 434 354"/>
         </g>
         <g transform="rotate(9 322 282)">
-          <rect x="234" y="196" width="176" height="176" rx="34" fill="#edf4ff" stroke="#d9e7ff" stroke-width="4"/>
-          <g fill="none" stroke="#1558ec" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="234" y="196" width="176" height="176" rx="34" fill="#1e2a45" stroke="#3b5280" stroke-width="4"/>
+          <g fill="none" stroke="#60a5fa" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
             <path d="M 290 330 L 326 238 L 362 330"/>
             <line x1="302" y1="304" x2="350" y2="304"/>
           </g>
