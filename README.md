@@ -1,32 +1,32 @@
 <p align="center">
-  <img src="src-tauri/icons/icon.png" width="84" height="84" alt="译刻翻译 Logo" />
+  <img src="src-tauri/icons/icon.png" width="84" height="84" alt="Yikra 译卡 Logo" />
 </p>
 
-<h1 align="center">译刻翻译（YikeTranslator）</h1>
+<h1 align="center">Yikra（译卡）</h1>
 
 <p align="center">
   一款轻量、优雅的桌面划词与截图翻译软件，基于 <strong>Tauri v2 + React + TypeScript + Tailwind CSS</strong> 构建。
 </p>
 
 <p align="center">
-  <a href="https://mrooze-zeng.github.io/yike-translator/">
+  <a href="https://mrooze-zeng.github.io/yikra/">
     <img src="https://img.shields.io/badge/官网-GitHub%20Pages-4f46e5?style=flat-square" alt="Website" />
   </a>
-  <a href="https://github.com/Mrooze-zeng/yike-translator/releases/latest">
-    <img src="https://img.shields.io/github/v/release/Mrooze-zeng/yike-translator?style=flat-square&color=059669" alt="Latest Release" />
+  <a href="https://github.com/Mrooze-zeng/yikra/releases/latest">
+    <img src="https://img.shields.io/github/v/release/Mrooze-zeng/yikra?style=flat-square&color=059669" alt="Latest Release" />
   </a>
-  <a href="https://github.com/Mrooze-zeng/yike-translator/actions/workflows/release.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/Mrooze-zeng/yike-translator/release.yml?style=flat-square&label=build" alt="Build Status" />
+  <a href="https://github.com/Mrooze-zeng/yikra/actions/workflows/release.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/Mrooze-zeng/yikra/release.yml?style=flat-square&label=build" alt="Build Status" />
   </a>
-  <a href="https://github.com/Mrooze-zeng/yike-translator/actions/workflows/pages.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/Mrooze-zeng/yike-translator/pages.yml?style=flat-square&label=pages" alt="Pages Status" />
+  <a href="https://github.com/Mrooze-zeng/yikra/actions/workflows/pages.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/Mrooze-zeng/yikra/pages.yml?style=flat-square&label=pages" alt="Pages Status" />
   </a>
 </p>
 
 <p align="center">
-  <a href="https://mrooze-zeng.github.io/yike-translator/">产品官网</a> ·
-  <a href="https://github.com/Mrooze-zeng/yike-translator/releases/latest">下载最新版本</a> ·
-  <a href="https://github.com/Mrooze-zeng/yike-translator/issues">反馈问题</a>
+  <a href="https://mrooze-zeng.github.io/yikra/">产品官网</a> ·
+  <a href="https://github.com/Mrooze-zeng/yikra/releases/latest">下载最新版本</a> ·
+  <a href="https://github.com/Mrooze-zeng/yikra/issues">反馈问题</a>
 </p>
 
 ---
@@ -78,7 +78,7 @@
 
 ## 下载与使用
 
-前往 [产品官网](https://mrooze-zeng.github.io/yike-translator/) 或 [Releases 页面](https://github.com/Mrooze-zeng/yike-translator/releases/latest) 下载最新的 Windows 安装包（`.exe` / `.msi`，约 5 MB）。
+前往 [产品官网](https://mrooze-zeng.github.io/yikra/) 或 [Releases 页面](https://github.com/Mrooze-zeng/yikra/releases/latest) 下载最新的 Windows 安装包（`.exe` / `.msi`，约 5 MB）。
 
 > 提示：已安装 `v0.1.3` 及以上版本的用户，可直接在软件「偏好设置 → 软件更新」中一键在线升级。
 
@@ -112,8 +112,8 @@
 
 ```bash
 # 1. 克隆仓库（Windows 下建议放在 NTFS 本地目录，避免 WSL 映射盘不支持文件监听）
-git clone https://github.com/Mrooze-zeng/yike-translator.git
-cd yike-translator
+git clone https://github.com/Mrooze-zeng/yikra.git
+cd yikra
 
 # 2. 安装前端依赖
 npm install
@@ -130,7 +130,7 @@ npm run tauri build
 ## 项目结构
 
 ```text
-yike-translator/
+yikra/
 ├── .github/workflows/
 │   ├── release.yml              # Windows 安装包构建与签名发布
 │   └── pages.yml                # GitHub Pages 自动部署

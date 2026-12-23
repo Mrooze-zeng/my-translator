@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "YikeTranslator",
-  "version": "0.1.16",
-  "identifier": "com.yike.translator",
+  "productName": "Yikra",
+  "version": "0.2.0",
+  "identifier": "com.yikra.translator",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "译刻 · 划词与截图翻译",
+        "title": "Yikra · 划词与截图翻译",
         "width": 940,
         "height": 660,
         "minWidth": 760,
@@ -91,7 +91,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVCN0YwNzBCOTI0MzkyRDAKUldUUWtrT1NDd2QvVzVoRXhYbnlMUlo4RDBnKzJoSTZ0UitHckRKYm5uM0ZIM0J2U2lzMGVwN3AK",
       "endpoints": [
-        "https://github.com/Mrooze-zeng/yike-translator/releases/latest/download/latest.json"
+        "https://github.com/Mrooze-zeng/yikra/releases/latest/download/latest.json"
       ]
     }
   }

@@ -348,7 +348,7 @@ export default function MainWindow() {
           </div>
           <div>
             <h1 className="text-sm font-semibold tracking-tight text-slate-900 dark:text-neutral-100">
-              译刻翻译
+              Yikra 译卡
             </h1>
             <p className="text-[11px] text-slate-400 dark:text-neutral-500">划词 · 截图 · 轻译</p>
           </div>
@@ -736,7 +736,7 @@ export default function MainWindow() {
                     }
                     className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                   />
-                  开机自动启动译刻翻译
+                  开机自动启动 Yikra
                 </label>
               </section>
 
