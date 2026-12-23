@@ -3,12 +3,111 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>译刻翻译（YikeTranslator）— 轻量级桌面划词与截图翻译</title>
+    <title>译刻翻译（YikeTranslator）— 轻量级 Windows 桌面划词与截图翻译 | 免费离线 OCR</title>
     <meta
       name="description"
-      content="基于 Tauri v2 构建的轻量级桌面划词与截图翻译软件：划词即弹不抢焦点、剪贴板零污染保护、Windows 原生离线 OCR、免费免 Key 即开即用、支持在线热更新。"
+      content="译刻翻译（YikeTranslator）是一款基于 Tauri v2 的开源轻量桌面划词与截图翻译软件（约 5 MB）：划词即弹不抢焦点、剪贴板零污染保护、Windows 原生离线 OCR 免 Key、Google + MyMemory 免费双引擎兜底、支持签名校验在线热更新。"
     />
+    <meta
+      name="keywords"
+      content="译刻翻译,YikeTranslator,划词翻译,截图翻译,桌面翻译软件,Windows翻译工具,离线OCR,免费翻译,Tauri翻译,开源翻译软件"
+    />
+    <meta name="author" content="Mrooze-zeng" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0b0e" media="(prefers-color-scheme: dark)" />
+    <link rel="canonical" href="https://mrooze-zeng.github.io/yike-translator/" />
+
+    <!-- Open Graph / 社交分享卡片 -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:site_name" content="译刻翻译（YikeTranslator）" />
+    <meta property="og:title" content="译刻翻译（YikeTranslator）— 划词即译，截图秒懂" />
+    <meta
+      property="og:description"
+      content="基于 Tauri v2 的开源轻量桌面翻译工具（≈5MB）：不抢焦点悬浮栏、剪贴板零污染保护、Windows 原生离线 OCR、免费免 Key 即开即用。"
+    />
+    <meta property="og:url" content="https://mrooze-zeng.github.io/yike-translator/" />
+    <meta
+      property="og:image"
+      content="https://mrooze-zeng.github.io/yike-translator/screenshots/main-light.png"
+    />
+    <meta property="og:image:alt" content="译刻翻译主界面预览" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="译刻翻译（YikeTranslator）— 划词即译，截图秒懂" />
+    <meta
+      name="twitter:description"
+      content="基于 Tauri v2 的轻量桌面划词与截图翻译软件：不抢焦点、剪贴板保护、系统离线 OCR、免费免 Key、在线热更新。"
+    />
+    <meta
+      name="twitter:image"
+      content="https://mrooze-zeng.github.io/yike-translator/screenshots/main-light.png"
+    />
+
+    <!-- 结构化数据（JSON-LD） -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "译刻翻译（YikeTranslator）",
+            "alternateName": "YikeTranslator",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Windows 10, Windows 11",
+            "softwareVersion": "0.1.16",
+            "url": "https://mrooze-zeng.github.io/yike-translator/",
+            "downloadUrl": "https://github.com/Mrooze-zeng/yike-translator/releases/latest",
+            "screenshot": "https://mrooze-zeng.github.io/yike-translator/screenshots/main-light.png",
+            "description": "基于 Tauri v2 的轻量级桌面划词与截图翻译软件，支持不抢焦点悬浮栏、剪贴板零污染保护、Windows 原生离线 OCR、免费免 Key 双引擎翻译与签名校验在线热更新。",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "CNY"
+            },
+            "author": {
+              "@type": "Person",
+              "name": "Mrooze-zeng",
+              "url": "https://github.com/Mrooze-zeng"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "需要自己配置 API Key 才能使用吗？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "不需要。文本翻译内置 Google 免费接口（失败自动兜底 MyMemory），截图翻译默认使用 Windows 10/11 原生离线 OCR，安装即可直接用。如需更高准确率可按需切换 OpenAI 兼容视觉大模型。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "提示未找到可用的 Windows 本地 OCR 语言包怎么办？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "打开 Windows 设置 -> 时间和语言 -> 语言和区域，确保已安装中文（简体）或英语（美国）语言及光学字符识别组件，或直接在软件设置中切换为视觉大模型 OCR。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "在线热更新安全吗？会丢失配置或开机启动设置吗？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "安全。每次发布均使用 ed25519 私钥签名，客户端仅信任公钥校验通过的安装包；配置、历史记录和开机启动偏好均保留在本地，更新重启后会自动恢复开机启动项。"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+
     <link rel="icon" type="image/png" href="assets/logo.png" />
+    <link rel="apple-touch-icon" href="assets/logo.png" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -122,6 +221,8 @@
                 data-preview-light="screenshots/main-light.png"
                 data-preview-dark="screenshots/main-dark.png"
                 alt="译刻翻译主界面预览"
+                fetchpriority="high"
+                decoding="async"
               />
             </div>
             <div class="showcase-switcher" role="group" aria-label="切换预览主题">
@@ -262,6 +363,8 @@
                   data-preview-light="screenshots/toolbar-light.png"
                   data-preview-dark="screenshots/toolbar-dark.png"
                   alt="划词悬浮动作条截图"
+                  loading="lazy"
+                  decoding="async"
                 />
               </div>
             </div>
@@ -278,6 +381,8 @@
                   data-preview-light="screenshots/popup-light.png"
                   data-preview-dark="screenshots/popup-dark.png"
                   alt="翻译结果弹窗截图"
+                  loading="lazy"
+                  decoding="async"
                 />
               </div>
             </div>

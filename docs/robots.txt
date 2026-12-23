@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mrooze-zeng.github.io/yike-translator/sitemap.xml
