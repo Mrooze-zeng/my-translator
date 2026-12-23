@@ -97,4 +97,55 @@
       }
     });
   });
+  // 动态同步 GitHub Latest Release 版本号（缓存 10 分钟，避免频繁请求限流）
+  const VERSION_CACHE_KEY = "yikra-latest-version";
+  const VERSION_RE = /v\d+\.\d+\.\d+/g;
+
+  function applyVersion(tag) {
+    if (!tag || !/^v\d+\.\d+\.\d+$/.test(tag)) return;
+    document.querySelectorAll(".badge span:last-child, .cta-banner .btn-light, .js-version").forEach((el) => {
+      if (el.textContent && VERSION_RE.test(el.textContent)) {
+        el.textContent = el.textContent.replace(VERSION_RE, tag);
+      }
+      VERSION_RE.lastIndex = 0;
+    });
+    const ldScript = document.querySelector('script[type="application/ld+json"]');
+    if (ldScript && ldScript.textContent) {
+      ldScript.textContent = ldScript.textContent.replace(
+        /"softwareVersion"\s*:\s*"[^"]+"/,
+        `"softwareVersion": "${tag.replace(/^v/, "")}"`
+      );
+    }
+  }
+
+  try {
+    const cachedRaw = sessionStorage.getItem(VERSION_CACHE_KEY);
+    if (cachedRaw) {
+      const cached = JSON.parse(cachedRaw);
+      if (cached && cached.tag && Date.now() - cached.ts < 10 * 60 * 1000) {
+        applyVersion(cached.tag);
+      } else {
+        throw new Error("expired");
+      }
+    } else {
+      throw new Error("miss");
+    }
+  } catch (_) {
+    fetch("https://api.github.com/repos/Mrooze-zeng/yikra/releases/latest", {
+      headers: { Accept: "application/vnd.github+json" },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && data.tag_name) {
+          applyVersion(data.tag_name);
+          try {
+            sessionStorage.setItem(
+              VERSION_CACHE_KEY,
+              JSON.stringify({ tag: data.tag_name, ts: Date.now() })
+            );
+          } catch (_) {}
+        }
+      })
+      .catch(() => {});
+  }
 })();
