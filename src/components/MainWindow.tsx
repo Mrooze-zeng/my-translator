@@ -398,7 +398,7 @@ export default function MainWindow() {
           >
             <span className="flex items-center gap-1.5">
               <Camera className="h-3.5 w-3.5" />
-              截图翻译
+              截图 / 标注
             </span>
             <kbd className="rounded bg-white/20 px-1.5 py-0.5 text-[10px]">
               {config.screenshotShortcut}
