@@ -56,6 +56,12 @@ fn clipboard_seq() -> u32 {
     unsafe { GetClipboardSequenceNumber() }
 }
 
+#[cfg(target_os = "macos")]
+fn clipboard_seq() -> isize {
+    use objc2_app_kit::NSPasteboard;
+    NSPasteboard::generalPasteboard().changeCount()
+}
+
 /// 模拟复制快捷键获取当前选中文本。
 ///
 /// 关键设计：**彻底不再向剪贴板写入任何占位符 / 哨兵字符串！**
@@ -75,7 +81,7 @@ pub fn get_selected_text() -> Result<String, String> {
         None
     };
 
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     let seq_before = clipboard_seq();
 
     // 留一点时间让用户松开触发热键的修饰键（如 Alt）
@@ -105,7 +111,7 @@ pub fn get_selected_text() -> Result<String, String> {
     for _ in 0..12 {
         thread::sleep(Duration::from_millis(25));
 
-        #[cfg(target_os = "windows")]
+        #[cfg(any(target_os = "windows", target_os = "macos"))]
         {
             if clipboard_seq() == seq_before {
                 continue;
@@ -119,7 +125,7 @@ pub fn get_selected_text() -> Result<String, String> {
             }
         }
 
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
         {
             if let Ok(text) = clipboard.get_text() {
                 if !text.trim().is_empty()

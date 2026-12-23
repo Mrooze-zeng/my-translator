@@ -677,6 +677,13 @@ fn open_windows_lang_settings_cmd() {
             .args(["/C", "start", "", "ms-settings:regionlanguage"])
             .spawn();
     }
+
+    #[cfg(target_os = "macos")]
+    {
+        let _ = std::process::Command::new("open")
+            .arg("x-apple.systempreferences:com.apple.Localization-Settings.extension")
+            .spawn();
+    }
 }
 
 #[tauri::command]

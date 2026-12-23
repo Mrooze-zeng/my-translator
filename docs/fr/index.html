@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Light Translator — Traducteur léger de sélection et capture pour Windows | OCR hors ligne</title>
+    <title>Light Translator — Traducteur léger de sélection et capture pour Windows et macOS | OCR hors ligne</title>
     <meta name="description" content="Light Translator est un traducteur de bureau gratuit, open source et sans abonnement, optimisé pour la légèreté (~5 Mo, Tauri v2). Prend en charge la traduction par sélection et capture (OCR), et les LLM locaux." />
     <meta name="keywords" content="Light Translator,Light Translator,traducteur Windows,OCR hors ligne,traducteur open source,Tauri" />
     <meta name="author" content="Mrooze-zeng" />
@@ -20,13 +20,13 @@
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:site_name" content="Light Translator" />
-    <meta property="og:title" content="Light Translator — Traducteur léger de sélection et capture pour Windows | OCR hors ligne" />
+    <meta property="og:title" content="Light Translator — Traducteur léger de sélection et capture pour Windows et macOS | OCR hors ligne" />
     <meta property="og:description" content="Light Translator est un traducteur de bureau gratuit, open source et sans abonnement, optimisé pour la légèreté (~5 Mo, Tauri v2). Prend en charge la traduction par sélection et capture (OCR), et les LLM locaux." />
     <meta property="og:url" content="https://mrooze-zeng.github.io/yikra/fr/" />
     <meta property="og:image" content="https://mrooze-zeng.github.io/yikra/assets/logo.png" />
 
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Light Translator — Traducteur léger de sélection et capture pour Windows | OCR hors ligne" />
+    <meta name="twitter:title" content="Light Translator — Traducteur léger de sélection et capture pour Windows et macOS | OCR hors ligne" />
     <meta name="twitter:description" content="Light Translator est un traducteur de bureau gratuit, open source et sans abonnement, optimisé pour la légèreté (~5 Mo, Tauri v2). Prend en charge la traduction par sélection et capture (OCR), et les LLM locaux." />
     <meta name="twitter:image" content="https://mrooze-zeng.github.io/yikra/assets/logo.png" />
 
@@ -37,7 +37,7 @@
         "name": "Light Translator",
         "inLanguage": "fr",
         "applicationCategory": "UtilitiesApplication",
-        "operatingSystem": "Windows 10, Windows 11",
+        "operatingSystem": "Windows 10, Windows 11, macOS 11+",
         "softwareVersion": "0.2.0",
         "url": "https://mrooze-zeng.github.io/yikra/fr/",
         "downloadUrl": "https://github.com/Mrooze-zeng/yikra/releases/latest",
@@ -93,12 +93,12 @@
         <div class="container">
           <div class="badge"><span class="badge-dot"></span><span>Dernière v0.2.0 · Conçu nativement avec Tauri v2</span></div>
           <h1>Sélectionnez pour traduire,<br /><span class="gradient-text">capturez pour comprendre.</span></h1>
-          <p class="hero-sub">Un traducteur de bureau léger (~5 Mo) : barre flottante sans perte de focus, OCR hors ligne natif Windows et traduction gratuite sans clé API.</p>
+          <p class="hero-sub">Un traducteur de bureau léger (~5 Mo) : barre flottante sans perte de focus, OCR hors ligne natif Windows / macOS et traduction gratuite sans clé API.</p>
           <div class="hero-cta">
-            <a href="https://github.com/Mrooze-zeng/yikra/releases/latest" target="_blank" rel="noopener" class="btn btn-primary">Télécharger pour Windows</a>
+            <a href="https://github.com/Mrooze-zeng/yikra/releases/latest" target="_blank" rel="noopener" class="btn btn-primary">Télécharger pour Windows / macOS</a>
             <a href="https://github.com/Mrooze-zeng/yikra" target="_blank" rel="noopener" class="btn btn-secondary">Voir sur GitHub</a>
           </div>
-          <div class="hero-meta"><span>✓ Open source · Sans clé API</span><span>✓ OCR hors ligne Windows 10 / 11</span><span>✓ Mises à jour signées intégrées</span></div>
+          <div class="hero-meta"><span>✓ Open source · Sans clé API</span><span>✓ OCR hors ligne Windows &amp; macOS</span><span>✓ Mises à jour signées intégrées</span></div>
           <div class="hero-showcase">
             <div class="showcase-frame">
               <img src="../screenshots/main-light.png" data-preview-light="../screenshots/main-light.png" data-preview-dark="../screenshots/main-dark.png" alt="Light Translator" fetchpriority="high" decoding="async" />
@@ -121,7 +121,7 @@
           <div class="features-grid">
             <article class="feature-card"><h3>Barre flottante sans voler le focus</h3><p>Grâce à <code>WS_EX_NOACTIVATE</code>, continuez à taper ou coller dans vos champs web.</p></article>
             <article class="feature-card"><h3>Presse-papiers protégé</h3><p>Sauvegarde complète du texte et des captures, suppression des caractères invisibles.</p></article>
-            <article class="feature-card"><h3>OCR hors ligne natif Windows</h3><p>Basé sur <code>Windows.Media.Ocr</code> sans modèle lourd ni clé API.</p></article>
+            <article class="feature-card"><h3>OCR hors ligne natif (Windows &amp; macOS)</h3><p>Basé sur <code>Windows.Media.Ocr</code> sous Windows et <strong>Apple Vision</strong> sous macOS, sans modèle lourd ni clé API.</p></article>
             <article class="feature-card"><h3>Double moteur gratuit</h3><p>Google Translate gratuit avec bascule automatique vers MyMemory et support OpenAI / Ollama.</p></article>
             <article class="feature-card"><h3>Thème synchronisé sur toutes les fenêtres</h3><p>Clair, Sombre et Système synchronisés en temps réel.</p></article>
             <article class="feature-card"><h3>Mises à jour signées et démarrage auto</h3><p>Vérification ed25519 via <code>tauri-plugin-updater</code> et restauration du démarrage auto.</p></article>
@@ -157,7 +157,7 @@
             <p>Fonctionne immédiatement avec des raccourcis naturels.</p>
           </div>
           <div class="steps-grid">
-            <div class="step-card"><span class="step-num">STEP 01</span><h3>Télécharger et installer</h3><p>Récupérez l'installeur <code>.exe</code> ou <code>.msi</code> depuis Releases.</p></div>
+            <div class="step-card"><span class="step-num">STEP 01</span><h3>Télécharger et installer</h3><p>Récupérez l'installeur <code>.exe</code> / <code>.msi</code> ou <code>.dmg</code> depuis Releases.</p></div>
             <div class="step-card"><span class="step-num">STEP 02</span><h3>Sélectionner pour traduire</h3><p>Sélectionnez du texte ou appuyez sur <kbd>Alt</kbd> + <kbd>D</kbd>.</p></div>
             <div class="step-card"><span class="step-num">STEP 03</span><h3>Capture OCR hors ligne</h3><p>Appuyez sur <kbd>Alt</kbd> + <kbd>S</kbd> et glissez pour traduire hors ligne.</p></div>
           </div>
@@ -168,7 +168,7 @@
         <div class="container">
           <div class="section-header"><div class="section-eyebrow">FAQ</div><h2>Questions fréquentes</h2></div>
           <div class="faq-list">
-            <div class="faq-item open"><button class="faq-q" type="button"><span>Faut-il une clé API ?</span><svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="faq-a" style="max-height:200px"><div class="faq-a-inner">Non. Google / MyMemory gratuits et l'OCR hors ligne Windows sont intégrés par défaut.</div></div></div>
+            <div class="faq-item open"><button class="faq-q" type="button"><span>Faut-il une clé API ?</span><svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="faq-a" style="max-height:200px"><div class="faq-a-inner">Non. Google / MyMemory gratuits et l'OCR hors ligne Windows / macOS sont intégrés par défaut.</div></div></div>
             <div class="faq-item"><button class="faq-q" type="button"><span>Les mises à jour sont-elles sûres ?</span><svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="faq-a"><div class="faq-a-inner">Oui, chaque version est signée en ed25519 et vérifiée avant installation.</div></div></div>
           </div>
         </div>

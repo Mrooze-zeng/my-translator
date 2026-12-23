@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>轻译（Light Translator）— 轻量级 Windows 桌面划词与截图翻译 | 免费离线 OCR</title>
+    <title>轻译（Light Translator）— 轻量级 Windows / macOS 桌面划词与截图翻译 | 免费离线 OCR</title>
     <meta
       name="description"
       content="轻译（Light Translator）是一款持续优化的免费、开源桌面翻译工具，无需订阅，支持划词翻译与截图 OCR 翻译，并可接入本地大模型。基于 Tauri v2 构建（约 5 MB），不抢焦点、零污染剪贴板、开箱即用。"
@@ -63,7 +63,7 @@
             "name": "轻译（Light Translator）",
             "alternateName": "Light Translator",
             "applicationCategory": "UtilitiesApplication",
-            "operatingSystem": "Windows 10, Windows 11",
+            "operatingSystem": "Windows 10, Windows 11, macOS 11+",
             "softwareVersion": "0.2.0",
             "url": "https://mrooze-zeng.github.io/yikra/",
             "downloadUrl": "https://github.com/Mrooze-zeng/yikra/releases/latest",
@@ -88,7 +88,7 @@
                 "name": "需要自己配置 API Key 才能使用吗？",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "不需要。文本翻译内置 Google 免费接口（失败自动兜底 MyMemory），截图翻译默认使用 Windows 10/11 原生离线 OCR，安装即可直接用。如需更高准确率可按需切换 OpenAI 兼容视觉大模型。"
+                  "text": "不需要。文本翻译内置 Google 免费接口（失败自动兜底 MyMemory），截图翻译默认使用 Windows 10/11 原生离线 OCR 或 macOS Apple Vision 离线 OCR，安装即可直接用。如需更高准确率可按需切换 OpenAI 兼容视觉大模型或本地大模型。"
                 }
               },
               {
@@ -236,7 +236,7 @@
 
           <p class="hero-sub" data-i18n="hero_sub">
             为高频阅读与办公打造的轻量桌面翻译工具。选中文字即刻弹出不抢焦点的胶囊动作条，
-            内置 Windows 离线 OCR 与免 Key 免费翻译，安装包仅约 5 MB。
+            内置 Windows / macOS 原生离线 OCR 与免 Key 免费翻译，安装包仅约 5 MB。
           </p>
 
           <div class="hero-cta">
@@ -251,7 +251,7 @@
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
               </svg>
-              <span data-i18n="hero_dl">下载 Windows 安装包</span>
+              <span data-i18n="hero_dl">下载 Windows / macOS</span>
             </a>
             <a
               href="https://github.com/Mrooze-zeng/yikra"
@@ -266,7 +266,7 @@
 
           <div class="hero-meta">
             <span data-i18n="hero_m1">✓ 开源免费 · 无需 API Key</span>
-            <span data-i18n="hero_m2">✓ Windows 10 / 11 原生离线 OCR</span>
+            <span data-i18n="hero_m2">✓ Windows &amp; macOS 原生离线 OCR</span>
             <span data-i18n="hero_m3">✓ 支持签名校验在线热更新</span>
           </div>
 
@@ -328,7 +328,7 @@
               </div>
               <h3 data-i18n="f2_t">剪贴板零哨兵保护</h3>
               <p data-i18n="f2_d">
-                基于 <code>GetClipboardSequenceNumber()</code> 零哨兵检测，无选区时绝不写入剪贴板，<code>Win+V</code> 历史永远干净；自动剥离网页隐藏零宽字符。
+                基于 <code>GetClipboardSequenceNumber()</code> / <code>NSPasteboard.changeCount</code> 零哨兵检测，无选区时绝不写入剪贴板，系统剪贴板历史永远干净；自动剥离网页隐藏零宽字符。
               </p>
             </article>
 
@@ -530,7 +530,7 @@
               <span class="step-num">STEP 03</span>
               <h3 data-i18n="s3_t">截图离线翻译</h3>
               <p data-i18n="s3_d">
-                按下 <kbd>Alt</kbd> + <kbd>S</kbd> 框选屏幕区域，默认使用 Windows
+                按下 <kbd>Alt</kbd> + <kbd>S</kbd> 框选屏幕区域，默认使用系统原生
                 离线 OCR 秒速识别并翻译；右键或 <kbd>Esc</kbd> 取消。
               </p>
             </div>
@@ -574,7 +574,7 @@
               <div class="faq-a" style="max-height: 200px">
                 <div class="faq-a-inner">
                   不需要。文本翻译内置 Google 免费接口（失败自动兜底 MyMemory），截图翻译默认使用
-                  Windows 10/11 原生离线 OCR，安装即可直接用。如果需要更高准确率的复杂排版或竖排识别，可在设置中切换为
+                  Windows 10/11 原生离线 OCR 与 macOS Apple Vision 离线 OCR，安装即可直接用。如果需要更高准确率的复杂排版或竖排识别，可在设置中切换为
                   OpenAI、通义千问 Qwen-VL、硅基流动或本地 Ollama。
                 </div>
               </div>

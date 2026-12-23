@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Light Translator — Lightweight Windows Selection & Screenshot Translator | Offline OCR</title>
+    <title>Light Translator — Lightweight Windows & macOS Selection & Screenshot Translator | Offline OCR</title>
     <meta name="description" content="Light Translator is a free, open-source, subscription-free desktop translator optimized for speed and lightness (~5 MB, Tauri v2). Supports selection & screenshot OCR translation and connects to local LLMs." />
     <meta name="keywords" content="Light Translator,Light Translator,selection translator,screenshot translator,offline OCR translator,Windows translator,Tauri translator,open source translator,free translator" />
     <meta name="author" content="Mrooze-zeng" />
@@ -20,13 +20,13 @@
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:site_name" content="Light Translator" />
-    <meta property="og:title" content="Light Translator — Lightweight Windows Selection & Screenshot Translator | Offline OCR" />
+    <meta property="og:title" content="Light Translator — Lightweight Windows & macOS Selection & Screenshot Translator | Offline OCR" />
     <meta property="og:description" content="Light Translator is a free, open-source, subscription-free desktop translator optimized for speed and lightness (~5 MB, Tauri v2). Supports selection & screenshot OCR translation and connects to local LLMs." />
     <meta property="og:url" content="https://mrooze-zeng.github.io/yikra/en/" />
     <meta property="og:image" content="https://mrooze-zeng.github.io/yikra/assets/logo.png" />
 
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Light Translator — Lightweight Windows Selection & Screenshot Translator | Offline OCR" />
+    <meta name="twitter:title" content="Light Translator — Lightweight Windows & macOS Selection & Screenshot Translator | Offline OCR" />
     <meta name="twitter:description" content="Light Translator is a free, open-source, subscription-free desktop translator optimized for speed and lightness (~5 MB, Tauri v2). Supports selection & screenshot OCR translation and connects to local LLMs." />
     <meta name="twitter:image" content="https://mrooze-zeng.github.io/yikra/assets/logo.png" />
 
@@ -37,7 +37,7 @@
         "name": "Light Translator",
         "inLanguage": "en",
         "applicationCategory": "UtilitiesApplication",
-        "operatingSystem": "Windows 10, Windows 11",
+        "operatingSystem": "Windows 10, Windows 11, macOS 11+",
         "softwareVersion": "0.2.0",
         "url": "https://mrooze-zeng.github.io/yikra/en/",
         "downloadUrl": "https://github.com/Mrooze-zeng/yikra/releases/latest",
@@ -93,12 +93,12 @@
         <div class="container">
           <div class="badge"><span class="badge-dot"></span><span>Latest v0.2.0 · Built natively with Tauri v2</span></div>
           <h1>Select to translate,<br /><span class="gradient-text">snap to understand.</span></h1>
-          <p class="hero-sub">A lightweight desktop translator designed for deep reading and daily work. Instant non-focus-stealing action bar, built-in Windows offline OCR, free APIs without keys, ~5 MB installer.</p>
+          <p class="hero-sub">A lightweight desktop translator designed for deep reading and daily work. Instant non-focus-stealing action bar, built-in Windows &amp; macOS offline OCR, free APIs without keys, ~5 MB installer.</p>
           <div class="hero-cta">
-            <a href="https://github.com/Mrooze-zeng/yikra/releases/latest" target="_blank" rel="noopener" class="btn btn-primary">Download for Windows</a>
+            <a href="https://github.com/Mrooze-zeng/yikra/releases/latest" target="_blank" rel="noopener" class="btn btn-primary">Download for Windows / macOS</a>
             <a href="https://github.com/Mrooze-zeng/yikra" target="_blank" rel="noopener" class="btn btn-secondary">View on GitHub</a>
           </div>
-          <div class="hero-meta"><span>✓ Open Source · No API Key Needed</span><span>✓ Windows 10 / 11 Native Offline OCR</span><span>✓ Signed In-App Auto Updates</span></div>
+          <div class="hero-meta"><span>✓ Open Source · No API Key Needed</span><span>✓ Windows &amp; macOS Native Offline OCR</span><span>✓ Signed In-App Auto Updates</span></div>
           <div class="hero-showcase">
             <div class="showcase-frame">
               <img src="../screenshots/main-light.png" data-preview-light="../screenshots/main-light.png" data-preview-dark="../screenshots/main-dark.png" alt="Light Translator" fetchpriority="high" decoding="async" />
@@ -121,7 +121,7 @@
           <div class="features-grid">
             <article class="feature-card"><h3>Non-Focus-Stealing Action Bar</h3><p>Select or double-click any word to pop up a compact pill bar (Translate / Copy / Paste). Uses <code>WS_EX_NOACTIVATE</code> so you can keep typing, deleting, or pasting inside web inputs.</p></article>
             <article class="feature-card"><h3>Zero Clipboard Pollution</h3><p>Global mutex eliminates race conditions while backing up and restoring both text and screenshots. Automatically strips hidden zero-width web characters and extra blank lines.</p></article>
-            <article class="feature-card"><h3>Windows Native Offline OCR</h3><p>Powered by built-in <code>Windows.Media.Ocr</code> — no giant model downloads, no API key required. Switch anytime to OpenAI-compatible vision LLMs for complex layouts.</p></article>
+            <article class="feature-card"><h3>Native Offline OCR (Windows &amp; macOS)</h3><p>Powered by built-in <code>Windows.Media.Ocr</code> on Windows and <strong>Apple Vision</strong> on macOS — no giant model downloads, no API key required. Switch anytime to OpenAI-compatible or local vision LLMs.</p></article>
             <article class="feature-card"><h3>Free Dual-Engine Translation</h3><p>Includes free Google Translate out of the box with automatic MyMemory fallback. Also supports OpenAI, Qwen-VL, SiliconFlow, and local Ollama endpoints.</p></article>
             <article class="feature-card"><h3>System Theme Across All Windows</h3><p>Main window, floating toolbar, and result popup stay synced across Light, Dark, and Follow-System modes in real time.</p></article>
             <article class="feature-card"><h3>Signed Updates & Autostart Recovery</h3><p>Powered by <code>tauri-plugin-updater</code> with ed25519 signature verification. Automatically checks and restores your autostart setting after updates.</p></article>
@@ -159,7 +159,7 @@
           <div class="steps-grid">
             <div class="step-card"><span class="step-num">STEP 01</span><h3>Download & Install</h3><p>Grab the latest <code>.exe</code> or <code>.msi</code> installer from Releases. Closing the main window minimizes smoothly to the system tray.</p></div>
             <div class="step-card"><span class="step-num">STEP 02</span><h3>Select to Translate</h3><p>Highlight any text and release to show the pill bar, or press <kbd>Alt</kbd> + <kbd>D</kbd> anytime.</p></div>
-            <div class="step-card"><span class="step-num">STEP 03</span><h3>Screenshot Offline OCR</h3><p>Press <kbd>Alt</kbd> + <kbd>S</kbd> and drag to capture any region. Recognized offline via Windows OCR and translated instantly.</p></div>
+            <div class="step-card"><span class="step-num">STEP 03</span><h3>Screenshot Offline OCR</h3><p>Press <kbd>Alt</kbd> + <kbd>S</kbd> and drag to capture any region. Recognized offline via native Windows / macOS OCR and translated instantly.</p></div>
           </div>
         </div>
       </section>
@@ -168,7 +168,7 @@
         <div class="container">
           <div class="section-header"><div class="section-eyebrow">FAQ</div><h2>Frequently Asked Questions</h2></div>
           <div class="faq-list">
-            <div class="faq-item open"><button class="faq-q" type="button"><span>Do I need an API key to use Light Translator?</span><svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="faq-a" style="max-height:200px"><div class="faq-a-inner">No. Text translation uses free Google Translate with automatic MyMemory fallback, and screenshot translation defaults to native Windows 10/11 offline OCR. You can optionally switch to OpenAI-compatible vision LLMs anytime.</div></div></div>
+            <div class="faq-item open"><button class="faq-q" type="button"><span>Do I need an API key to use Light Translator?</span><svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="faq-a" style="max-height:200px"><div class="faq-a-inner">No. Text translation uses free Google Translate with automatic MyMemory fallback, and screenshot translation defaults to native Windows / macOS offline OCR. You can optionally switch to OpenAI-compatible or local LLMs anytime.</div></div></div>
             <div class="faq-item"><button class="faq-q" type="button"><span>Is the in-app auto-updater safe?</span><svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="faq-a"><div class="faq-a-inner">Yes. Every release is signed with an ed25519 private key via tauri-plugin-updater, and the client verifies signatures before installing. Your config, history, and autostart preference are preserved.</div></div></div>
           </div>
         </div>
