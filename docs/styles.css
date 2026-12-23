@@ -149,6 +149,8 @@ html.dark .ambient-glow::before {
   font-weight: 700;
   font-size: 15px;
   letter-spacing: -0.01em;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .brand img {
@@ -160,9 +162,10 @@ html.dark .ambient-glow::before {
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 24px;
   font-size: 14px;
   color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .nav-links a {
@@ -177,6 +180,13 @@ html.dark .ambient-glow::before {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
+}
+
+#theme-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .icon-btn {
@@ -239,6 +249,7 @@ html.dark .ambient-glow::before {
 }
 
 .lang-menu {
+  display: none;
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
@@ -247,20 +258,12 @@ html.dark .ambient-glow::before {
   border-radius: 14px;
   border: 1px solid var(--border-strong);
   background: var(--bg-elevated);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   box-shadow: var(--shadow-lg);
-  opacity: 0;
-  transform: translateY(-6px) scale(0.98);
-  pointer-events: none;
-  transition: opacity 0.16s ease, transform 0.16s ease;
   z-index: 60;
 }
 
 .lang-dropdown.open .lang-menu {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  pointer-events: auto;
+  display: block;
 }
 
 .lang-option {
