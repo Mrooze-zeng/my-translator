@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Yikra（译卡）— 推广海报</title>
+    <link rel="icon" type="image/png" href="assets/logo.png" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        padding: 28px 16px;
+        background: #060608;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+          "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .poster-tip {
+        color: #71717a;
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .poster-tip a {
+        color: #818cf8;
+        text-decoration: none;
+      }
+
+      .poster-tip a:hover {
+        text-decoration: underline;
+      }
+
+      /* 3:4 标准竖版海报 (720×960 预览，可按 2x 截图输出 1440×1920 高清图) */
+      .poster {
+        position: relative;
+        width: 720px;
+        height: 960px;
+        border-radius: 32px;
+        overflow: hidden;
+        background: linear-gradient(165deg, #0b0c14 0%, #101324 52%, #0a0b12 100%);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 36px 90px rgba(0, 0, 0, 0.72);
+        color: #f4f4f5;
+        display: flex;
+        flex-direction: column;
+        padding: 52px 48px 42px;
+      }
+
+      /* 背景光晕与微网格 */
+      .poster::before {
+        content: "";
+        position: absolute;
+        top: -120px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 680px;
+        height: 460px;
+        background: radial-gradient(
+          ellipse at center,
+          rgba(79, 70, 229, 0.42) 0%,
+          rgba(59, 130, 246, 0.18) 42%,
+          transparent 72%
+        );
+        filter: blur(36px);
+        pointer-events: none;
+      }
+
+      .poster::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        background-size: 40px 40px;
+        mask-image: radial-gradient(ellipse at 50% 35%, black 15%, transparent 72%);
+        -webkit-mask-image: radial-gradient(ellipse at 50% 35%, black 15%, transparent 72%);
+        pointer-events: none;
+      }
+
+      .z {
+        position: relative;
+        z-index: 1;
+      }
+
+      /* 顶部品牌区 */
+      .header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+
+      .logo-wrap {
+        width: 72px;
+        height: 72px;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 14px 36px rgba(79, 70, 229, 0.5);
+        margin-bottom: 18px;
+      }
+
+      .logo-wrap img {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .pill-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 14px;
+        border-radius: 999px;
+        background: rgba(99, 102, 241, 0.16);
+        border: 1px solid rgba(129, 140, 248, 0.35);
+        color: #c7d2fe;
+        font-size: 12.5px;
+        font-weight: 600;
+        margin-bottom: 18px;
+      }
+
+      .pill-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #34d399;
+        box-shadow: 0 0 8px #34d399;
+      }
+
+      .title {
+        margin: 0;
+        font-size: 56px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.08;
+      }
+
+      .title span {
+        background: linear-gradient(135deg, #a5b4fc 0%, #60a5fa 55%, #38bdf8 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .subtitle {
+        margin: 14px 0 0;
+        font-size: 19px;
+        color: #cbd5e1;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+      }
+
+      /* 中间立体 UI 展示区 */
+      .stage {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin: 18px 0 12px;
+        position: relative;
+      }
+
+      .floating-bar {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 15px;
+        background: rgba(24, 24, 28, 0.92);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+        margin-bottom: -14px;
+        z-index: 3;
+        transform: translateY(-6px);
+      }
+
+      .floating-bar span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 11px;
+        border-radius: 10px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #f4f4f5;
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .floating-bar span.primary {
+        background: linear-gradient(135deg, #4f46e5, #3b82f6);
+      }
+
+      .popup-frame {
+        width: 390px;
+        border-radius: 18px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 28px 64px rgba(0, 0, 0, 0.65);
+        background: #141416;
+        z-index: 2;
+      }
+
+      .popup-frame img {
+        width: 100%;
+        display: block;
+      }
+
+      /* 核心卖点 2×2 卡片 */
+      .features {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        margin-bottom: 26px;
+      }
+
+      .feat {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 16px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.045);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+      }
+
+      .feat-ico {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(99, 102, 241, 0.18);
+        color: #a5b4fc;
+        font-size: 16px;
+        flex-shrink: 0;
+      }
+
+      .feat-t {
+        font-size: 14px;
+        font-weight: 700;
+        color: #f8fafc;
+        line-height: 1.3;
+      }
+
+      .feat-d {
+        font-size: 11.5px;
+        color: #94a3b8;
+        margin-top: 2px;
+      }
+
+      /* 底部栏 */
+      .footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 18px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        font-size: 12.5px;
+        color: #94a3b8;
+      }
+
+      .footer-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .footer-badge {
+        padding: 3px 9px;
+        border-radius: 6px;
+        background: rgba(52, 211, 153, 0.14);
+        border: 1px solid rgba(52, 211, 153, 0.3);
+        color: #6ee7b7;
+        font-size: 11.5px;
+        font-weight: 600;
+      }
+
+      .footer-url {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #c7d2fe;
+        font-weight: 600;
+      }
+
+      @media (max-width: 760px) {
+        .poster {
+          width: 100%;
+          height: auto;
+          padding: 36px 24px 28px;
+        }
+        .popup-frame {
+          width: 100%;
+        }
+        .features {
+          grid-template-columns: 1fr;
+        }
+        .title {
+          font-size: 44px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <article class="poster" id="poster">
+      <div class="header z">
+        <div class="logo-wrap">
+          <img src="assets/logo.png" alt="Yikra Logo" />
+        </div>
+        <div class="pill-tag">
+          <span class="pill-dot"></span>
+          <span>v0.2.0 · Tauri v2 原生轻量桌面端 · ≈ 5 MB</span>
+        </div>
+        <h1 class="title"><span>Yikra</span> 译卡</h1>
+        <p class="subtitle">划词即译，截图秒懂 —— 不打断工作流的桌面翻译</p>
+      </div>
+
+      <div class="stage z">
+        <div class="floating-bar">
+          <span class="primary">文A 翻译</span>
+          <span>⧉ 复制</span>
+          <span>⎘ 粘贴</span>
+        </div>
+        <div class="popup-frame">
+          <img src="screenshots/popup-dark.png" alt="Yikra 翻译结果弹窗预览" />
+        </div>
+      </div>
+
+      <div class="features z">
+        <div class="feat">
+          <div class="feat-ico">✦</div>
+          <div>
+            <div class="feat-t">永久不抢输入框焦点</div>
+            <div class="feat-d">WS_EX_NOACTIVATE · 划词照常打字删除</div>
+          </div>
+        </div>
+        <div class="feat">
+          <div class="feat-ico">🛡</div>
+          <div>
+            <div class="feat-t">剪贴板零污染保护</div>
+            <div class="feat-d">完整备份截图图片 · 剥离隐藏零宽字符</div>
+          </div>
+        </div>
+        <div class="feat">
+          <div class="feat-ico">◎</div>
+          <div>
+            <div class="feat-t">Windows 原生离线 OCR</div>
+            <div class="feat-d">免 API Key · 免下载大模型 · 秒级识别</div>
+          </div>
+        </div>
+        <div class="feat">
+          <div class="feat-ico">↻</div>
+          <div>
+            <div class="feat-t">免费双引擎 · 在线热更新</div>
+            <div class="feat-d">Google + MyMemory 兜底 · ed25519 签名</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer z">
+        <div class="footer-left">
+          <span class="footer-badge">开源免费</span>
+          <span>Windows 10 / 11</span>
+        </div>
+        <div class="footer-url">mrooze-zeng.github.io/yikra</div>
+      </div>
+    </article>
+
+    <div class="poster-tip">
+      <span>3:4 竖版海报（720×960），可直接浏览器截图保存高清图</span>
+      <a href="index.html">← 返回官网</a>
+    </div>
+  </body>
+</html>
