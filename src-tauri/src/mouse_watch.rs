@@ -264,7 +264,199 @@ where
     });
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(target_os = "macos")]
+mod macos_cg {
+    use std::ffi::c_void;
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct CGPoint {
+        pub x: f64,
+        pub y: f64,
+    }
+
+    pub const HID_SYSTEM_STATE: u32 = 1;
+    pub const LEFT_MOUSE_BUTTON: u32 = 0;
+
+    // CGEventFlags masks
+    pub const FLAG_SHIFT: u64 = 0x0002_0000;
+    pub const FLAG_CONTROL: u64 = 0x0004_0000;
+    pub const FLAG_ALTERNATE: u64 = 0x0008_0000;
+    pub const FLAG_COMMAND: u64 = 0x0010_0000;
+
+    #[link(name = "CoreGraphics", kind = "framework")]
+    extern "C" {
+        pub fn CGEventSourceButtonState(state_id: u32, button: u32) -> bool;
+        pub fn CGEventSourceFlagsState(state_id: u32) -> u64;
+        pub fn CGEventSourceKeyState(state_id: u32, key: u16) -> bool;
+        pub fn CGEventCreate(source: *const c_void) -> *const c_void;
+        pub fn CGEventGetLocation(event: *const c_void) -> CGPoint;
+    }
+
+    #[link(name = "CoreFoundation", kind = "framework")]
+    extern "C" {
+        pub fn CFRelease(cf: *const c_void);
+    }
+
+    pub fn cursor_position() -> Option<(f64, f64)> {
+        unsafe {
+            let ev = CGEventCreate(std::ptr::null());
+            if ev.is_null() {
+                return None;
+            }
+            let pt = CGEventGetLocation(ev);
+            CFRelease(ev);
+            Some((pt.x, pt.y))
+        }
+    }
+
+    pub fn is_left_button_down() -> bool {
+        unsafe { CGEventSourceButtonState(HID_SYSTEM_STATE, LEFT_MOUSE_BUTTON) }
+    }
+
+    pub fn is_modifier_down() -> bool {
+        let flags = unsafe { CGEventSourceFlagsState(HID_SYSTEM_STATE) };
+        (flags & (FLAG_SHIFT | FLAG_CONTROL | FLAG_ALTERNATE | FLAG_COMMAND)) != 0
+    }
+
+    pub fn should_dismiss_toolbar_on_key() -> bool {
+        // Common macOS virtual keycodes: Backspace(51), Delete(117), Escape(53), Return(36), Space(49),
+        // plus standard alphanumeric keys.
+        const DISMISS_KEYS: &[u16] = &[
+            51, 117, 53, 36, 49, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+            20, 21, 22, 23, 25, 26, 28, 29, 31, 32, 34, 35, 37, 38, 40, 45, 46,
+        ];
+        DISMISS_KEYS
+            .iter()
+            .any(|&vk| unsafe { CGEventSourceKeyState(HID_SYSTEM_STATE, vk) })
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn is_point_inside_toolbar_macos(app: &AppHandle, pt: (f64, f64)) -> bool {
+    use tauri::Manager;
+    if let Some(toolbar) = app.get_webview_window("toolbar") {
+        let scale = toolbar.scale_factor().unwrap_or(1.0);
+        if let (Ok(pos), Ok(size)) = (toolbar.outer_position(), toolbar.outer_size()) {
+            let x1 = pos.x as f64 / scale;
+            let y1 = pos.y as f64 / scale;
+            let x2 = x1 + size.width as f64 / scale;
+            let y2 = y1 + size.height as f64 / scale;
+            return pt.0 >= x1 && pt.0 <= x2 && pt.1 >= y1 && pt.1 <= y2;
+        }
+    }
+    false
+}
+
+#[cfg(target_os = "macos")]
+fn frontmost_pid_macos() -> Option<i32> {
+    use objc2_app_kit::NSWorkspace;
+    let ws = NSWorkspace::sharedWorkspace();
+    let app = ws.frontmostApplication()?;
+    Some(app.processIdentifier())
+}
+
+#[cfg(target_os = "macos")]
+pub fn start_mouse_watcher<F>(app: AppHandle, enabled: Arc<AtomicBool>, on_select: F)
+where
+    F: Fn(AppHandle) + Send + Sync + 'static,
+{
+    use std::thread;
+    use std::time::{Duration, Instant};
+    use tauri::Manager;
+
+    let current_pid = std::process::id() as i32;
+
+    thread::spawn(move || {
+        let mut was_down = false;
+        let mut down_pos = (0.0f64, 0.0f64);
+        let mut down_time = Instant::now();
+        let mut last_click_up: Option<Instant> = None;
+        let mut last_click_pos = (0.0f64, 0.0f64);
+
+        loop {
+            thread::sleep(Duration::from_millis(25));
+
+            let pos = macos_cg::cursor_position();
+            let is_down = macos_cg::is_left_button_down();
+
+            let toolbar_visible = app
+                .get_webview_window("toolbar")
+                .and_then(|w| w.is_visible().ok())
+                .unwrap_or(false);
+
+            if toolbar_visible {
+                let clicked_outside = match pos {
+                    Some(pt) => is_down && !was_down && !is_point_inside_toolbar_macos(&app, pt),
+                    None => false,
+                };
+                if macos_cg::should_dismiss_toolbar_on_key() || clicked_outside {
+                    if let Some(toolbar) = app.get_webview_window("toolbar") {
+                        let _ = toolbar.hide();
+                    }
+                }
+            }
+
+            if !enabled.load(Ordering::Relaxed) {
+                was_down = is_down;
+                continue;
+            }
+
+            let Some(pt) = pos else {
+                was_down = is_down;
+                continue;
+            };
+
+            if is_down && !was_down {
+                down_pos = pt;
+                down_time = Instant::now();
+            } else if !is_down && was_down {
+                let dx = pt.0 - down_pos.0;
+                let dy = pt.1 - down_pos.1;
+                let drag_dist = (dx * dx + dy * dy).sqrt();
+                let elapsed = down_time.elapsed();
+
+                if frontmost_pid_macos() == Some(current_pid) {
+                    was_down = is_down;
+                    last_click_up = None;
+                    continue;
+                }
+
+                if macos_cg::is_modifier_down() {
+                    was_down = is_down;
+                    last_click_up = None;
+                    continue;
+                }
+
+                let is_drag_select = drag_dist >= 6.0 && elapsed >= Duration::from_millis(80);
+
+                let now = Instant::now();
+                let is_double_click = if let Some(prev) = last_click_up {
+                    let cdx = pt.0 - last_click_pos.0;
+                    let cdy = pt.1 - last_click_pos.1;
+                    drag_dist < 8.0
+                        && (cdx * cdx + cdy * cdy).sqrt() < 8.0
+                        && now.duration_since(prev) <= Duration::from_millis(450)
+                } else {
+                    false
+                };
+
+                if is_drag_select || is_double_click {
+                    last_click_up = None;
+                    let app_clone = app.clone();
+                    on_select(app_clone);
+                } else {
+                    last_click_up = Some(now);
+                    last_click_pos = pt;
+                }
+            }
+
+            was_down = is_down;
+        }
+    });
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 pub fn start_mouse_watcher<F>(_app: AppHandle, _enabled: Arc<AtomicBool>, _on_select: F)
 where
     F: Fn(AppHandle) + Send + Sync + 'static,

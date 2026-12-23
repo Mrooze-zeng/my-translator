@@ -1,4 +1,4 @@
-name: Release Windows Installer
+name: Release Installers
 
 on:
   push:
@@ -10,8 +10,19 @@ permissions:
   contents: write
 
 jobs:
-  build-windows:
-    runs-on: windows-latest
+  build-and-release:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: ""
+          - platform: macos-latest
+            args: "--target aarch64-apple-darwin"
+          - platform: macos-latest
+            args: "--target x86_64-apple-darwin"
+
+    runs-on: ${{ matrix.platform }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -23,6 +34,8 @@ jobs:
 
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: Rust cache
         uses: swatinem/rust-cache@v2
@@ -41,7 +54,8 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: "Light Translator v__VERSION__"
-          releaseBody: "Windows installer with auto-updater signature (latest.json). See README for details."
+          releaseBody: "Windows & macOS (Apple Silicon / Intel) installers with auto-updater signature (latest.json). See README for details."
           generateReleaseNotes: true
           releaseDraft: false
           prerelease: false
+          args: ${{ matrix.args }}

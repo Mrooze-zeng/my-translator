@@ -130,7 +130,73 @@ foreach ($l in $langs) {
         .collect()
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(target_os = "macos")]
+fn macos_ocr_language_display_name(tag: &str) -> String {
+    match tag {
+        "zh-Hans" => "简体中文 (zh-Hans)",
+        "zh-Hant" => "繁體中文 (zh-Hant)",
+        "yue-Hans" => "粤语简体 (yue-Hans)",
+        "yue-Hant" => "粵語繁體 (yue-Hant)",
+        "en-US" => "English (en-US)",
+        "ja-JP" => "日本語 (ja-JP)",
+        "ko-KR" => "한국어 (ko-KR)",
+        "fr-FR" => "Français (fr-FR)",
+        "de-DE" => "Deutsch (de-DE)",
+        "es-ES" => "Español (es-ES)",
+        "it-IT" => "Italiano (it-IT)",
+        "pt-BR" => "Português (pt-BR)",
+        "ru-RU" => "Русский (ru-RU)",
+        "uk-UA" => "Українська (uk-UA)",
+        "th-TH" => "ไทย (th-TH)",
+        "vi-VT" => "Tiếng Việt (vi-VT)",
+        "ar-SA" => "العربية (ar-SA)",
+        "tr-TR" => "Türkçe (tr-TR)",
+        "nl-NL" => "Nederlands (nl-NL)",
+        "pl-PL" => "Polski (pl-PL)",
+        _ => tag,
+    }
+    .to_string()
+}
+
+#[cfg(target_os = "macos")]
+pub fn list_installed_ocr_languages() -> Vec<OcrLanguage> {
+    let script = r#"
+ObjC.import("Vision");
+ObjC.import("Foundation");
+var req = $.VNRecognizeTextRequest.alloc.init;
+var langs = req.supportedRecognitionLanguagesAndReturnError(null);
+var out = [];
+if (langs) {
+  for (var i = 0; i < langs.count; i++) {
+    out.push(ObjC.unwrap(langs.objectAtIndex(i)));
+  }
+}
+out.join("\n");
+"#;
+
+    let output = std::process::Command::new("/usr/bin/osascript")
+        .args(["-l", "JavaScript", "-e", script])
+        .output();
+
+    let Ok(out) = output else {
+        return Vec::new();
+    };
+    if !out.status.success() {
+        return Vec::new();
+    }
+
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|tag| OcrLanguage {
+            tag: tag.to_string(),
+            display_name: macos_ocr_language_display_name(tag),
+        })
+        .collect()
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 pub fn list_installed_ocr_languages() -> Vec<OcrLanguage> {
     Vec::new()
 }
@@ -265,7 +331,94 @@ if ($lines) {
     Ok(text)
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(target_os = "macos")]
+pub fn recognize_image_offline(image_base64: &str, preferred_lang: &str) -> Result<String, String> {
+    use std::fs;
+
+    let raw_bytes = STANDARD
+        .decode(image_base64)
+        .map_err(|e| format!("解码截图数据失败: {e}"))?;
+
+    let temp_path = std::env::temp_dir().join(format!(
+        "light_translator_ocr_{}.png",
+        uuid::Uuid::new_v4()
+    ));
+    fs::write(&temp_path, raw_bytes).map_err(|e| format!("写入临时截图失败: {e}"))?;
+
+    let temp_str = temp_path.to_string_lossy().to_string();
+    let lang_arg = if preferred_lang.trim().is_empty() {
+        "auto"
+    } else {
+        preferred_lang.trim()
+    };
+
+    let script = r#"
+function run(argv) {
+  var imgPath = argv[0];
+  var preferredLang = argv[1];
+  ObjC.import("Vision");
+  ObjC.import("Foundation");
+
+  var url = $.NSURL.fileURLWithPath(imgPath);
+  var handler = $.VNImageRequestHandler.alloc.initWithURLOptions(url, $.NSDictionary.dictionary);
+  var req = $.VNRecognizeTextRequest.alloc.init;
+  req.setRecognitionLevel($.VNRequestTextRecognitionLevelAccurate);
+  req.setUsesLanguageCorrection(true);
+
+  if (preferredLang && preferredLang !== "auto") {
+    req.setRecognitionLanguages($([preferredLang, "en-US"]));
+  } else {
+    req.setRecognitionLanguages($(["zh-Hans", "en-US", "ja-JP", "ko-KR", "fr-FR", "es-ES"]));
+  }
+
+  var err = Ref();
+  var ok = handler.performRequestsError($([req]), err);
+  if (!ok) {
+    var msg = err[0] ? ObjC.unwrap(err[0].localizedDescription) : "Vision OCR failed";
+    throw new Error(msg);
+  }
+
+  var results = req.results;
+  var lines = [];
+  if (results) {
+    for (var i = 0; i < results.count; i++) {
+      var obs = results.objectAtIndex(i);
+      var cands = obs.topCandidates(1);
+      if (cands && cands.count > 0) {
+        lines.push(ObjC.unwrap(cands.objectAtIndex(0).string));
+      }
+    }
+  }
+  return lines.join("\n");
+}
+"#;
+
+    let output = std::process::Command::new("/usr/bin/osascript")
+        .args(["-l", "JavaScript", "-e", script, &temp_str, lang_arg])
+        .output();
+    let _ = fs::remove_file(&temp_path);
+
+    let out = output.map_err(|e| format!("调用 macOS Vision OCR 失败: {e}"))?;
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        let msg = if stderr.is_empty() {
+            "macOS Vision OCR 执行失败".to_string()
+        } else {
+            stderr
+        };
+        return Err(msg);
+    }
+
+    let raw_text = String::from_utf8_lossy(&out.stdout).to_string();
+    let text = clean_ocr_spaces(&raw_text);
+    if text.is_empty() {
+        return Err("本地 OCR 未在截图中识别到文字，请尝试切换 OCR 语言或使用视觉大模型 OCR".to_string());
+    }
+
+    Ok(text)
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 pub fn recognize_image_offline(_image_base64: &str, _preferred_lang: &str) -> Result<String, String> {
-    Err("当前系统暂不支持 Windows 本地离线 OCR，请在设置中切换为视觉大模型 OCR".to_string())
+    Err("当前系统暂不支持本地离线 OCR，请在设置中切换为视觉大模型 OCR".to_string())
 }
