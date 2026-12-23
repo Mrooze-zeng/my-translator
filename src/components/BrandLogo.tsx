@@ -11,85 +11,107 @@ export default function BrandLogo({ className = "h-9 w-9" }: BrandLogoProps) {
       aria-label="轻译 Light Translator Logo"
     >
       <defs>
-        <linearGradient id="ltLogoBg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#4338ca" />
-          <stop offset="52%" stopColor="#2563eb" />
-          <stop offset="100%" stopColor="#06b6d4" />
-        </linearGradient>
-        <linearGradient id="ltLogoGlow" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.28" />
-          <stop offset="50%" stopColor="#ffffff" stopOpacity="0.04" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="ltLogoCard" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id="ltBgWhite" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="100%" stopColor="#e0f2fe" />
+          <stop offset="100%" stopColor="#f3f7ff" />
+        </linearGradient>
+        <linearGradient id="ltBlueBracket" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#2563eb" />
+          <stop offset="100%" stopColor="#0d52e3" />
+        </linearGradient>
+        <linearGradient id="ltBlueBubble" x1="0" y1="0" x2="0.85" y2="1">
+          <stop offset="0%" stopColor="#0ea5e9" />
+          <stop offset="48%" stopColor="#1463f3" />
+          <stop offset="100%" stopColor="#1749d8" />
+        </linearGradient>
+        <linearGradient id="ltWhiteCard" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#f8fbff" />
+          <stop offset="100%" stopColor="#e5efff" />
         </linearGradient>
       </defs>
 
-      <rect x="0" y="0" width="512" height="512" rx="116" fill="url(#ltLogoBg)" />
-      <rect x="0" y="0" width="512" height="512" rx="116" fill="url(#ltLogoGlow)" />
       <rect
-        x="10"
-        y="10"
-        width="492"
-        height="492"
-        rx="108"
-        fill="none"
-        stroke="#ffffff"
-        strokeOpacity="0.18"
-        strokeWidth="4"
+        x="12"
+        y="12"
+        width="488"
+        height="488"
+        rx="116"
+        fill="url(#ltBgWhite)"
+        stroke="#dbe4f3"
+        strokeWidth="6"
       />
 
       {/* 截图取景框四角 */}
       <g
         fill="none"
-        stroke="#ffffff"
-        strokeWidth="28"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeOpacity="0.96"
-      >
-        <path d="M 88 170 L 88 118 A 30 30 0 0 1 118 88 L 170 88" />
-        <path d="M 342 88 L 394 88 A 30 30 0 0 1 424 118 L 424 170" />
-        <path d="M 88 342 L 88 394 A 30 30 0 0 0 118 424 L 170 424" />
-        <path d="M 342 424 L 394 424 A 30 30 0 0 0 424 394 L 424 342" />
-      </g>
-
-      {/* 中文「文」字 */}
-      <g
-        transform="translate(-8, -8)"
-        fill="none"
-        stroke="#ffffff"
-        strokeWidth="24"
+        stroke="url(#ltBlueBracket)"
+        strokeWidth="26"
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <line x1="205" y1="142" x2="205" y2="162" />
-        <line x1="142" y1="184" x2="268" y2="184" />
-        <path d="M 244 186 C 232 238, 198 278, 146 300" />
-        <path d="M 166 186 C 178 232, 206 266, 248 292" />
+        <path d="M 78 158 L 78 108 A 30 30 0 0 1 108 78 L 158 78" />
+        <path d="M 354 78 L 404 78 A 30 30 0 0 1 434 108 L 434 158" />
+        <path d="M 78 354 L 78 404 A 30 30 0 0 0 108 434 L 158 434" />
+        <path d="M 354 434 L 404 434 A 30 30 0 0 0 434 404 L 434 354" />
       </g>
 
-      {/* 右下翻译卡片「A」 */}
-      <rect x="236" y="236" width="156" height="156" rx="40" fill="#1e3a8a" fillOpacity="0.22" />
-      <rect x="242" y="242" width="144" height="144" rx="34" fill="url(#ltLogoCard)" />
-      <g
-        fill="none"
-        stroke="#1d4ed8"
-        strokeWidth="22"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M 284 352 L 314 274 L 344 352" />
-        <line x1="295" y1="328" x2="333" y2="328" />
+      {/* 右后倾斜白卡 A */}
+      <g transform="rotate(9 322 282)">
+        <rect
+          x="234"
+          y="204"
+          width="176"
+          height="176"
+          rx="34"
+          fill="#1e40af"
+          fillOpacity="0.14"
+        />
+        <rect
+          x="234"
+          y="196"
+          width="176"
+          height="176"
+          rx="34"
+          fill="url(#ltWhiteCard)"
+          stroke="#d9e7ff"
+          strokeWidth="3"
+        />
+        <g
+          fill="none"
+          stroke="#1558ec"
+          strokeWidth="22"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M 290 330 L 326 238 L 362 330" />
+          <line x1="302" y1="304" x2="350" y2="304" />
+        </g>
       </g>
 
-      {/* 右上轻灵星芒 */}
-      <path
-        d="M 348 134 C 350 156 356 162 378 164 C 356 166 350 172 348 194 C 346 172 340 166 318 164 C 340 162 346 156 348 134 Z"
-        fill="#fef08a"
-      />
+      {/* 左前倾斜蓝气泡 文 */}
+      <g transform="rotate(-7 202 238)">
+        <path
+          d="M 142 156 L 262 156 A 34 34 0 0 1 296 190 L 296 296 A 34 34 0 0 1 262 330 L 246 330 L 204 364 L 206 330 L 142 330 A 34 34 0 0 1 108 296 L 108 190 A 34 34 0 0 1 142 156 Z"
+          fill="#1d4ed8"
+          fillOpacity="0.22"
+        />
+        <path
+          d="M 142 146 L 262 146 A 34 34 0 0 1 296 180 L 296 286 A 34 34 0 0 1 262 320 L 246 320 L 204 356 L 206 320 L 142 320 A 34 34 0 0 1 108 286 L 108 180 A 34 34 0 0 1 142 146 Z"
+          fill="url(#ltBlueBubble)"
+        />
+        <g
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth="21"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <line x1="202" y1="176" x2="202" y2="195" />
+          <line x1="146" y1="206" x2="258" y2="206" />
+          <path d="M 238 208 C 228 248, 198 278, 152 292" />
+          <path d="M 166 208 C 176 244, 204 272, 248 290" />
+        </g>
+      </g>
     </svg>
   );
 }
