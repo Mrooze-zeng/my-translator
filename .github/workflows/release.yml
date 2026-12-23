@@ -40,7 +40,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: v__VERSION__
-          releaseName: "YikeTranslator v__VERSION__"
+          releaseName: "Yikra v__VERSION__"
           releaseBody: "Windows installer with auto-updater signature (latest.json). See README for details."
           generateReleaseNotes: true
           releaseDraft: false

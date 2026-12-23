@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://mrooze-zeng.github.io/yike-translator/sitemap.xml
+Sitemap: https://mrooze-zeng.github.io/yikra/sitemap.xml
