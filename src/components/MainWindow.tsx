@@ -6,11 +6,15 @@ import { check, Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import {
   ArrowLeftRight,
+  Bug,
   Camera,
   Check,
   Copy,
   Download,
+  ExternalLink,
+  Globe,
   History,
+  Info,
   Languages,
   Loader2,
   Monitor,
@@ -33,7 +37,11 @@ import {
   TARGET_LANGUAGES,
 } from "../utils/languages";
 
-type TabId = "translate" | "history" | "settings";
+type TabId = "translate" | "history" | "settings" | "about";
+
+const GITHUB_REPO_URL = "https://github.com/Mrooze-zeng/yikra";
+const GITHUB_ISSUE_URL = "https://github.com/Mrooze-zeng/yikra/issues/new";
+const WEBSITE_URL = "https://mrooze-zeng.github.io/yikra/";
 
 const DEFAULT_CONFIG: AppConfig = {
   selectionShortcut: "Alt+D",
@@ -344,10 +352,19 @@ export default function MainWindow() {
     );
   });
 
+  const handleOpenUrl = async (url: string) => {
+    try {
+      await invoke("open_external_url_cmd", { url });
+    } catch {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  };
+
   const navItems: { id: TabId; label: string; icon: typeof Languages }[] = [
     { id: "translate", label: "文本翻译", icon: Languages },
     { id: "history", label: "历史记录", icon: History },
     { id: "settings", label: "偏好设置", icon: Settings },
+    { id: "about", label: "关于 / 反馈", icon: Info },
   ];
 
   return (
@@ -421,6 +438,14 @@ export default function MainWindow() {
           <p className="px-0.5 text-[11px] leading-relaxed text-slate-400 dark:text-neutral-500">
             关闭窗口将最小化至系统托盘，全局快捷键持续可用。
           </p>
+
+          <button
+            onClick={() => handleOpenUrl(GITHUB_ISSUE_URL)}
+            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-transparent py-1.5 text-[11px] font-medium text-slate-500 transition hover:bg-slate-200/70 hover:text-indigo-600 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-indigo-300"
+          >
+            <Bug className="h-3.5 w-3.5" />
+            提交 Issue / 反馈问题
+          </button>
         </div>
       </aside>
 
@@ -1207,6 +1232,133 @@ export default function MainWindow() {
                   保存设置
                 </button>
               </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "about" && (
+          <div className="flex h-full flex-col overflow-y-auto p-6">
+            <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-5">
+              {/* 品牌头部卡片 */}
+              <section className="flex flex-col items-center rounded-2xl border border-slate-200/80 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-[#18181b]">
+                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-500 text-white shadow-lg shadow-indigo-500/25">
+                  <Sparkles className="h-8 w-8" />
+                </div>
+                <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-neutral-100">
+                  Yikra 译卡
+                </h2>
+                <p className="mt-1 text-xs font-medium text-indigo-600 dark:text-indigo-400">
+                  版本 v{appVersion}
+                </p>
+                <p className="mt-3 max-w-sm text-xs leading-relaxed text-slate-500 dark:text-neutral-400">
+                  一款轻量、安静的桌面划词、截图编辑打码与离线 OCR 翻译软件。不抢输入框焦点，剪贴板零哨兵保护，支持签名校验在线热更新。
+                </p>
+
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-500 dark:text-neutral-400">
+                  <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 dark:border-white/10 dark:bg-[#111113]">
+                    Tauri v2
+                  </span>
+                  <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 dark:border-white/10 dark:bg-[#111113]">
+                    React + TypeScript
+                  </span>
+                  <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 dark:border-white/10 dark:bg-[#111113]">
+                    Windows Offline OCR
+                  </span>
+                  <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 dark:border-white/10 dark:bg-[#111113]">
+                    Auto-Update
+                  </span>
+                </div>
+              </section>
+
+              {/* 快捷链接卡片 */}
+              <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <button
+                  onClick={() => handleOpenUrl(GITHUB_ISSUE_URL)}
+                  className="flex items-center justify-between rounded-2xl border border-indigo-200/80 bg-indigo-50/70 p-4 text-left transition hover:border-indigo-400 hover:bg-indigo-50 dark:border-indigo-400/30 dark:bg-indigo-500/10 dark:hover:border-indigo-400/60"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
+                      <Bug className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-semibold text-indigo-900 dark:text-indigo-200">
+                        提交 GitHub Issue
+                      </div>
+                      <div className="text-[11px] text-indigo-600/80 dark:text-indigo-300/80">
+                        反馈 Bug 或提出新功能建议
+                      </div>
+                    </div>
+                  </div>
+                  <ExternalLink className="h-4 w-4 text-indigo-500" />
+                </button>
+
+                <button
+                  onClick={() => handleOpenUrl(GITHUB_REPO_URL)}
+                  className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left transition hover:border-slate-300 dark:border-white/10 dark:bg-[#18181b] dark:hover:border-white/25"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-neutral-200">
+                      <Info className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-semibold text-slate-800 dark:text-neutral-100">
+                        GitHub 仓库
+                      </div>
+                      <div className="text-[11px] text-slate-400 dark:text-neutral-500">
+                        查看源码与 Star 支持
+                      </div>
+                    </div>
+                  </div>
+                  <ExternalLink className="h-4 w-4 text-slate-400" />
+                </button>
+
+                <button
+                  onClick={() => handleOpenUrl(WEBSITE_URL)}
+                  className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left transition hover:border-slate-300 dark:border-white/10 dark:bg-[#18181b] dark:hover:border-white/25"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-neutral-200">
+                      <Globe className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-semibold text-slate-800 dark:text-neutral-100">
+                        产品官网
+                      </div>
+                      <div className="text-[11px] text-slate-400 dark:text-neutral-500">
+                        使用指南、海报与版本动态
+                      </div>
+                    </div>
+                  </div>
+                  <ExternalLink className="h-4 w-4 text-slate-400" />
+                </button>
+
+                <button
+                  onClick={() => {
+                    setActiveTab("settings");
+                    handleCheckUpdate(false);
+                  }}
+                  className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left transition hover:border-slate-300 dark:border-white/10 dark:bg-[#18181b] dark:hover:border-white/25"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-neutral-200">
+                      <RefreshCw className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-semibold text-slate-800 dark:text-neutral-100">
+                        检查更新
+                      </div>
+                      <div className="text-[11px] text-slate-400 dark:text-neutral-500">
+                        获取最新签名热更新版本
+                      </div>
+                    </div>
+                  </div>
+                  <Download className="h-4 w-4 text-slate-400" />
+                </button>
+              </section>
+
+              <p className="text-center text-[11px] text-slate-400 dark:text-neutral-500">
+                © 2026 Mrooze-zeng · Open Source
+              </p>
             </div>
           </div>
         )}
