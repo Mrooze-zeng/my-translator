@@ -155,11 +155,11 @@ pub fn save_base64_png_to_dir(
         .picture_dir()
         .or_else(|_| app.path().desktop_dir())
         .map_err(|e| format!("无法获取保存目录: {e}"))?
-        .join("Yikra");
+        .join("LightTranslator");
 
     fs::create_dir_all(&base_dir).map_err(|e| format!("创建保存目录失败: {e}"))?;
 
-    let filename = format!("Yikra_{}.png", Local::now().format("%Y%m%d_%H%M%S"));
+    let filename = format!("LightTranslator_{}.png", Local::now().format("%Y%m%d_%H%M%S"));
     let full_path = base_dir.join(filename);
     fs::write(&full_path, bytes).map_err(|e| format!("保存图片失败: {e}"))?;
 

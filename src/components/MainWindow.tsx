@@ -23,12 +23,12 @@ import {
   RefreshCw,
   Search,
   Settings,
-  Sparkles,
   Sun,
   Trash2,
   Volume2,
 } from "lucide-react";
 import { AppConfig, HistoryItem, OcrLanguage, ThemeMode, TranslationResult } from "../types";
+import BrandLogo from "./BrandLogo";
 import { applyTheme } from "../hooks/useTheme";
 import {
   getEngineLabel,
@@ -372,14 +372,12 @@ export default function MainWindow() {
       {/* 左侧导航栏 */}
       <aside className="flex w-52 flex-col border-r border-slate-200/80 bg-white px-3 py-5 dark:border-white/10 dark:bg-[#18181b]">
         <div className="mb-6 flex items-center gap-2.5 px-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 text-white shadow-sm">
-            <Sparkles className="h-5 w-5" />
-          </div>
+          <BrandLogo className="h-9 w-9 shrink-0 rounded-xl shadow-sm" />
           <div>
             <h1 className="text-sm font-semibold tracking-tight text-slate-900 dark:text-neutral-100">
-              Yikra 译卡
+              轻译
             </h1>
-            <p className="text-[11px] text-slate-400 dark:text-neutral-500">划词 · 截图 · 轻译</p>
+            <p className="text-[11px] text-slate-400 dark:text-neutral-500">Light Translator</p>
           </div>
         </div>
 
@@ -773,7 +771,7 @@ export default function MainWindow() {
                     }
                     className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                   />
-                  开机自动启动 Yikra
+                  开机自动启动 轻译（Light Translator）
                 </label>
               </section>
 
@@ -1241,11 +1239,9 @@ export default function MainWindow() {
             <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-5">
               {/* 品牌头部卡片 */}
               <section className="flex flex-col items-center rounded-2xl border border-slate-200/80 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-[#18181b]">
-                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-500 text-white shadow-lg shadow-indigo-500/25">
-                  <Sparkles className="h-8 w-8" />
-                </div>
+                <BrandLogo className="mb-4 h-16 w-16 rounded-2xl shadow-lg shadow-indigo-500/25" />
                 <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-neutral-100">
-                  Yikra 译卡
+                  轻译 · Light Translator
                 </h2>
                 <p className="mt-1 text-xs font-medium text-indigo-600 dark:text-indigo-400">
                   版本 v{appVersion}

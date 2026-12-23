@@ -64,7 +64,7 @@ fn run_ps_script(ps_script: &str, extra_args: &[&str]) -> Result<String, String>
 
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-    let script_path = std::env::temp_dir().join(format!("yike_ocr_{}.ps1", uuid::Uuid::new_v4()));
+    let script_path = std::env::temp_dir().join(format!("light_translator_ocr_{}.ps1", uuid::Uuid::new_v4()));
     fs::write(&script_path, ps_script).map_err(|e| format!("写入 OCR 脚本失败: {e}"))?;
 
     let mut args = vec![
@@ -185,7 +185,7 @@ pub fn recognize_image_offline(image_base64: &str, preferred_lang: &str) -> Resu
 
     let bytes = preprocess_image_for_ocr(&raw_bytes).unwrap_or(raw_bytes);
 
-    let temp_path = std::env::temp_dir().join(format!("yike_ocr_{}.png", uuid::Uuid::new_v4()));
+    let temp_path = std::env::temp_dir().join(format!("light_translator_ocr_{}.png", uuid::Uuid::new_v4()));
     fs::write(&temp_path, bytes).map_err(|e| format!("写入临时截图失败: {e}"))?;
 
     let ps_script = r#"
