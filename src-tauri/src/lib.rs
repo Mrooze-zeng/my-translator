@@ -270,6 +270,12 @@ fn trigger_screenshot(app: AppHandle) {
     match capture_primary_screen(&state) {
         Ok(captured) => {
             if let Some(win) = app.get_webview_window("screenshot") {
+                let _ = win.set_decorations(false);
+                let _ = win.set_always_on_top(true);
+                if let Ok(Some(monitor)) = win.primary_monitor().or_else(|_| win.current_monitor()) {
+                    let _ = win.set_position(*monitor.position());
+                    let _ = win.set_size(*monitor.size());
+                }
                 let _ = win.show();
                 let _ = win.set_focus();
                 let _ = win.emit("screenshot-captured", captured);
@@ -803,6 +809,14 @@ pub fn run() {
             }
 
             let _ = tray_builder.build(app)?;
+
+            // 启动时确保辅助窗口全部隐藏，避免 macOS 下误弹出截图或悬浮窗口
+            for label in ["screenshot", "popup", "toolbar"] {
+                if let Some(w) = app.get_webview_window(label) {
+                    let _ = w.hide();
+                }
+            }
+            show_main_window(&handle);
 
             // 关闭主窗口时隐藏到托盘，保持后台快捷键可用
             if let Some(main_win) = app.get_webview_window("main") {
