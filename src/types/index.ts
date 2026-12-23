@@ -17,6 +17,12 @@ export interface AppConfig {
   autostart: boolean;
   autoCheckUpdate: boolean;
   ocrEngine: "offline" | "vision";
+  ocrLang: string;
+}
+
+export interface OcrLanguage {
+  tag: string;
+  displayName: string;
 }
 
 export interface TranslationResult {
