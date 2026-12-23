@@ -1,0 +1,261 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+  <defs>
+    <!-- Background gradients -->
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090a12"/>
+      <stop offset="52%" stop-color="#111528"/>
+      <stop offset="100%" stop-color="#080910"/>
+    </linearGradient>
+
+    <radialGradient id="topGlow" cx="50%" cy="18%" r="46%">
+      <stop offset="0%" stop-color="#4f46e5" stop-opacity="0.48"/>
+      <stop offset="45%" stop-color="#3b82f6" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#090a12" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="midGlow" cx="50%" cy="56%" r="36%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#090a12" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+
+    <linearGradient id="titleGrad" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#a5b4fc"/>
+      <stop offset="55%" stop-color="#60a5fa"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+
+    <linearGradient id="cardStroke" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+
+    <linearGradient id="gridMaskGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff" stop-opacity="0.65"/>
+      <stop offset="60%" stop-color="#fff" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+
+    <pattern id="gridPattern" width="54" height="54" patternUnits="userSpaceOnUse">
+      <path d="M 54 0 L 0 0 0 54" fill="none" stroke="#ffffff" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+
+    <mask id="gridMask">
+      <rect width="1080" height="1440" fill="url(#gridMaskGrad)"/>
+    </mask>
+
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="26" stdDeviation="30" flood-color="#000000" flood-opacity="0.62"/>
+    </filter>
+
+    <filter id="barShadow" x="-30%" y="-40%" width="160%" height="200%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.58"/>
+    </filter>
+
+    <filter id="logoGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="12" stdDeviation="18" flood-color="#4f46e5" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <style>
+    .font {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+  </style>
+
+  <!-- Canvas Background -->
+  <rect width="1080" height="1440" fill="url(#bgGrad)"/>
+  <rect width="1080" height="1440" fill="url(#topGlow)"/>
+  <rect width="1080" height="1440" fill="url(#midGlow)"/>
+  <rect width="1080" height="1440" fill="url(#gridPattern)" mask="url(#gridMask)"/>
+
+  <!-- Top App Logo (Vector Sparkles) -->
+  <g transform="translate(482, 82)" filter="url(#logoGlow)">
+    <rect width="116" height="116" rx="28" fill="url(#brandGrad)"/>
+    <path d="M51 24 C53 45 58 50 79 52 C58 54 53 59 51 80 C49 59 44 54 23 52 C44 50 49 45 51 24 Z" fill="#ffffff"/>
+    <path d="M84 18 C85 26 87 28 95 29 C87 30 85 32 84 40 C83 32 81 30 73 29 C81 28 83 26 84 18 Z" fill="#ffffff"/>
+    <path d="M87 72 C87.7 77 89 78.3 94 79 C89 79.7 87.7 81 87 86 C86.3 81 85 79.7 80 79 C85 78.3 86.3 77 87 72 Z" fill="#ffffff"/>
+  </g>
+
+  <!-- Version Pill -->
+  <g transform="translate(302, 232)">
+    <rect width="476" height="44" rx="22" fill="#6366f1" fill-opacity="0.16" stroke="#818cf8" stroke-opacity="0.38" stroke-width="1.5"/>
+    <circle cx="28" cy="22" r="5.5" fill="#34d399"/>
+    <text x="48" y="28" class="font" font-size="19" font-weight="600" fill="#c7d2fe">v0.2.0 · Tauri v2 原生构建 · 仅约 5 MB</text>
+  </g>
+
+  <!-- Headline -->
+  <text x="540" y="366" text-anchor="middle" class="font" font-size="84" font-weight="800" letter-spacing="-2">
+    <tspan fill="url(#titleGrad)">Yikra</tspan>
+    <tspan fill="#f4f4f5"> 译卡</tspan>
+  </text>
+  <text x="540" y="422" text-anchor="middle" class="font" font-size="28" font-weight="500" fill="#cbd5e1">
+    划词即译，截图秒懂 —— 不打断工作流的桌面翻译
+  </text>
+
+  <!-- Hero Showcase: Pure Vector Translation Popup Card -->
+  <g transform="translate(180, 526)" filter="url(#softShadow)">
+    <rect width="720" height="492" rx="28" fill="#141418" stroke="url(#cardStroke)" stroke-width="1.8"/>
+
+    <!-- Window Top Header -->
+    <g transform="translate(28, 22)">
+      <!-- Pin icon -->
+      <path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"
+            transform="scale(0.92)" fill="none" stroke="#a1a1aa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Right Settings & Close icons -->
+      <g transform="translate(612, 0)">
+        <path d="M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4" transform="scale(0.9)" fill="none" stroke="#a1a1aa" stroke-width="1.8" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(646, 2)">
+        <path d="M18 6 6 18M6 6l12 12" transform="scale(0.85)" fill="none" stroke="#a1a1aa" stroke-width="2" stroke-linecap="round"/>
+      </g>
+    </g>
+
+    <!-- Editable Source Card -->
+    <g transform="translate(24, 62)">
+      <rect width="672" height="162" rx="18" fill="#1c1c21" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.3"/>
+      <text x="26" y="54" class="font" font-size="25" font-weight="500" fill="#f4f4f5">Seamless translation at your fingertips.</text>
+
+      <!-- Source Toolbar Icons -->
+      <g transform="translate(26, 110)" stroke="#a1a1aa" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Copy -->
+        <rect x="4" y="4" width="13" height="13" rx="2.5"/>
+        <path d="M19 9v10a2 2 0 0 1-2 2H7" transform="translate(-3, -2)"/>
+        <!-- Paste -->
+        <g transform="translate(46, 0)">
+          <rect x="3" y="4" width="14" height="16" rx="2.5"/>
+          <rect x="7" y="1.5" width="6" height="4" rx="1" fill="#1c1c21"/>
+        </g>
+        <!-- Wrap -->
+        <g transform="translate(92, 0)">
+          <path d="M2 5h16M2 11h12a3 3 0 0 1 0 6h-4M2 17h4"/>
+        </g>
+        <!-- Volume -->
+        <g transform="translate(138, 0)">
+          <path d="M11 4 6 8H2v6h4l5 4V4z"/>
+          <path d="M15.5 7.5a5 5 0 0 1 0 7"/>
+        </g>
+      </g>
+
+      <!-- Detected Lang Pill -->
+      <g transform="translate(206, 103)">
+        <rect width="68" height="32" rx="8" fill="#ffffff" fill-opacity="0.1"/>
+        <text x="34" y="22" text-anchor="middle" class="font" font-size="16" fill="#d4d4d8">英语</text>
+      </g>
+
+      <!-- Orange Translate Action Button -->
+      <g transform="translate(592, 96)">
+        <rect width="58" height="44" rx="11" fill="#c2631c"/>
+        <text x="29" y="29" text-anchor="middle" class="font" font-size="21" font-weight="700" fill="#ffffff">文A</text>
+      </g>
+    </g>
+
+    <!-- Language Bar -->
+    <g transform="translate(24, 240)">
+      <rect width="672" height="58" rx="16" fill="#1c1c21" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.3"/>
+      <text x="34" y="36" class="font" font-size="20" fill="#e4e4e7">自动检测</text>
+      <path d="M286 26l6 6 6-6" fill="none" stroke="#a1a1aa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Swap icon -->
+      <path d="M326 24h20m-5-5 5 5-5 5M346 34h-20m5-5-5 5 5 5" fill="none" stroke="#a1a1aa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="382" y="36" class="font" font-size="20" fill="#e4e4e7">简体中文</text>
+      <path d="M626 26l6 6 6-6" fill="none" stroke="#a1a1aa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Result Card -->
+    <g transform="translate(24, 314)">
+      <rect width="672" height="154" rx="18" fill="#1c1c21" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.3"/>
+      <!-- Mini Brand Icon -->
+      <g transform="translate(22, 16)">
+        <rect width="30" height="30" rx="8" fill="url(#brandGrad)"/>
+        <path d="M14 6 C14.6 12 16 13.4 22 14 C16 14.6 14.6 16 14 22 C13.4 16 12 14.6 6 14 C12 13.4 13.4 12 14 6 Z" fill="#fff"/>
+      </g>
+      <text x="64" y="38" class="font" font-size="19" font-weight="600" fill="#e4e4e7">Google 免费</text>
+      <path d="M630 34l6-6 6 6" fill="none" stroke="#a1a1aa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <line x1="0" y1="60" x2="672" y2="60" stroke="#ffffff" stroke-opacity="0.06"/>
+
+      <text x="26" y="102" class="font" font-size="26" font-weight="600" fill="#f4f4f5">指尖轻触，畅享无缝翻译。</text>
+
+      <text x="646" y="136" text-anchor="end" class="font" font-size="15" fill="#71717a">切换引擎重试</text>
+    </g>
+  </g>
+
+  <!-- Floating Compact Selection Toolbar (overlapping card top) -->
+  <g transform="translate(362, 472)" filter="url(#barShadow)">
+    <rect width="356" height="72" rx="22" fill="#1f1f24" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.6"/>
+    <!-- Translate button -->
+    <g transform="translate(12, 10)">
+      <rect width="108" height="52" rx="14" fill="url(#brandGrad)"/>
+      <text x="54" y="33" text-anchor="middle" class="font" font-size="19" font-weight="700" fill="#ffffff">文A  翻译</text>
+    </g>
+    <!-- Copy button -->
+    <g transform="translate(126, 10)">
+      <rect width="106" height="52" rx="14" fill="#ffffff" fill-opacity="0.08"/>
+      <text x="53" y="33" text-anchor="middle" class="font" font-size="19" font-weight="600" fill="#f4f4f5">⧉  复制</text>
+    </g>
+    <!-- Paste button -->
+    <g transform="translate(238, 10)">
+      <rect width="106" height="52" rx="14" fill="#ffffff" fill-opacity="0.08"/>
+      <text x="53" y="33" text-anchor="middle" class="font" font-size="19" font-weight="600" fill="#f4f4f5">⎘  粘贴</text>
+    </g>
+  </g>
+
+  <!-- 2x2 Feature Cards -->
+  <g transform="translate(88, 1068)">
+    <!-- Card 1 -->
+    <g transform="translate(0, 0)">
+      <rect width="440" height="106" rx="20" fill="#ffffff" fill-opacity="0.045" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.4"/>
+      <rect x="22" y="26" width="54" height="54" rx="14" fill="#6366f1" fill-opacity="0.2"/>
+      <text x="49" y="61" text-anchor="middle" class="font" font-size="24" fill="#a5b4fc">✦</text>
+      <text x="94" y="49" class="font" font-size="22" font-weight="700" fill="#f8fafc">永久不抢输入框焦点</text>
+      <text x="94" y="77" class="font" font-size="17" fill="#94a3b8">WS_EX_NOACTIVATE · 照常打字删除</text>
+    </g>
+
+    <!-- Card 2 -->
+    <g transform="translate(464, 0)">
+      <rect width="440" height="106" rx="20" fill="#ffffff" fill-opacity="0.045" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.4"/>
+      <rect x="22" y="26" width="54" height="54" rx="14" fill="#6366f1" fill-opacity="0.2"/>
+      <path d="M49 38l11 4.5v8.5c0 7-5 12-11 14.5-6-2.5-11-7.5-11-14.5v-8.5z" fill="none" stroke="#a5b4fc" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M44.5 52l3.5 3.5 6.5-7" fill="none" stroke="#a5b4fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="94" y="49" class="font" font-size="22" font-weight="700" fill="#f8fafc">剪贴板零污染保护</text>
+      <text x="94" y="77" class="font" font-size="17" fill="#94a3b8">完整备份截图 · 清理网页隐藏字符</text>
+    </g>
+
+    <!-- Card 3 -->
+    <g transform="translate(0, 126)">
+      <rect width="440" height="106" rx="20" fill="#ffffff" fill-opacity="0.045" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.4"/>
+      <rect x="22" y="26" width="54" height="54" rx="14" fill="#6366f1" fill-opacity="0.2"/>
+      <rect x="36" y="41" width="26" height="24" rx="5" fill="none" stroke="#a5b4fc" stroke-width="2.2"/>
+      <circle cx="49" cy="53" r="5" fill="none" stroke="#a5b4fc" stroke-width="2.2"/>
+      <text x="94" y="49" class="font" font-size="22" font-weight="700" fill="#f8fafc">Windows 原生离线 OCR</text>
+      <text x="94" y="77" class="font" font-size="17" fill="#94a3b8">免 API Key · 免下载大模型 · 秒级识别</text>
+    </g>
+
+    <!-- Card 4 -->
+    <g transform="translate(464, 126)">
+      <rect width="440" height="106" rx="20" fill="#ffffff" fill-opacity="0.045" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.4"/>
+      <rect x="22" y="26" width="54" height="54" rx="14" fill="#6366f1" fill-opacity="0.2"/>
+      <path d="M59 49a10 10 0 1 0-2.5 9M59 42v7h-7" fill="none" stroke="#a5b4fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="94" y="49" class="font" font-size="22" font-weight="700" fill="#f8fafc">免费双引擎 · 在线热更新</text>
+      <text x="94" y="77" class="font" font-size="17" fill="#94a3b8">Google + MyMemory · 签名校验升级</text>
+    </g>
+  </g>
+
+  <!-- Footer -->
+  <line x1="88" y1="1340" x2="992" y2="1340" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.4"/>
+
+  <g transform="translate(88, 1368)">
+    <rect width="98" height="34" rx="9" fill="#34d399" fill-opacity="0.14" stroke="#34d399" stroke-opacity="0.34" stroke-width="1.2"/>
+    <text x="49" y="23" text-anchor="middle" class="font" font-size="16" font-weight="700" fill="#6ee7b7">开源免费</text>
+    <text x="118" y="23" class="font" font-size="19" fill="#94a3b8">Windows 10 / 11</text>
+  </g>
+
+  <text x="992" y="1391" text-anchor="end" class="mono" font-size="20" font-weight="600" fill="#c7d2fe">mrooze-zeng.github.io/yikra</text>
+</svg>
