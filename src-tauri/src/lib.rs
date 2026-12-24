@@ -14,7 +14,7 @@ use screenshot::{
     capture_primary_screen, clear_capture, copy_base64_png_to_clipboard, crop_captured_base64,
     save_base64_png_to_dir, CapturedScreen, ScreenshotState,
 };
-use selection::{get_selected_text, trigger_paste};
+use selection::{get_selected_text, has_visible_text, trigger_paste};
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -239,7 +239,7 @@ fn trigger_selection_silent(app: AppHandle) {
         let Ok(Ok(selected)) = tokio::task::spawn_blocking(get_selected_text).await else {
             return;
         };
-        if selected.trim().is_empty() {
+        if !has_visible_text(&selected) {
             return;
         }
         let cfg = load_config(&app);

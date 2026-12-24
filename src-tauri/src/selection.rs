@@ -18,15 +18,46 @@ fn clone_image_data(img: ImageData<'_>) -> ImageData<'static> {
     }
 }
 
+fn is_invisible_or_filler(c: char) -> bool {
+    c.is_control()
+        || c.is_whitespace()
+        || matches!(
+            c,
+            '\u{00AD}'
+                | '\u{034F}'
+                | '\u{061C}'
+                | '\u{115F}'
+                | '\u{1160}'
+                | '\u{17B4}'
+                | '\u{17B5}'
+                | '\u{180E}'
+                | '\u{200B}'..='\u{200F}'
+                | '\u{202A}'..='\u{202E}'
+                | '\u{2060}'..='\u{206F}'
+                | '\u{2800}'
+                | '\u{3164}'
+                | '\u{FE00}'..='\u{FE0F}'
+                | '\u{FEFF}'
+                | '\u{FFA0}'
+                | '\u{FFFC}'
+        )
+}
+
+/// 判断文本是否包含至少一个真实可见字符（排除纯空白、零宽、占位及控制字符）。
+pub fn has_visible_text(s: &str) -> bool {
+    s.chars().any(|c| !is_invisible_or_filler(c))
+}
+
 /// 清理从网页/富文本应用复制出来的不可见字符、零宽空格与多余空白行。
 /// 并保留正常的段落换行结构。
 pub fn sanitize_captured_text(raw: &str) -> String {
     let stripped: String = raw
         .chars()
         .filter_map(|c| match c {
-            '\u{200B}' | '\u{200C}' | '\u{200D}' | '\u{2060}' | '\u{FEFF}' | '\u{00AD}' => None,
-            '\u{00A0}' => Some(' '),
+            '\n' => Some('\n'),
             '\r' => None,
+            '\u{00A0}' | '\u{2002}'..='\u{200A}' | '\u{202F}' | '\u{205F}' | '\u{3000}' => Some(' '),
+            other if is_invisible_or_filler(other) && !other.is_whitespace() => None,
             other => Some(other),
         })
         .collect();
@@ -47,7 +78,12 @@ pub fn sanitize_captured_text(raw: &str) -> String {
         }
     }
 
-    lines.join("\n").trim().to_string()
+    let result = lines.join("\n").trim().to_string();
+    if has_visible_text(&result) {
+        result
+    } else {
+        String::new()
+    }
 }
 
 #[cfg(target_os = "windows")]
@@ -154,7 +190,7 @@ pub fn get_selected_text() -> Result<String, String> {
             }
             changed = true;
             if let Ok(text) = clipboard.get_text() {
-                if !text.trim().is_empty() {
+                if has_visible_text(&text) {
                     captured = text;
                     break;
                 }
