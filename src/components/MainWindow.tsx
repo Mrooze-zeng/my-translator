@@ -22,6 +22,7 @@ import BrandLogo from "./BrandLogo";
 import AboutTab from "./AboutTab";
 import HistoryTab from "./HistoryTab";
 import SettingsTab from "./SettingsTab";
+import { formatShortcut } from "../utils/shortcuts";
 import UpdateModal from "./UpdateModal";
 import { DEFAULT_CONFIG } from "../constants/config";
 import { GITHUB_ISSUE_URL } from "../constants/links";
@@ -315,7 +316,7 @@ export default function MainWindow() {
               {t("btn_screenshot")}
             </span>
             <kbd className="rounded bg-white/20 px-1.5 py-0.5 text-[10px]">
-              {config.screenshotShortcut}
+              {formatShortcut(config.screenshotShortcut)}
             </kbd>
           </button>
 
@@ -328,7 +329,7 @@ export default function MainWindow() {
               {t("btn_selection")}
             </span>
             <kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500 dark:bg-white/10 dark:text-neutral-400">
-              {config.selectionShortcut}
+              {formatShortcut(config.selectionShortcut)}
             </kbd>
           </button>
 

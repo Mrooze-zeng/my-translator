@@ -10,6 +10,7 @@ import {
   ChevronUp,
   Clipboard,
   Copy,
+  ExternalLink,
   Languages,
   Loader2,
   Pin,
@@ -38,6 +39,8 @@ const INITIAL_PAYLOAD: PopupPayload = {
   loading: false,
   error: null,
 };
+
+const MAC_ACCESSIBILITY_PERMISSION_ERROR = "macos-accessibility-permission-required";
 
 export default function TranslatorPopup() {
   const { t } = useI18n();
@@ -412,9 +415,27 @@ export default function TranslatorPopup() {
                     : t("popup_loading")}
                 </div>
               ) : payload.error ? (
-                <div className="text-xs leading-relaxed text-rose-500 dark:text-rose-400 select-text">
-                  {payload.error}
-                </div>
+                payload.error === MAC_ACCESSIBILITY_PERMISSION_ERROR ? (
+                  <div className="space-y-3 text-xs leading-relaxed text-rose-500 dark:text-rose-400">
+                    <p>{t("mac_permission_missing")}</p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        invoke("open_macos_permission_settings_cmd", {
+                          permission: "accessibility",
+                        }).catch(() => {})
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 px-2.5 py-1.5 font-medium text-rose-600 transition hover:bg-rose-500/15 dark:text-rose-300"
+                    >
+                      {t("mac_permission_open_settings")}
+                      <ExternalLink className="h-3 w-3" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="text-xs leading-relaxed text-rose-500 dark:text-rose-400 select-text">
+                    {payload.error}
+                  </div>
+                )
               ) : (
                 <div className="whitespace-pre-wrap text-[14px] leading-relaxed text-neutral-900 select-text dark:text-neutral-100">
                   {payload.translatedText || t("popup_empty")}

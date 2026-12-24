@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { Download, Loader2, Monitor, Moon, RefreshCw, Sun } from "lucide-react";
+import { Download, ExternalLink, Loader2, Monitor, Moon, RefreshCw, Sun } from "lucide-react";
 import { Update } from "@tauri-apps/plugin-updater";
 import { AppConfig, OcrLanguage, ThemeMode, UiLangMode } from "../types";
 import { OCR_PRESETS } from "../constants/config";
@@ -7,6 +7,7 @@ import { UpdateStatus } from "../hooks/useUpdater";
 import { applyTheme } from "../hooks/useTheme";
 import { UI_LANGUAGE_OPTIONS, useI18n } from "../i18n";
 import { SOURCE_LANGUAGES, TARGET_LANGUAGES } from "../utils/languages";
+import { formatShortcut, isMacOS, normalizeShortcutInput } from "../utils/shortcuts";
 
 interface SettingsTabProps {
   config: AppConfig;
@@ -42,10 +43,39 @@ export default function SettingsTab({
   onRefreshOcrLanguages,
 }: SettingsTabProps) {
   const { t, setUiLang } = useI18n();
+  const macOS = isMacOS();
 
   return (
     <div className="flex h-full flex-col overflow-y-auto p-6">
       <div className="mx-auto w-full max-w-2xl space-y-5">
+        {macOS && (
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#18181b]">
+            <h2 className="mb-1 text-sm font-semibold text-slate-900 dark:text-neutral-100">
+              {t("mac_permissions_title")}
+            </h2>
+            <p className="mb-4 text-xs leading-relaxed text-slate-500 dark:text-neutral-400">
+              {t("mac_permissions_desc")}
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {([
+                ["screen_capture", "mac_permission_screen_title", "mac_permission_screen_desc"],
+                ["accessibility", "mac_permission_accessibility_title", "mac_permission_accessibility_desc"],
+              ] as const).map(([permission, titleKey, descKey]) => (
+                <div key={permission} className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-[#111113]">
+                  <div className="mb-1 text-xs font-semibold text-slate-800 dark:text-neutral-200">{t(titleKey)}</div>
+                  <p className="mb-3 min-h-8 text-[11px] leading-relaxed text-slate-500 dark:text-neutral-400">{t(descKey)}</p>
+                  <button
+                    type="button"
+                    onClick={() => invoke("open_macos_permission_settings_cmd", { permission }).catch(() => {})}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-300"
+                  >
+                    {t("mac_permission_open_settings")}<ExternalLink className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
         {/* 外观与开机启动 */}
         <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#18181b]">
           <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-neutral-100">
@@ -216,18 +246,26 @@ export default function SettingsTab({
           <h2 className="mb-1 text-sm font-semibold text-slate-900 dark:text-neutral-100">
             {t("shortcuts_title")}
           </h2>
-          <p className="mb-4 text-xs text-slate-400">{t("shortcuts_desc")}</p>
+              <p className="mb-4 text-xs text-slate-400">{t(macOS ? "shortcuts_desc_mac" : "shortcuts_desc")}</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
                 {t("shortcut_selection")}
               </span>
               <input
-                value={config.selectionShortcut}
+                value={formatShortcut(config.selectionShortcut, macOS)}
+                placeholder={macOS ? "⌥ + D" : "Alt+D"}
+                aria-label={t("shortcut_selection")}
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
                 onChange={(e) =>
-                  onChangeConfig({ ...config, selectionShortcut: e.target.value })
+                  onChangeConfig({
+                    ...config,
+                    selectionShortcut: normalizeShortcutInput(e.target.value, macOS),
+                  })
                 }
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-sm tracking-wide text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
               />
             </label>
             <label className="block">
@@ -235,11 +273,19 @@ export default function SettingsTab({
                 {t("shortcut_screenshot")}
               </span>
               <input
-                value={config.screenshotShortcut}
+                value={formatShortcut(config.screenshotShortcut, macOS)}
+                placeholder={macOS ? "⌥ + S" : "Alt+S"}
+                aria-label={t("shortcut_screenshot")}
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
                 onChange={(e) =>
-                  onChangeConfig({ ...config, screenshotShortcut: e.target.value })
+                  onChangeConfig({
+                    ...config,
+                    screenshotShortcut: normalizeShortcutInput(e.target.value, macOS),
+                  })
                 }
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-sm tracking-wide text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
               />
             </label>
           </div>

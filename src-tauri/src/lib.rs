@@ -16,6 +16,7 @@ use screenshot::{
 };
 use selection::{get_selected_text, has_visible_text, trigger_paste};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, State, WindowEvent};
@@ -227,6 +228,7 @@ fn trigger_selection_translate(app: AppHandle) {
 }
 
 fn trigger_selection_silent(app: AppHandle) {
+    static PERMISSION_NOTICE_SHOWN: AtomicBool = AtomicBool::new(false);
     tauri::async_runtime::spawn(async move {
         // 如果悬浮动作条当前正显示，跳过新的静默取词，避免覆盖已选中的文本
         if let Some(toolbar) = app.get_webview_window("toolbar") {
@@ -236,8 +238,28 @@ fn trigger_selection_silent(app: AppHandle) {
         }
         // 给浏览器/编辑器留一点时间完成选区状态更新
         tokio::time::sleep(std::time::Duration::from_millis(70)).await;
-        let Ok(Ok(selected)) = tokio::task::spawn_blocking(get_selected_text).await else {
-            return;
+        let selected = match tokio::task::spawn_blocking(get_selected_text).await {
+            Ok(Ok(text)) => {
+                PERMISSION_NOTICE_SHOWN.store(false, Ordering::Relaxed);
+                text
+            }
+            Ok(Err(err)) if err == selection::MAC_ACCESSIBILITY_PERMISSION_ERROR => {
+                if !PERMISSION_NOTICE_SHOWN.swap(true, Ordering::Relaxed) {
+                    show_popup_near_cursor(&app);
+                    let _ = app.emit("popup-update", PopupPayload {
+                        mode: "selection".into(),
+                        source_text: String::new(),
+                        translated_text: String::new(),
+                        detected_lang: "auto".into(),
+                        target_lang: load_config(&app).target_lang,
+                        engine: "google".into(),
+                        loading: false,
+                        error: Some(err),
+                    });
+                }
+                return;
+            }
+            _ => return,
         };
         if !has_visible_text(&selected) {
             return;
@@ -333,6 +355,39 @@ fn register_shortcuts(app: &AppHandle, cfg: &AppConfig) -> Result<(), String> {
     }
 
     Ok(())
+}
+
+fn format_shortcut_for_menu(shortcut: &str) -> String {
+    #[cfg(target_os = "macos")]
+    {
+        let mut modifiers = Vec::new();
+        let mut key = String::new();
+        for part in shortcut.split('+').map(str::trim).filter(|part| !part.is_empty()) {
+            match part.to_ascii_lowercase().as_str() {
+                "ctrl" | "control" => modifiers.push("⌃"),
+                "alt" | "option" => modifiers.push("⌥"),
+                "shift" => modifiers.push("⇧"),
+                "super" | "meta" | "cmd" | "command" => modifiers.push("⌘"),
+                _ => key = part.to_string(),
+            }
+        }
+        modifiers.sort_by_key(|symbol| match *symbol {
+            "⌃" => 0,
+            "⌥" => 1,
+            "⇧" => 2,
+            "⌘" => 3,
+            _ => 4,
+        });
+        return modifiers
+            .into_iter()
+            .chain((!key.is_empty()).then_some(key.as_str()))
+            .collect::<Vec<_>>()
+            .join(" + ");
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        shortcut.to_string()
+    }
 }
 
 // ---------------- Tauri Commands ----------------
@@ -693,6 +748,29 @@ fn open_windows_lang_settings_cmd() {
 }
 
 #[tauri::command]
+fn open_macos_permission_settings_cmd(permission: String) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        let pane = match permission.as_str() {
+            "screen_capture" => "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
+            "accessibility" => "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
+            _ => return Err("未知的 macOS 权限类型".to_string()),
+        };
+        std::process::Command::new("open")
+            .arg(pane)
+            .spawn()
+            .map_err(|e| format!("打开系统设置失败: {e}"))?;
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = permission;
+        Err("此入口仅适用于 macOS".to_string())
+    }
+}
+
+#[tauri::command]
 fn open_external_url_cmd(url: String) -> Result<(), String> {
     let trimmed = url.trim();
     if !trimmed.starts_with("https://") && !trimmed.starts_with("http://") {
@@ -774,10 +852,20 @@ pub fn run() {
 
             // 构建系统托盘
             let show_item = MenuItem::with_id(app, "show", "打开主界面", true, None::<&str>)?;
-            let select_item =
-                MenuItem::with_id(app, "selection", "划词翻译 (Alt+D)", true, None::<&str>)?;
-            let shot_item =
-                MenuItem::with_id(app, "screenshot", "截图翻译 (Alt+S)", true, None::<&str>)?;
+            let select_item = MenuItem::with_id(
+                app,
+                "selection",
+                format!("划词翻译 ({})", format_shortcut_for_menu(&cfg.selection_shortcut)),
+                true,
+                None::<&str>,
+            )?;
+            let shot_item = MenuItem::with_id(
+                app,
+                "screenshot",
+                format!("截图翻译 ({})", format_shortcut_for_menu(&cfg.screenshot_shortcut)),
+                true,
+                None::<&str>,
+            )?;
             let sep = PredefinedMenuItem::separator(app)?;
             let quit_item = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
 
@@ -854,9 +942,19 @@ pub fn run() {
             open_main_window_cmd,
             get_ocr_languages_cmd,
             open_windows_lang_settings_cmd,
+            open_macos_permission_settings_cmd,
             open_external_url_cmd,
             trigger_selection_from_ui,
         ])
-        .run(tauri::generate_context!())
-        .expect("启动 Tauri 应用失败");
+        .build(tauri::generate_context!())
+        .expect("启动 Tauri 应用失败")
+        .run(|app, event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = event {
+                show_main_window(app);
+            }
+
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app, event);
+        });
 }

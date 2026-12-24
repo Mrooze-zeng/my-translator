@@ -1,9 +1,94 @@
 use arboard::{Clipboard, ImageData};
 use enigo::{Direction, Enigo, Key, Keyboard, Settings};
 use std::borrow::Cow;
+use std::fmt::Display;
 use std::sync::{Mutex, OnceLock};
 use std::thread;
 use std::time::Duration;
+
+pub const MAC_ACCESSIBILITY_PERMISSION_ERROR: &str = "macos-accessibility-permission-required";
+
+#[cfg(target_os = "macos")]
+mod mac_accessibility {
+    use std::ffi::{c_char, c_void, CStr};
+    use std::ptr;
+
+    type CfRef = *const c_void;
+
+    #[link(name = "ApplicationServices", kind = "framework")]
+    extern "C" {
+        fn AXIsProcessTrusted() -> u8;
+        fn AXUIElementCreateSystemWide() -> CfRef;
+        fn AXUIElementCopyAttributeValue(element: CfRef, attribute: CfRef, value: *mut CfRef) -> i32;
+    }
+
+    #[link(name = "CoreFoundation", kind = "framework")]
+    extern "C" {
+        fn CFRelease(value: CfRef);
+        fn CFStringCreateWithCString(allocator: CfRef, value: *const c_char, encoding: u32) -> CfRef;
+        fn CFGetTypeID(value: CfRef) -> usize;
+        fn CFStringGetTypeID() -> usize;
+        fn CFStringGetLength(value: CfRef) -> isize;
+        fn CFStringGetMaximumSizeForEncoding(length: isize, encoding: u32) -> isize;
+        fn CFStringGetCString(value: CfRef, buffer: *mut c_char, size: isize, encoding: u32) -> u8;
+    }
+
+    pub fn trusted() -> bool {
+        unsafe { AXIsProcessTrusted() != 0 }
+    }
+
+    /// Read the focused element's selection without changing the clipboard.
+    pub fn selected_text() -> Option<String> {
+        const UTF8: u32 = 0x0800_0100;
+        unsafe {
+            let system = AXUIElementCreateSystemWide();
+            if system.is_null() {
+                return None;
+            }
+            let focused_attribute = CFStringCreateWithCString(ptr::null(), b"AXFocusedUIElement\0".as_ptr().cast(), UTF8);
+            if focused_attribute.is_null() {
+                CFRelease(system);
+                return None;
+            }
+            let mut focused = ptr::null();
+            let result = AXUIElementCopyAttributeValue(system, focused_attribute, &mut focused);
+            CFRelease(focused_attribute);
+            CFRelease(system);
+            if result != 0 || focused.is_null() {
+                return None;
+            }
+            let selected_attribute = CFStringCreateWithCString(ptr::null(), b"AXSelectedText\0".as_ptr().cast(), UTF8);
+            if selected_attribute.is_null() {
+                CFRelease(focused);
+                return None;
+            }
+            let mut selected = ptr::null();
+            let result = AXUIElementCopyAttributeValue(focused, selected_attribute, &mut selected);
+            CFRelease(selected_attribute);
+            CFRelease(focused);
+            if result != 0 || selected.is_null() {
+                return None;
+            }
+            let text = if CFGetTypeID(selected) == CFStringGetTypeID() {
+                let size = CFStringGetMaximumSizeForEncoding(CFStringGetLength(selected), UTF8);
+                if size >= 0 {
+                    let mut buffer = vec![0u8; size as usize + 1];
+                    if CFStringGetCString(selected, buffer.as_mut_ptr().cast(), buffer.len() as isize, UTF8) != 0 {
+                        Some(CStr::from_ptr(buffer.as_ptr().cast()).to_string_lossy().into_owned())
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                }
+            } else {
+                None
+            };
+            CFRelease(selected);
+            text
+        }
+    }
+}
 
 fn selection_lock() -> &'static Mutex<()> {
     static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
@@ -16,6 +101,15 @@ fn clone_image_data(img: ImageData<'_>) -> ImageData<'static> {
         height: img.height,
         bytes: Cow::Owned(img.bytes.into_owned()),
     }
+}
+
+fn keyboard_init_error(error: impl Display) -> String {
+    let message = error.to_string();
+    #[cfg(target_os = "macos")]
+    if message.to_ascii_lowercase().contains("permission to simulate input") {
+        return MAC_ACCESSIBILITY_PERMISSION_ERROR.to_string();
+    }
+    format!("初始化键盘模拟失败: {message}")
 }
 
 fn is_invisible_or_filler(c: char) -> bool {
@@ -129,6 +223,19 @@ pub fn get_selected_text() -> Result<String, String> {
         .try_lock()
         .map_err(|_| "正在读取选区，请稍候".to_string())?;
 
+    #[cfg(target_os = "macos")]
+    {
+        if !mac_accessibility::trusted() {
+            return Err(MAC_ACCESSIBILITY_PERMISSION_ERROR.to_string());
+        }
+        if let Some(text) = mac_accessibility::selected_text() {
+            let cleaned = sanitize_captured_text(&text);
+            if !cleaned.is_empty() {
+                return Ok(cleaned);
+            }
+        }
+    }
+
     let mut clipboard = Clipboard::new().map_err(|e| format!("访问剪贴板失败: {e}"))?;
     let previous_text = clipboard.get_text().ok();
     let previous_image = if previous_text.is_none() {
@@ -154,8 +261,7 @@ pub fn get_selected_text() -> Result<String, String> {
         return Err("剪贴板已更新，跳过自动取词".to_string());
     }
 
-    let mut enigo = Enigo::new(&Settings::default())
-        .map_err(|e| format!("初始化键盘模拟失败: {e}"))?;
+    let mut enigo = Enigo::new(&Settings::default()).map_err(keyboard_init_error)?;
 
     #[cfg(target_os = "macos")]
     let modifier = Key::Meta;
@@ -243,8 +349,7 @@ pub fn get_selected_text() -> Result<String, String> {
 
 /// 模拟粘贴快捷键（用于悬浮动作条的“粘贴”按钮）。
 pub fn trigger_paste() -> Result<(), String> {
-    let mut enigo = Enigo::new(&Settings::default())
-        .map_err(|e| format!("初始化键盘模拟失败: {e}"))?;
+    let mut enigo = Enigo::new(&Settings::default()).map_err(keyboard_init_error)?;
 
     #[cfg(target_os = "macos")]
     let modifier = Key::Meta;
