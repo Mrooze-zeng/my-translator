@@ -62,12 +62,32 @@ fn clipboard_seq() -> isize {
     NSPasteboard::generalPasteboard().changeCount()
 }
 
+#[cfg(target_os = "windows")]
+fn is_copy_modifier_held() -> bool {
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+        GetAsyncKeyState, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
+    };
+    unsafe {
+        ((GetAsyncKeyState(VK_CONTROL as i32) as u16) & 0x8000 != 0)
+            || ((GetAsyncKeyState(VK_MENU as i32) as u16) & 0x8000 != 0)
+            || ((GetAsyncKeyState(VK_SHIFT as i32) as u16) & 0x8000 != 0)
+            || ((GetAsyncKeyState(VK_LWIN as i32) as u16) & 0x8000 != 0)
+            || ((GetAsyncKeyState(VK_RWIN as i32) as u16) & 0x8000 != 0)
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn is_copy_modifier_held() -> bool {
+    false
+}
+
 /// 模拟复制快捷键获取当前选中文本。
 ///
 /// 关键设计：**彻底不再向剪贴板写入任何占位符 / 哨兵字符串！**
 /// - Windows 下通过原生 `GetClipboardSequenceNumber()` 检测目标应用是否真的写入了新内容；
 /// - 若没有选中文字，全程对剪贴板零写入，Windows 剪贴板历史（Win+V）绝对不会再出现垃圾记录；
-/// - 若真的捕获了文本，再安全恢复此前备份的文本或截图图片。
+/// - 若用户在等待期间自行按下了 Ctrl+C 或剪贴板已发生变化，立即放弃模拟按键与回写恢复，
+///   确保绝不干扰或覆盖系统原本的复制行为。
 pub fn get_selected_text() -> Result<String, String> {
     let _guard = selection_lock()
         .try_lock()
@@ -86,6 +106,17 @@ pub fn get_selected_text() -> Result<String, String> {
 
     // 留一点时间让用户松开触发热键的修饰键（如 Alt）
     thread::sleep(Duration::from_millis(65));
+
+    // 如果用户此时正按住修饰键（例如刚划完词准备按 Ctrl+C），绝不注入按键或篡改剪贴板
+    if is_copy_modifier_held() {
+        return Err("检测到组合键操作，跳过自动取词".to_string());
+    }
+
+    // 如果等待期间剪贴板已被用户或系统修改（如用户刚按了 Ctrl+C 或完成截图），直接尊重最新内容
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    if clipboard_seq() != seq_before {
+        return Err("剪贴板已更新，跳过自动取词".to_string());
+    }
 
     let mut enigo = Enigo::new(&Settings::default())
         .map_err(|e| format!("初始化键盘模拟失败: {e}"))?;
@@ -107,9 +138,14 @@ pub fn get_selected_text() -> Result<String, String> {
     // 轮询等待目标应用写入剪贴板（零哨兵写入！）
     let mut captured = String::new();
     let mut changed = false;
+    let mut user_intervened = false;
 
     for _ in 0..12 {
         thread::sleep(Duration::from_millis(25));
+
+        if is_copy_modifier_held() {
+            user_intervened = true;
+        }
 
         #[cfg(any(target_os = "windows", target_os = "macos"))]
         {
@@ -141,17 +177,24 @@ pub fn get_selected_text() -> Result<String, String> {
 
     let cleaned = sanitize_captured_text(&captured);
 
-    // 只有确实捕获到了非空文本，才恢复原剪贴板内容。
-    // 若期间剪贴板变化但不是文本（例如系统截图 Win+Shift+S 刚写入了新截图），
-    // 绝不回写覆盖旧内容，确保系统截图始终位于剪贴板第一位！
-    if changed && !cleaned.is_empty() {
-        if let Some(prev) = previous_text {
-            // 仅当原文本与刚捕获的不同时才恢复，减少 Win+V 重复条目
-            if prev != captured {
-                let _ = clipboard.set_text(prev);
+    // 只有确实捕获到了非空文本、且期间用户未手动按下 Ctrl/Shift/Alt 时，才恢复原剪贴板内容。
+    // - 若期间剪贴板变化但不是文本（例如系统截图刚写入了新图片），绝不回写覆盖；
+    // - 若用户刚手动按了 Ctrl+C，同样绝不回写覆盖，确保系统复制行为完全不受影响！
+    if changed && !cleaned.is_empty() && !user_intervened {
+        #[cfg(any(target_os = "windows", target_os = "macos"))]
+        let seq_now = clipboard_seq();
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+        let seq_now = 0;
+
+        // 仅在剪贴板没有被其他操作再次改写的前提下恢复
+        if cfg!(not(any(target_os = "windows", target_os = "macos"))) || seq_now != seq_before {
+            if let Some(prev) = previous_text {
+                if prev != captured {
+                    let _ = clipboard.set_text(prev);
+                }
+            } else if let Some(img) = previous_image {
+                let _ = clipboard.set_image(img);
             }
-        } else if let Some(img) = previous_image {
-            let _ = clipboard.set_image(img);
         }
     }
 
