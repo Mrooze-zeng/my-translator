@@ -97,15 +97,34 @@
       }
     });
   });
-  // 动态同步 GitHub Latest Release 版本号（缓存 10 分钟，避免频繁请求限流）
-  const VERSION_CACHE_KEY = "yikra-latest-version";
+  // 动态同步 GitHub Latest Release 版本号与安装包直链（缓存 10 分钟，避免频繁请求限流）
+  const VERSION_CACHE_KEY = "lt-latest-release-v2";
   const VERSION_RE = /v\d+\.\d+\.\d+/g;
 
-  function applyVersion(tag) {
-    if (!tag || !/^v\d+\.\d+\.\d+$/.test(tag)) return;
+  function pickAssets(assets) {
+    if (!Array.isArray(assets)) return {};
+    const valid = assets.filter(
+      (a) => a && typeof a.name === "string" && typeof a.browser_download_url === "string" && !a.name.endsWith(".sig")
+    );
+    const winExe =
+      valid.find((a) => a.name.toLowerCase().endsWith("-setup.exe")) ||
+      valid.find((a) => a.name.toLowerCase().endsWith(".exe"));
+    const winMsi = valid.find((a) => a.name.toLowerCase().endsWith(".msi"));
+    const macDmg =
+      valid.find((a) => a.name.toLowerCase().includes("universal") && a.name.toLowerCase().endsWith(".dmg")) ||
+      valid.find((a) => a.name.toLowerCase().endsWith(".dmg"));
+    return {
+      winExe: winExe ? winExe.browser_download_url : "",
+      winMsi: winMsi ? winMsi.browser_download_url : "",
+      macDmg: macDmg ? macDmg.browser_download_url : "",
+    };
+  }
+
+  function applyReleaseInfo(info) {
+    if (!info || !info.tag || !/^v\d+\.\d+\.\d+$/.test(info.tag)) return;
     document.querySelectorAll(".badge span:last-child, .cta-banner .btn-light, .js-version").forEach((el) => {
       if (el.textContent && VERSION_RE.test(el.textContent)) {
-        el.textContent = el.textContent.replace(VERSION_RE, tag);
+        el.textContent = el.textContent.replace(VERSION_RE, info.tag);
       }
       VERSION_RE.lastIndex = 0;
     });
@@ -113,8 +132,33 @@
     if (ldScript && ldScript.textContent) {
       ldScript.textContent = ldScript.textContent.replace(
         /"softwareVersion"\s*:\s*"[^"]+"/,
-        `"softwareVersion": "${tag.replace(/^v/, "")}"`
+        `"softwareVersion": "${info.tag.replace(/^v/, "")}"`
       );
+    }
+
+    const assets = info.assets || {};
+    const isMac = /macintosh|mac os x/i.test(navigator.userAgent || "");
+    const preferredUrl = isMac
+      ? assets.macDmg || assets.winExe || assets.winMsi
+      : assets.winExe || assets.winMsi || assets.macDmg;
+
+    // 显式指定平台的下载链接
+    if (assets.winExe) {
+      document.querySelectorAll('[data-download="win-exe"]').forEach((a) => a.setAttribute("href", assets.winExe));
+    }
+    if (assets.winMsi) {
+      document.querySelectorAll('[data-download="win-msi"]').forEach((a) => a.setAttribute("href", assets.winMsi));
+    }
+    if (assets.macDmg) {
+      document.querySelectorAll('[data-download="mac-dmg"]').forEach((a) => a.setAttribute("href", assets.macDmg));
+    }
+
+    // 默认指向 /releases/latest 的下载按钮自动替换为对应系统安装包直链
+    if (preferredUrl) {
+      document.querySelectorAll('a[href$="/releases/latest"]').forEach((a) => {
+        a.setAttribute("href", preferredUrl);
+        a.removeAttribute("target");
+      });
     }
   }
 
@@ -123,7 +167,7 @@
     if (cachedRaw) {
       const cached = JSON.parse(cachedRaw);
       if (cached && cached.tag && Date.now() - cached.ts < 10 * 60 * 1000) {
-        applyVersion(cached.tag);
+        applyReleaseInfo(cached);
       } else {
         throw new Error("expired");
       }
@@ -137,12 +181,14 @@
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data && data.tag_name) {
-          applyVersion(data.tag_name);
+          const info = {
+            tag: data.tag_name,
+            assets: pickAssets(data.assets),
+            ts: Date.now(),
+          };
+          applyReleaseInfo(info);
           try {
-            sessionStorage.setItem(
-              VERSION_CACHE_KEY,
-              JSON.stringify({ tag: data.tag_name, ts: Date.now() })
-            );
+            sessionStorage.setItem(VERSION_CACHE_KEY, JSON.stringify(info));
           } catch (_) {}
         }
       })
