@@ -73,6 +73,10 @@ fn is_in_editable_input(pt: windows_sys::Win32::Foundation::POINT) -> bool {
             },
         };
         if unsafe { GetGUIThreadInfo(thread_id, &mut gti) != 0 } {
+            // 0. 正在移动或缩放窗口/面板
+            if !gti.hwndMoveSize.is_null() {
+                return true;
+            }
             // 1. 存在闪烁文本插入符（Caret），说明正在可编辑输入框内
             if !gti.hwndCaret.is_null() || (gti.flags & GUI_CARETBLINKING) != 0 {
                 return true;
@@ -91,6 +95,79 @@ fn is_in_editable_input(pt: windows_sys::Win32::Foundation::POINT) -> bool {
     }
 
     false
+}
+
+#[cfg(target_os = "windows")]
+fn current_cursor_handle() -> *mut core::ffi::c_void {
+    use windows_sys::Win32::Foundation::POINT;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetCursorInfo, CURSORINFO};
+
+    let mut ci = CURSORINFO {
+        cbSize: std::mem::size_of::<CURSORINFO>() as u32,
+        flags: 0,
+        hCursor: std::ptr::null_mut(),
+        ptScreenPos: POINT { x: 0, y: 0 },
+    };
+    if unsafe { GetCursorInfo(&mut ci) != 0 } {
+        ci.hCursor
+    } else {
+        std::ptr::null_mut()
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn is_resize_or_drag_cursor(cursor: *mut core::ffi::c_void) -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        LoadCursorW, IDC_APPSTARTING, IDC_NO, IDC_SIZEALL, IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE,
+        IDC_SIZEWE, IDC_WAIT,
+    };
+
+    if cursor.is_null() {
+        return false;
+    }
+    let blocked = [
+        IDC_SIZEWE,
+        IDC_SIZENS,
+        IDC_SIZENWSE,
+        IDC_SIZENESW,
+        IDC_SIZEALL,
+        IDC_NO,
+        IDC_WAIT,
+        IDC_APPSTARTING,
+    ];
+    blocked
+        .iter()
+        .any(|&id| unsafe { LoadCursorW(std::ptr::null_mut(), id) == cursor })
+}
+
+#[cfg(target_os = "windows")]
+fn is_ibeam_cursor(cursor: *mut core::ffi::c_void) -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{LoadCursorW, IDC_IBEAM};
+    if cursor.is_null() {
+        return false;
+    }
+    unsafe { LoadCursorW(std::ptr::null_mut(), IDC_IBEAM) == cursor }
+}
+
+/// 判断前台窗口是否为 VS Code 等 Electron 代码编辑器（这些编辑器在无选区按 Ctrl+C 会复制整行，
+/// 因此仅在 I-beam 文本光标下才允许触发静默划词，避免拖拽标签栏/分割线/滚动条时误弹悬浮胶囊）。
+#[cfg(target_os = "windows")]
+fn is_code_editor_window(hwnd: *mut core::ffi::c_void) -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::GetWindowTextW;
+
+    if hwnd.is_null() {
+        return false;
+    }
+    let mut buf = [0u16; 256];
+    let len = unsafe { GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32) };
+    if len <= 0 {
+        return false;
+    }
+    let title = String::from_utf16_lossy(&buf[..len as usize]).to_ascii_lowercase();
+    title.ends_with("visual studio code")
+        || title.ends_with(" - cursor")
+        || title.ends_with(" - windsurf")
+        || title.ends_with(" - vscodium")
 }
 
 #[cfg(target_os = "windows")]
@@ -157,6 +234,8 @@ where
         let mut was_down = false;
         let mut down_pos = (0i32, 0i32);
         let mut down_time = Instant::now();
+        let mut down_blocked_cursor = false;
+        let mut down_was_ibeam = false;
         let mut last_click_up: Option<Instant> = None;
         let mut last_click_pos = (0i32, 0i32);
 
@@ -197,6 +276,9 @@ where
             if is_down && !was_down {
                 down_pos = (pt.x, pt.y);
                 down_time = Instant::now();
+                let cur = current_cursor_handle();
+                down_blocked_cursor = is_resize_or_drag_cursor(cur);
+                down_was_ibeam = is_ibeam_cursor(cur);
             } else if !is_down && was_down {
                 let dx = (pt.x - down_pos.0) as f64;
                 let dy = (pt.y - down_pos.1) as f64;
@@ -231,7 +313,22 @@ where
                     continue;
                 }
 
-                let is_drag_select = drag_dist >= 6.0 && elapsed >= Duration::from_millis(80);
+                let up_cursor = current_cursor_handle();
+                // 跳过调整大小 / 移动 / 禁止等非选区光标拖拽（如 VS Code 分割线、面板边框、滚动条）
+                if down_blocked_cursor || is_resize_or_drag_cursor(up_cursor) {
+                    was_down = is_down;
+                    last_click_up = None;
+                    continue;
+                }
+
+                // VS Code 等代码编辑器在无选区按 Ctrl+C 会复制整行，仅在文本 I-beam 光标下允许静默划词
+                if is_code_editor_window(fg_hwnd) && !down_was_ibeam && !is_ibeam_cursor(up_cursor) {
+                    was_down = is_down;
+                    last_click_up = None;
+                    continue;
+                }
+
+                let is_drag_select = drag_dist >= 10.0 && elapsed >= Duration::from_millis(80);
 
                 let now = Instant::now();
                 let is_double_click = if let Some(prev) = last_click_up {
@@ -428,7 +525,7 @@ where
                     continue;
                 }
 
-                let is_drag_select = drag_dist >= 6.0 && elapsed >= Duration::from_millis(80);
+                let is_drag_select = drag_dist >= 10.0 && elapsed >= Duration::from_millis(80);
 
                 let now = Instant::now();
                 let is_double_click = if let Some(prev) = last_click_up {
