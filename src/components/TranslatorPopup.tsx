@@ -41,6 +41,7 @@ const INITIAL_PAYLOAD: PopupPayload = {
 };
 
 const MAC_ACCESSIBILITY_PERMISSION_ERROR = "macos-accessibility-permission-required";
+const MAC_SCREEN_CAPTURE_PERMISSION_ERROR = "macos-screen-capture-permission-required";
 
 export default function TranslatorPopup() {
   const { t } = useI18n();
@@ -415,14 +416,24 @@ export default function TranslatorPopup() {
                     : t("popup_loading")}
                 </div>
               ) : payload.error ? (
-                payload.error === MAC_ACCESSIBILITY_PERMISSION_ERROR ? (
+                payload.error === MAC_ACCESSIBILITY_PERMISSION_ERROR ||
+                payload.error === MAC_SCREEN_CAPTURE_PERMISSION_ERROR ? (
                   <div className="space-y-3 text-xs leading-relaxed text-rose-500 dark:text-rose-400">
-                    <p>{t("mac_permission_missing")}</p>
+                    <p>
+                      {t(
+                        payload.error === MAC_SCREEN_CAPTURE_PERMISSION_ERROR
+                          ? "mac_screen_permission_missing"
+                          : "mac_permission_missing"
+                      )}
+                    </p>
                     <button
                       type="button"
                       onClick={() =>
                         invoke("open_macos_permission_settings_cmd", {
-                          permission: "accessibility",
+                          permission:
+                            payload.error === MAC_SCREEN_CAPTURE_PERMISSION_ERROR
+                              ? "screen_capture"
+                              : "accessibility",
                         }).catch(() => {})
                       }
                       className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 px-2.5 py-1.5 font-medium text-rose-600 transition hover:bg-rose-500/15 dark:text-rose-300"

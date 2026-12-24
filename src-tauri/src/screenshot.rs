@@ -5,6 +5,31 @@ use std::io::Cursor;
 use std::sync::Mutex;
 use xcap::Monitor;
 
+pub const MAC_SCREEN_CAPTURE_PERMISSION_ERROR: &str = "macos-screen-capture-permission-required";
+
+#[cfg(target_os = "macos")]
+mod mac_screen_capture {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    #[link(name = "CoreGraphics", kind = "framework")]
+    extern "C" {
+        fn CGPreflightScreenCaptureAccess() -> bool;
+        fn CGRequestScreenCaptureAccess() -> bool;
+    }
+
+    pub fn ensure_access() -> bool {
+        if unsafe { CGPreflightScreenCaptureAccess() } {
+            return true;
+        }
+        // Only prompt once per process launch; subsequent attempts still re-check preflight.
+        static REQUESTED: AtomicBool = AtomicBool::new(false);
+        if !REQUESTED.swap(true, Ordering::Relaxed) {
+            return unsafe { CGRequestScreenCaptureAccess() };
+        }
+        false
+    }
+}
+
 /// 缓存最近一次截取的全屏图像与尺寸，供框选窗口渲染与裁剪。
 pub struct ScreenshotState {
     pub image: Mutex<Option<RgbaImage>>,
@@ -35,6 +60,11 @@ fn encode_png_data_url(img: &DynamicImage) -> Result<String, String> {
 
 /// 截取主显示器（后续可扩展多屏光标定位）。
 pub fn capture_primary_screen(state: &ScreenshotState) -> Result<CapturedScreen, String> {
+    #[cfg(target_os = "macos")]
+    if !mac_screen_capture::ensure_access() {
+        return Err(MAC_SCREEN_CAPTURE_PERMISSION_ERROR.to_string());
+    }
+
     let monitors = Monitor::all().map_err(|e| format!("枚举显示器失败: {e}"))?;
     let monitor = monitors
         .into_iter()
