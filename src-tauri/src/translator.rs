@@ -2,6 +2,7 @@ use crate::config::AppConfig;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -14,12 +15,56 @@ pub struct TranslationResult {
     pub engine: String,
 }
 
-fn build_client() -> Result<Client, String> {
-    Client::builder()
-        .timeout(Duration::from_secs(30))
-        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
-        .build()
-        .map_err(|e| format!("创建 HTTP 客户端失败: {e}"))
+fn http_client() -> Result<&'static Client, String> {
+    static CLIENT: OnceLock<Result<Client, String>> = OnceLock::new();
+    CLIENT
+        .get_or_init(|| {
+            Client::builder()
+                .timeout(Duration::from_secs(20))
+                .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
+                .build()
+                .map_err(|e| format!("创建 HTTP 客户端失败: {e}"))
+        })
+        .as_ref()
+        .map_err(Clone::clone)
+}
+
+fn guess_script_lang(text: &str, target_lang: &str) -> &'static str {
+    let mut has_kana = false;
+    let mut has_hangul = false;
+    let mut has_cjk = false;
+    let mut ascii_letters = 0usize;
+    let mut total_letters = 0usize;
+    for c in text.chars() {
+        if ('\u{3040}'..='\u{30FF}').contains(&c) {
+            has_kana = true;
+        } else if ('\u{AC00}'..='\u{D7AF}').contains(&c) {
+            has_hangul = true;
+        } else if ('\u{4E00}'..='\u{9FFF}').contains(&c) {
+            has_cjk = true;
+        }
+        if c.is_alphabetic() {
+            total_letters += 1;
+            if c.is_ascii_alphabetic() {
+                ascii_letters += 1;
+            }
+        }
+    }
+    if has_kana {
+        "ja"
+    } else if has_hangul {
+        "ko"
+    } else if has_cjk {
+        if target_lang.starts_with("zh") {
+            "en"
+        } else {
+            "zh-CN"
+        }
+    } else if total_letters > 0 && ascii_letters * 2 >= total_letters {
+        "en"
+    } else {
+        "en"
+    }
 }
 
 fn normalize_lang_for_mymemory(lang: &str) -> &str {
@@ -31,13 +76,13 @@ fn normalize_lang_for_mymemory(lang: &str) -> &str {
     }
 }
 
-/// Google Web 免费翻译接口（免 Key）
+/// Google Web 免费翻译接口（免 Key；主接口 429 时自动切换 clients5 备用端点）
 async fn translate_google(
     text: &str,
     source_lang: &str,
     target_lang: &str,
 ) -> Result<TranslationResult, String> {
-    let client = build_client()?;
+    let client = http_client()?;
     let sl = if source_lang.is_empty() {
         "auto"
     } else {
@@ -49,39 +94,75 @@ async fn translate_google(
         sl, target_lang, encoded
     );
 
-    let resp = client
-        .get(&url)
+    let first_err = match client.get(&url).send().await {
+        Ok(resp) if resp.status().is_success() => match resp.json::<Value>().await {
+            Ok(body) => {
+                let mut translated = String::new();
+                if let Some(sentences) = body.get(0).and_then(|v| v.as_array()) {
+                    for part in sentences {
+                        if let Some(seg) = part.get(0).and_then(|v| v.as_str()) {
+                            translated.push_str(seg);
+                        }
+                    }
+                }
+                if !translated.trim().is_empty() {
+                    let detected_lang = body
+                        .get(2)
+                        .and_then(|v| v.as_str())
+                        .unwrap_or(sl)
+                        .to_string();
+                    return Ok(TranslationResult {
+                        source_text: text.to_string(),
+                        translated_text: translated,
+                        detected_lang,
+                        target_lang: target_lang.to_string(),
+                        engine: "google".to_string(),
+                    });
+                }
+                "Google 翻译未返回有效文本".to_string()
+            }
+            Err(e) => format!("解析 Google 翻译响应失败: {e}"),
+        },
+        Ok(resp) => format!("Google 翻译返回状态码: {}", resp.status()),
+        Err(e) => format!("Google 翻译请求失败: {e}"),
+    };
+
+    // 主端点限流（如 429）时切换 clients5 dict-chrome-ex 备用通道
+    let backup_url = format!(
+        "https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl={}&tl={}&q={}",
+        sl, target_lang, encoded
+    );
+    let backup_resp = client
+        .get(&backup_url)
         .send()
         .await
-        .map_err(|e| format!("Google 翻译请求失败: {e}"))?;
-
-    if !resp.status().is_success() {
-        return Err(format!("Google 翻译返回状态码: {}", resp.status()));
+        .map_err(|_| first_err.clone())?;
+    if !backup_resp.status().is_success() {
+        return Err(first_err);
     }
+    let body: Value = backup_resp.json().await.map_err(|_| first_err.clone())?;
 
-    let body: Value = resp
-        .json()
-        .await
-        .map_err(|e| format!("解析 Google 翻译响应失败: {e}"))?;
-
-    let mut translated = String::new();
-    if let Some(sentences) = body.get(0).and_then(|v| v.as_array()) {
-        for part in sentences {
-            if let Some(seg) = part.get(0).and_then(|v| v.as_str()) {
-                translated.push_str(seg);
+    let (translated, detected_lang) = if let Some(arr) = body.as_array() {
+        if let Some(first) = arr.first() {
+            if let Some(pair) = first.as_array() {
+                let t = pair.first().and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let d = pair.get(1).and_then(|v| v.as_str()).unwrap_or(sl).to_string();
+                (t, d)
+            } else if let Some(s) = first.as_str() {
+                (s.to_string(), sl.to_string())
+            } else {
+                (String::new(), sl.to_string())
             }
+        } else {
+            (String::new(), sl.to_string())
         }
-    }
+    } else {
+        (String::new(), sl.to_string())
+    };
 
     if translated.trim().is_empty() {
-        return Err("Google 翻译未返回有效文本".to_string());
+        return Err(first_err);
     }
-
-    let detected_lang = body
-        .get(2)
-        .and_then(|v| v.as_str())
-        .unwrap_or(sl)
-        .to_string();
 
     Ok(TranslationResult {
         source_text: text.to_string(),
@@ -92,19 +173,12 @@ async fn translate_google(
     })
 }
 
-/// MyMemory 免费翻译接口（免 Key，作为 Google 兜底或可选引擎）
-async fn translate_mymemory(
+async fn request_mymemory_once(
     text: &str,
-    source_lang: &str,
-    target_lang: &str,
-) -> Result<TranslationResult, String> {
-    let client = build_client()?;
-    let sl = normalize_lang_for_mymemory(if source_lang.is_empty() {
-        "auto"
-    } else {
-        source_lang
-    });
-    let tl = normalize_lang_for_mymemory(target_lang);
+    sl: &str,
+    tl: &str,
+) -> Result<(String, String), String> {
+    let client = http_client()?;
     let pair = format!("{}|{}", sl, tl);
     let encoded = urlencoding::encode(text);
     let url = format!(
@@ -132,16 +206,57 @@ async fn translate_mymemory(
         .pointer("/responseData/translatedText")
         .and_then(|v| v.as_str())
         .unwrap_or("")
+        .trim()
         .to_string();
 
-    if translated.trim().is_empty() {
+    if translated.is_empty() || translated.to_uppercase().contains("PLEASE SELECT TWO DISTINCT LANGUAGES") {
         return Err("MyMemory 未返回有效文本".to_string());
     }
 
+    let detected = body
+        .pointer("/responseData/detectedLanguage")
+        .and_then(|v| v.as_str())
+        .unwrap_or(sl)
+        .to_string();
+
+    Ok((translated, detected))
+}
+
+/// MyMemory 免费翻译接口（免 Key，作为 Google 兜底或可选引擎；autodetect 失败时按字符集兜底重试）
+async fn translate_mymemory(
+    text: &str,
+    source_lang: &str,
+    target_lang: &str,
+) -> Result<TranslationResult, String> {
+    let normalized_src = normalize_lang_for_mymemory(if source_lang.is_empty() {
+        "auto"
+    } else {
+        source_lang
+    });
+    let tl = normalize_lang_for_mymemory(target_lang);
+
+    let result = match request_mymemory_once(text, normalized_src, tl).await {
+        Ok(ok) => ok,
+        Err(first_err) if normalized_src == "autodetect" => {
+            let guessed = guess_script_lang(text, tl);
+            if guessed == tl {
+                return Err(first_err);
+            }
+            request_mymemory_once(text, guessed, tl)
+                .await
+                .map_err(|_| first_err)?
+        }
+        Err(err) => return Err(err),
+    };
+
     Ok(TranslationResult {
         source_text: text.to_string(),
-        translated_text: translated,
-        detected_lang: source_lang.to_string(),
+        translated_text: result.0,
+        detected_lang: if result.1 == "autodetect" {
+            source_lang.to_string()
+        } else {
+            result.1
+        },
         target_lang: target_lang.to_string(),
         engine: "mymemory".to_string(),
     })
@@ -158,7 +273,7 @@ async fn translate_openai_text(
         return Err("未配置 API Key，请先在设置中填写 OpenAI 兼容 API Key".to_string());
     }
 
-    let client = build_client()?;
+    let client = http_client()?;
     let base = cfg.ocr_base_url.trim_end_matches('/');
     let url = format!("{}/chat/completions", base);
 
@@ -259,7 +374,7 @@ pub async fn ocr_and_translate_image(
         );
     }
 
-    let client = build_client()?;
+    let client = http_client()?;
     let base = cfg.ocr_base_url.trim_end_matches('/');
     let url = format!("{}/chat/completions", base);
 
