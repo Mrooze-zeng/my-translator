@@ -149,6 +149,28 @@ fn is_ibeam_cursor(cursor: *mut core::ffi::c_void) -> bool {
     unsafe { LoadCursorW(std::ptr::null_mut(), IDC_IBEAM) == cursor }
 }
 
+/// 检测前台窗口是否属于系统截图或常见第三方截图遮罩进程，
+/// 避免在框选截图（如 Win+Shift+S）松开鼠标时误发 Ctrl+C 干扰系统截图剪贴板。
+#[cfg(target_os = "windows")]
+fn is_screenshot_tool_window(hwnd: *mut core::ffi::c_void) -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::GetWindowTextW;
+
+    if hwnd.is_null() {
+        return false;
+    }
+    let mut buf = [0u16; 256];
+    let len = unsafe { GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32) };
+    if len <= 0 {
+        return false;
+    }
+    let title = String::from_utf16_lossy(&buf[..len as usize]).to_ascii_lowercase();
+    title.contains("screen clipping")
+        || title.contains("snipping tool")
+        || title.contains("截图工具")
+        || title.contains("屏幕截图")
+        || title.contains("snipaste")
+}
+
 /// 判断前台窗口是否为 VS Code 等 Electron 代码编辑器（这些编辑器在无选区按 Ctrl+C 会复制整行，
 /// 因此仅在 I-beam 文本光标下才允许触发静默划词，避免拖拽标签栏/分割线/滚动条时误弹悬浮胶囊）。
 #[cfg(target_os = "windows")]
@@ -316,6 +338,13 @@ where
                 let up_cursor = current_cursor_handle();
                 // 跳过调整大小 / 移动 / 禁止等非选区光标拖拽（如 VS Code 分割线、面板边框、滚动条）
                 if down_blocked_cursor || is_resize_or_drag_cursor(up_cursor) {
+                    was_down = is_down;
+                    last_click_up = None;
+                    continue;
+                }
+
+                // 跳过系统截图 / 第三方截图工具框选遮罩，防止干扰剪贴板
+                if is_screenshot_tool_window(fg_hwnd) {
                     was_down = is_down;
                     last_click_up = None;
                     continue;

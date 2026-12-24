@@ -139,8 +139,12 @@ pub fn get_selected_text() -> Result<String, String> {
         }
     }
 
-    // 只有确实发生了复制变化，才恢复原剪贴板内容（避免无意义的重复写入）
-    if changed {
+    let cleaned = sanitize_captured_text(&captured);
+
+    // 只有确实捕获到了非空文本，才恢复原剪贴板内容。
+    // 若期间剪贴板变化但不是文本（例如系统截图 Win+Shift+S 刚写入了新截图），
+    // 绝不回写覆盖旧内容，确保系统截图始终位于剪贴板第一位！
+    if changed && !cleaned.is_empty() {
         if let Some(prev) = previous_text {
             // 仅当原文本与刚捕获的不同时才恢复，减少 Win+V 重复条目
             if prev != captured {
@@ -151,7 +155,6 @@ pub fn get_selected_text() -> Result<String, String> {
         }
     }
 
-    let cleaned = sanitize_captured_text(&captured);
     if cleaned.is_empty() {
         return Err("未检测到选中文本，请先选中文字后再按快捷键".to_string());
     }
