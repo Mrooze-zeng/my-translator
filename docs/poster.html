@@ -136,47 +136,6 @@
         display: block;
       }
 
-      .actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        max-width: 720px;
-        font-size: 13px;
-      }
-
-      .btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 9px 16px;
-        border-radius: 10px;
-        font-size: 13px;
-        font-weight: 600;
-        text-decoration: none;
-        cursor: pointer;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: #141418;
-        color: #e4e4e7;
-        transition: all 0.15s ease;
-      }
-
-      .btn:hover {
-        background: #1c1c22;
-        border-color: rgba(255, 255, 255, 0.22);
-      }
-
-      .btn-primary {
-        background: linear-gradient(135deg, #4f46e5, #3b82f6);
-        border-color: transparent;
-        color: #fff;
-      }
-
-      .btn-primary:hover {
-        opacity: 0.92;
-      }
-
       .share-row {
         display: flex;
         flex-wrap: wrap;
@@ -191,16 +150,25 @@
         margin-right: 2px;
       }
 
-      .btn-sm {
-        padding: 6px 12px;
-        font-size: 12px;
-        border-radius: 8px;
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 14px;
+        border-radius: 9px;
+        font-size: 12.5px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: #141418;
+        color: #e4e4e7;
+        transition: all 0.15s ease;
       }
 
-      .toast {
-        font-size: 12px;
-        color: #6ee7b7;
-        min-height: 18px;
+      .btn:hover {
+        background: #1c1c22;
+        border-color: rgba(255, 255, 255, 0.22);
       }
     </style>
   </head>
@@ -221,26 +189,13 @@
       alt="轻译（Light Translator）官方推广海报：选中就翻译，截图秒懂"
     />
 
-    <div class="actions">
-      <button type="button" id="btn-download-png" class="btn btn-primary">
-        下载高清 PNG（发朋友圈/微博）
-      </button>
-      <a class="btn" id="btn-download-svg" href="poster.svg?v=2" download="light-translator-poster.svg">
-        下载矢量 SVG
-      </a>
-      <button type="button" id="btn-copy-link" class="btn">
-        复制分享链接
-      </button>
-      <a class="btn" id="btn-back" href="./">← 返回官网</a>
-    </div>
-
     <div class="share-row">
       <span class="share-label" id="share-label">分享到：</span>
-      <button type="button" id="btn-native-share" class="btn btn-sm" hidden>
+      <button type="button" id="btn-native-share" class="btn" hidden>
         系统分享
       </button>
       <a
-        class="btn btn-sm"
+        class="btn"
         id="share-x"
         target="_blank"
         rel="noopener"
@@ -249,7 +204,7 @@
         X / Twitter
       </a>
       <a
-        class="btn btn-sm"
+        class="btn"
         id="share-weibo"
         target="_blank"
         rel="noopener"
@@ -257,12 +212,7 @@
       >
         微博
       </a>
-      <a class="btn btn-sm" id="btn-open-svg" href="poster.svg?v=2" target="_blank" rel="noopener">
-        单独打开 SVG
-      </a>
     </div>
-
-    <div id="toast" class="toast" aria-live="polite"></div>
 
     <script>
       (function () {
@@ -274,19 +224,9 @@
             alt: "轻译（Light Translator）官方推广海报：选中就翻译，截图秒懂",
             shareTitle: "轻译（Light Translator）— 选中就翻译，截图秒懂",
             shareText: "免费开源、无需注册、仅约 5 MB，支持 Windows 与 Mac。",
-            dlPng: "下载高清 PNG（发朋友圈/微博）",
-            dlSvg: "下载矢量 SVG",
-            copyLink: "复制分享链接",
-            back: "← 返回官网",
-            backHref: "./",
             shareLabel: "分享到：",
             nativeShare: "系统分享",
             weibo: "微博",
-            openSvg: "单独打开 SVG",
-            copied: "已复制海报分享链接！",
-            copyFail: "请手动复制浏览器地址栏链接",
-            pngDone: "已导出 1080×1440 高清 PNG 海报！",
-            pngFail: "导出失败，请点击「下载矢量 SVG」",
           },
           en: {
             htmlLang: "en",
@@ -294,19 +234,9 @@
             alt: "Light Translator official poster: Select to translate, capture to understand.",
             shareTitle: "Light Translator — Select to translate, capture to understand",
             shareText: "Free, open source, no sign-up, ~5 MB for Windows & macOS.",
-            dlPng: "Download HD PNG",
-            dlSvg: "Download Vector SVG",
-            copyLink: "Copy Share Link",
-            back: "← Back to Site",
-            backHref: "en/",
             shareLabel: "Share:",
             nativeShare: "Share",
             weibo: "Weibo",
-            openSvg: "Open SVG",
-            copied: "Share link copied!",
-            copyFail: "Please copy the URL from your address bar",
-            pngDone: "Exported 1080×1440 HD PNG poster!",
-            pngFail: "Export failed, please use Download Vector SVG",
           },
           ja: {
             htmlLang: "ja",
@@ -314,19 +244,9 @@
             alt: "Light Translator 公式ポスター：選ぶだけで翻訳、スクショで即理解",
             shareTitle: "Light Translator — 選ぶだけで翻訳、スクショで即理解",
             shareText: "無料・オープンソース・登録不要・約 5 MB（Windows / macOS）。",
-            dlPng: "高画質 PNG を保存",
-            dlSvg: "ベクター SVG を保存",
-            copyLink: "共有リンクをコピー",
-            back: "← 公式サイトへ",
-            backHref: "ja/",
             shareLabel: "シェア：",
             nativeShare: "共有",
             weibo: "Weibo",
-            openSvg: "SVG を開く",
-            copied: "共有リンクをコピーしました！",
-            copyFail: "アドレスバーの URL をコピーしてください",
-            pngDone: "1080×1440 PNG ポスターを書き出しました！",
-            pngFail: "書き出しに失敗しました。SVG をご利用ください",
           },
           ko: {
             htmlLang: "ko",
@@ -334,19 +254,9 @@
             alt: "Light Translator 공식 포스터: 선택만 하면 번역, 캡처로 바로 이해",
             shareTitle: "Light Translator — 선택만 하면 번역, 캡처로 바로 이해",
             shareText: "무료 오픈소스·가입 불필요·약 5 MB (Windows / macOS).",
-            dlPng: "고화질 PNG 저장",
-            dlSvg: "벡터 SVG 저장",
-            copyLink: "공유 링크 복사",
-            back: "← 공식 사이트로",
-            backHref: "ko/",
             shareLabel: "공유:",
             nativeShare: "공유",
             weibo: "Weibo",
-            openSvg: "SVG 열기",
-            copied: "공유 링크가 복사되었습니다!",
-            copyFail: "주소창의 링크를 직접 복사해 주세요",
-            pngDone: "1080×1440 PNG 포스터를 저장했습니다!",
-            pngFail: "내보내기에 실패했습니다. SVG를 다운로드해 주세요",
           },
           es: {
             htmlLang: "es",
@@ -354,19 +264,9 @@
             alt: "Póster oficial de Light Translator: selecciona para traducir",
             shareTitle: "Light Translator — Selecciona para traducir al instante",
             shareText: "Gratis, código abierto, sin registro, ~5 MB para Windows y Mac.",
-            dlPng: "Descargar PNG HD",
-            dlSvg: "Descargar SVG",
-            copyLink: "Copiar enlace",
-            back: "← Volver al sitio",
-            backHref: "es/",
             shareLabel: "Compartir:",
             nativeShare: "Compartir",
             weibo: "Weibo",
-            openSvg: "Abrir SVG",
-            copied: "¡Enlace copiado!",
-            copyFail: "Copia la URL de la barra de direcciones",
-            pngDone: "¡Póster PNG 1080×1440 exportado!",
-            pngFail: "Error al exportar, usa Descargar SVG",
           },
           fr: {
             htmlLang: "fr",
@@ -374,19 +274,9 @@
             alt: "Affiche officielle Light Translator : sélectionnez pour traduire",
             shareTitle: "Light Translator — Sélectionnez pour traduire instantanément",
             shareText: "Gratuit, open source, sans compte, ~5 Mo pour Windows et Mac.",
-            dlPng: "Télécharger PNG HD",
-            dlSvg: "Télécharger SVG",
-            copyLink: "Copier le lien",
-            back: "← Retour au site",
-            backHref: "fr/",
             shareLabel: "Partager :",
             nativeShare: "Partager",
             weibo: "Weibo",
-            openSvg: "Ouvrir SVG",
-            copied: "Lien de partage copié !",
-            copyFail: "Veuillez copier l'URL dans la barre d'adresse",
-            pngDone: "Affiche PNG 1080×1440 exportée !",
-            pngFail: "Échec de l'export, utilisez Télécharger SVG",
           },
         };
 
@@ -407,15 +297,6 @@
         }
 
         let currentLang = detectLang();
-        const toast = document.getElementById("toast");
-
-        function showToast(msg) {
-          if (!toast) return;
-          toast.textContent = msg;
-          setTimeout(function () {
-            if (toast.textContent === msg) toast.textContent = "";
-          }, 2600);
-        }
 
         function currentShareUrl() {
           return currentLang === "zh" ? BASE_URL : `${BASE_URL}?lang=${currentLang}`;
@@ -432,17 +313,9 @@
             const el = document.getElementById(id);
             if (el) el.textContent = text;
           };
-          set("btn-download-png", t.dlPng);
-          set("btn-download-svg", t.dlSvg);
-          set("btn-copy-link", t.copyLink);
-          set("btn-back", t.back);
           set("share-label", t.shareLabel);
           set("btn-native-share", t.nativeShare);
           set("share-weibo", t.weibo);
-          set("btn-open-svg", t.openSvg);
-
-          const backEl = document.getElementById("btn-back");
-          if (backEl) backEl.setAttribute("href", t.backHref);
 
           const url = encodeURIComponent(currentShareUrl());
           const msg = encodeURIComponent(`${t.shareTitle} — ${t.shareText}`);
@@ -473,25 +346,6 @@
 
         applyLang(currentLang);
 
-        const copyBtn = document.getElementById("btn-copy-link");
-        if (copyBtn) {
-          copyBtn.addEventListener("click", function () {
-            const t = I18N[currentLang];
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard
-                .writeText(currentShareUrl())
-                .then(function () {
-                  showToast(t.copied);
-                })
-                .catch(function () {
-                  showToast(t.copyFail);
-                });
-            } else {
-              showToast(t.copyFail);
-            }
-          });
-        }
-
         const nativeBtn = document.getElementById("btn-native-share");
         if (nativeBtn && navigator.share) {
           nativeBtn.hidden = false;
@@ -500,30 +354,6 @@
             navigator
               .share({ title: t.shareTitle, text: t.shareText, url: currentShareUrl() })
               .catch(function () {});
-          });
-        }
-
-        const pngBtn = document.getElementById("btn-download-png");
-        if (pngBtn) {
-          pngBtn.addEventListener("click", function () {
-            const t = I18N[currentLang];
-            const img = document.getElementById("poster-img");
-            if (!img) return;
-            const canvas = document.createElement("canvas");
-            canvas.width = 1080;
-            canvas.height = 1440;
-            const ctx = canvas.getContext("2d");
-            if (!ctx) return;
-            try {
-              ctx.drawImage(img, 0, 0, 1080, 1440);
-              const link = document.createElement("a");
-              link.download = "light-translator-poster.png";
-              link.href = canvas.toDataURL("image/png");
-              link.click();
-              showToast(t.pngDone);
-            } catch (_) {
-              showToast(t.pngFail);
-            }
           });
         }
       })();
