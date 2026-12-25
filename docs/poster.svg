@@ -108,7 +108,7 @@
   <g transform="translate(302, 232)">
     <rect width="476" height="44" rx="22" fill="#6366f1" fill-opacity="0.16" stroke="#818cf8" stroke-opacity="0.38" stroke-width="1.5"/>
     <circle cx="28" cy="22" r="5.5" fill="#34d399"/>
-    <text x="48" y="28" class="font" font-size="19" font-weight="600" fill="#c7d2fe">v0.2.29 · Tauri v2 原生构建 · 仅约 5 MB</text>
+    <text x="48" y="28" class="font" font-size="19" font-weight="600" fill="#c7d2fe">v0.2.36 · 免费开源 · 下载即用 · 仅约 5 MB</text>
   </g>
 
   <!-- Headline -->
@@ -117,7 +117,7 @@
     <tspan fill="url(#titleGrad)">Light Translator</tspan>
   </text>
   <text x="540" y="422" text-anchor="middle" class="font" font-size="28" font-weight="500" fill="#cbd5e1">
-    划词即译，截图秒懂 —— 不打断工作流的桌面翻译
+    选中就翻译，截图秒懂 —— 不用注册，打开就能用
   </text>
 
   <!-- Hero Showcase: Pure Vector Translation Popup Card -->
@@ -217,7 +217,7 @@
           </g>
         </g>
       </g>
-      <text x="64" y="38" class="font" font-size="19" font-weight="600" fill="#e4e4e7">Google 免费</text>
+      <text x="64" y="38" class="font" font-size="19" font-weight="600" fill="#e4e4e7">Edge 免费（国内直连）</text>
       <path d="M630 34l6-6 6 6" fill="none" stroke="#a1a1aa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 
       <line x1="0" y1="60" x2="672" y2="60" stroke="#ffffff" stroke-opacity="0.06"/>
@@ -255,8 +255,8 @@
       <rect width="440" height="106" rx="20" fill="#ffffff" fill-opacity="0.045" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.4"/>
       <rect x="22" y="26" width="54" height="54" rx="14" fill="#6366f1" fill-opacity="0.2"/>
       <text x="49" y="61" text-anchor="middle" class="font" font-size="24" fill="#a5b4fc">✦</text>
-      <text x="94" y="49" class="font" font-size="22" font-weight="700" fill="#f8fafc">永久不抢输入框焦点</text>
-      <text x="94" y="77" class="font" font-size="17" fill="#94a3b8">WS_EX_NOACTIVATE · 照常打字删除</text>
+      <text x="94" y="49" class="font" font-size="22" font-weight="700" fill="#f8fafc">划词就能译，不影响打字</text>
+      <text x="94" y="77" class="font" font-size="17" fill="#94a3b8">选字弹出小图标 · 滚轮滚动自动收起</text>
     </g>
 
     <!-- Card 2 -->
@@ -265,8 +265,8 @@
       <rect x="22" y="26" width="54" height="54" rx="14" fill="#6366f1" fill-opacity="0.2"/>
       <path d="M49 38l11 4.5v8.5c0 7-5 12-11 14.5-6-2.5-11-7.5-11-14.5v-8.5z" fill="none" stroke="#a5b4fc" stroke-width="2.2" stroke-linejoin="round"/>
       <path d="M44.5 52l3.5 3.5 6.5-7" fill="none" stroke="#a5b4fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="94" y="49" class="font" font-size="22" font-weight="700" fill="#f8fafc">剪贴板零哨兵保护</text>
-      <text x="94" y="77" class="font" font-size="17" fill="#94a3b8">Win+V 历史无垃圾 · 完整备份截图</text>
+      <text x="94" y="49" class="font" font-size="22" font-weight="700" fill="#f8fafc">复制记录随时找回</text>
+      <text x="94" y="77" class="font" font-size="17" fill="#94a3b8">按 Alt+V 找文字和图片 · 支持双屏</text>
     </g>
 
     <!-- Card 3 -->
@@ -275,8 +275,8 @@
       <rect x="22" y="26" width="54" height="54" rx="14" fill="#6366f1" fill-opacity="0.2"/>
       <rect x="36" y="41" width="26" height="24" rx="5" fill="none" stroke="#a5b4fc" stroke-width="2.2"/>
       <circle cx="49" cy="53" r="5" fill="none" stroke="#a5b4fc" stroke-width="2.2"/>
-      <text x="94" y="49" class="font" font-size="22" font-weight="700" fill="#f8fafc">截图编辑 · 马赛克打码</text>
-      <text x="94" y="77" class="font" font-size="17" fill="#94a3b8">移动选区 · 重选重置画板 · 标注打码</text>
+      <text x="94" y="49" class="font" font-size="22" font-weight="700" fill="#f8fafc">截图认字翻译 · 打码标注</text>
+      <text x="94" y="77" class="font" font-size="17" fill="#94a3b8">画框箭头马赛克 · 一键识别外文</text>
     </g>
 
     <!-- Card 4 -->
@@ -284,8 +284,8 @@
       <rect width="440" height="106" rx="20" fill="#ffffff" fill-opacity="0.045" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.4"/>
       <rect x="22" y="26" width="54" height="54" rx="14" fill="#6366f1" fill-opacity="0.2"/>
       <path d="M59 49a10 10 0 1 0-2.5 9M59 42v7h-7" fill="none" stroke="#a5b4fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="94" y="49" class="font" font-size="22" font-weight="700" fill="#f8fafc">多语言离线 OCR · 热更新</text>
-      <text x="94" y="77" class="font" font-size="17" fill="#94a3b8">放大锐化去空格 · 系统语言包切换</text>
+      <text x="94" y="49" class="font" font-size="22" font-weight="700" fill="#f8fafc">国内直连可用 · 自动更新</text>
+      <text x="94" y="77" class="font" font-size="17" fill="#94a3b8">无需申请密钥 · 有新版安静提醒</text>
     </g>
   </g>
 
@@ -295,7 +295,7 @@
   <g transform="translate(88, 1368)">
     <rect width="98" height="34" rx="9" fill="#34d399" fill-opacity="0.14" stroke="#34d399" stroke-opacity="0.34" stroke-width="1.2"/>
     <text x="49" y="23" text-anchor="middle" class="font" font-size="16" font-weight="700" fill="#6ee7b7">开源免费</text>
-    <text x="118" y="23" class="font" font-size="19" fill="#94a3b8">Windows 10 / 11</text>
+    <text x="118" y="23" class="font" font-size="19" fill="#94a3b8">Windows / Mac（M 系列 &amp; Intel）</text>
   </g>
 
   <text x="992" y="1391" text-anchor="end" class="mono" font-size="20" font-weight="600" fill="#c7d2fe">mrooze-zeng.github.io/yikra</text>
