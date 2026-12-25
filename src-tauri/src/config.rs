@@ -8,6 +8,8 @@ use tauri::{AppHandle, Manager};
 pub struct AppConfig {
     pub selection_shortcut: String,
     pub screenshot_shortcut: String,
+    #[serde(default = "default_clipboard_shortcut")]
+    pub clipboard_shortcut: String,
     pub source_lang: String,
     pub target_lang: String,
     pub text_engine: String, // "google" | "mymemory" | "openai"
@@ -40,6 +42,10 @@ fn default_ui_lang() -> String {
     "auto".to_string()
 }
 
+fn default_clipboard_shortcut() -> String {
+    "Alt+V".to_string()
+}
+
 fn default_ocr_engine() -> String {
     "offline".to_string()
 }
@@ -65,6 +71,7 @@ impl Default for AppConfig {
         Self {
             selection_shortcut: "Alt+D".to_string(),
             screenshot_shortcut: "Alt+S".to_string(),
+            clipboard_shortcut: default_clipboard_shortcut(),
             source_lang: "auto".to_string(),
             target_lang: "zh-CN".to_string(),
             text_engine: "google".to_string(),

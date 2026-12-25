@@ -247,7 +247,7 @@ export default function SettingsTab({
             {t("shortcuts_title")}
           </h2>
               <p className="mb-4 text-xs text-slate-400">{t(macOS ? "shortcuts_desc_mac" : "shortcuts_desc")}</p>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
                 {t("shortcut_selection")}
@@ -283,6 +283,26 @@ export default function SettingsTab({
                   onChangeConfig({
                     ...config,
                     screenshotShortcut: normalizeShortcutInput(e.target.value, macOS),
+                  })
+                }
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-sm tracking-wide text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
+                {t("shortcut_clipboard")}
+              </span>
+              <input
+                value={formatShortcut(config.clipboardShortcut || "Alt+V", macOS)}
+                placeholder={macOS ? "⌥ + V" : "Alt+V"}
+                aria-label={t("shortcut_clipboard")}
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                onChange={(e) =>
+                  onChangeConfig({
+                    ...config,
+                    clipboardShortcut: normalizeShortcutInput(e.target.value, macOS),
                   })
                 }
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-sm tracking-wide text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"

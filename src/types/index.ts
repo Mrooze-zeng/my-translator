@@ -4,6 +4,7 @@ export type UiLangMode = "auto" | "zh-CN" | "en" | "ja" | "ko" | "es" | "fr";
 export interface AppConfig {
   selectionShortcut: string;
   screenshotShortcut: string;
+  clipboardShortcut: string;
   sourceLang: string;
   targetLang: string;
   textEngine: "google" | "mymemory" | "openai";

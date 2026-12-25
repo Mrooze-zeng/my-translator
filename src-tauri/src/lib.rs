@@ -346,6 +346,39 @@ fn register_shortcuts(app: &AppHandle, cfg: &AppConfig) -> Result<(), String> {
         .map_err(|e| format!("注册划词快捷键失败: {e}"))?;
     }
 
+fn toggle_clipboard_popup(app: AppHandle) {
+    let Some(win) = app.get_webview_window("clipboard_popup") else {
+        return;
+    };
+    if win.is_visible().unwrap_or(false) {
+        let _ = win.hide();
+        return;
+    }
+
+    if let Ok(pos) = app.cursor_position() {
+        let (x, y) = if let Ok(Some(monitor)) = win.current_monitor() {
+            let scale = monitor.scale_factor();
+            let mon_pos = monitor.position();
+            let mon_size = monitor.size();
+            let w = 360.0 * scale;
+            let h = 440.0 * scale;
+            let min_x = mon_pos.x as f64 + 10.0;
+            let max_x = (mon_pos.x as f64 + mon_size.width as f64 - w - 10.0).max(min_x);
+            let min_y = mon_pos.y as f64 + 10.0;
+            let max_y = (mon_pos.y as f64 + mon_size.height as f64 - h - 48.0).max(min_y);
+            ((pos.x - w / 2.0).clamp(min_x, max_x), (pos.y + 12.0).clamp(min_y, max_y))
+        } else {
+            (pos.x, pos.y)
+        };
+        let _ = win.set_position(PhysicalPosition::new(x as i32, y as i32));
+    }
+
+    let items = load_clipboard_history(&app);
+    let _ = app.emit("clipboard-history-updated", &items);
+    let _ = win.show();
+    let _ = win.set_focus();
+}
+
     if !cfg.screenshot_shortcut.trim().is_empty() {
         let sc: Shortcut = cfg
             .screenshot_shortcut
@@ -358,6 +391,20 @@ fn register_shortcuts(app: &AppHandle, cfg: &AppConfig) -> Result<(), String> {
             }
         })
         .map_err(|e| format!("注册截图快捷键失败: {e}"))?;
+    }
+
+    if !cfg.clipboard_shortcut.trim().is_empty() {
+        let sc: Shortcut = cfg
+            .clipboard_shortcut
+            .parse()
+            .map_err(|e| format!("剪贴板快捷键格式无效 ({}): {e}", cfg.clipboard_shortcut))?;
+        let app_clone = app.clone();
+        gs.on_shortcut(sc, move |_app, _shortcut, event| {
+            if event.state == ShortcutState::Pressed {
+                toggle_clipboard_popup(app_clone.clone());
+            }
+        })
+        .map_err(|e| format!("注册剪贴板快捷键失败: {e}"))?;
     }
 
     Ok(())
@@ -509,6 +556,26 @@ fn set_clipboard_watch_enabled_cmd(
     save_config(&app, &cfg)?;
     let _ = app.emit("config-updated", cfg.clone());
     Ok(cfg)
+}
+
+#[tauri::command]
+fn hide_clipboard_popup_cmd(app: AppHandle) {
+    if let Some(win) = app.get_webview_window("clipboard_popup") {
+        let _ = win.hide();
+    }
+}
+
+#[tauri::command]
+fn paste_clipboard_item_cmd(app: AppHandle, id: String) -> Result<(), String> {
+    restore_item_to_clipboard(&app, &id)?;
+    if let Some(win) = app.get_webview_window("clipboard_popup") {
+        let _ = win.hide();
+    }
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(80)).await;
+        let _ = tokio::task::spawn_blocking(trigger_paste).await;
+    });
+    Ok(())
 }
 
 #[tauri::command]
@@ -958,7 +1025,7 @@ pub fn run() {
             let _ = tray_builder.build(app)?;
 
             // 启动时确保辅助窗口全部隐藏，避免 macOS 下误弹出截图或悬浮窗口
-            for label in ["screenshot", "popup", "toolbar"] {
+            for label in ["screenshot", "popup", "toolbar", "clipboard_popup"] {
                 if let Some(w) = app.get_webview_window(label) {
                     let _ = w.hide();
                 }
@@ -991,6 +1058,8 @@ pub fn run() {
             remove_clipboard_item_cmd,
             clear_all_clipboard_history_cmd,
             set_clipboard_watch_enabled_cmd,
+            hide_clipboard_popup_cmd,
+            paste_clipboard_item_cmd,
             start_screenshot_cmd,
             cancel_screenshot_cmd,
             capture_screen_for_overlay,

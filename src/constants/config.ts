@@ -3,6 +3,7 @@ import { AppConfig } from "../types";
 export const DEFAULT_CONFIG: AppConfig = {
   selectionShortcut: "Alt+D",
   screenshotShortcut: "Alt+S",
+  clipboardShortcut: "Alt+V",
   sourceLang: "auto",
   targetLang: "zh-CN",
   textEngine: "google",

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Light Translator",
-  "version": "0.2.22",
+  "version": "0.2.23",
   "identifier": "com.yikra.translator",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -50,6 +50,19 @@
         "alwaysOnTop": true,
         "skipTaskbar": true,
         "resizable": true,
+        "visible": false
+      },
+      {
+        "label": "clipboard_popup",
+        "title": "剪贴板历史",
+        "width": 360,
+        "height": 440,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
         "visible": false
       },
       {
