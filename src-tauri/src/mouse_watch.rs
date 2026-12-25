@@ -1,6 +1,89 @@
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, OnceLock};
 use tauri::AppHandle;
+
+#[cfg(target_os = "windows")]
+#[derive(Clone, Copy)]
+struct ToolbarAnchor {
+    hwnd: isize,
+    win_left: i32,
+    win_top: i32,
+    toolbar_x: i32,
+    toolbar_y: i32,
+}
+
+#[cfg(target_os = "windows")]
+fn toolbar_anchor_store() -> &'static Mutex<Option<ToolbarAnchor>> {
+    static STORE: OnceLock<Mutex<Option<ToolbarAnchor>>> = OnceLock::new();
+    STORE.get_or_init(|| Mutex::new(None))
+}
+
+/// 记录悬浮胶囊弹出时的前景源窗口位置，用于后续拖动源窗口时实时跟随移动。
+#[cfg(target_os = "windows")]
+pub fn capture_toolbar_anchor(toolbar_x: i32, toolbar_y: i32) {
+    use windows_sys::Win32::Foundation::RECT;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowRect};
+
+    let hwnd = unsafe { GetForegroundWindow() };
+    if hwnd.is_null() {
+        return;
+    }
+    let mut rect = RECT {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+    };
+    if unsafe { GetWindowRect(hwnd, &mut rect) != 0 } {
+        if let Ok(mut guard) = toolbar_anchor_store().lock() {
+            *guard = Some(ToolbarAnchor {
+                hwnd: hwnd as isize,
+                win_left: rect.left,
+                win_top: rect.top,
+                toolbar_x,
+                toolbar_y,
+            });
+        }
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn capture_toolbar_anchor(_toolbar_x: i32, _toolbar_y: i32) {}
+
+#[cfg(target_os = "windows")]
+pub fn clear_toolbar_anchor() {
+    if let Ok(mut guard) = toolbar_anchor_store().lock() {
+        *guard = None;
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn clear_toolbar_anchor() {}
+
+#[cfg(target_os = "windows")]
+fn is_on_window_caption(hwnd: *mut core::ffi::c_void, pt: windows_sys::Win32::Foundation::POINT) -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SendMessageTimeoutW, HTCAPTION, SMTO_ABORTIFHUNG, WM_NCHITTEST,
+    };
+
+    if hwnd.is_null() {
+        return false;
+    }
+    let lparam = ((pt.y as i16 as u16 as usize) << 16) | (pt.x as i16 as u16 as usize);
+    let mut result: usize = 0;
+    let ok = unsafe {
+        SendMessageTimeoutW(
+            hwnd,
+            WM_NCHITTEST,
+            0,
+            lparam as isize,
+            SMTO_ABORTIFHUNG,
+            20,
+            &mut result,
+        )
+    };
+    ok != 0 && result as i32 == HTCAPTION as i32
+}
 
 /// 全局划词自动监听控制器。
 pub struct MouseWatchState {
@@ -282,13 +365,84 @@ where
             let is_down = unsafe { (GetAsyncKeyState(VK_LBUTTON as i32) as u16) & 0x8000 != 0 };
 
             if toolbar_visible {
-                if should_dismiss_toolbar_on_key()
-                    || (is_down && !was_down && got_pos && !is_point_inside_toolbar(&app, pt))
+                let mut should_hide = should_dismiss_toolbar_on_key();
+
+                let anchor = toolbar_anchor_store().lock().ok().and_then(|g| *g);
+                if !should_hide {
+                    if let Some(a) = anchor {
+                        use windows_sys::Win32::Foundation::RECT;
+                        use windows_sys::Win32::UI::WindowsAndMessaging::{
+                            GetWindowRect, IsIconic, IsWindow,
+                        };
+                        let hwnd = a.hwnd as *mut core::ffi::c_void;
+                        let fg_hwnd = unsafe { GetForegroundWindow() };
+                        let mut fg_pid = 0u32;
+                        if !fg_hwnd.is_null() {
+                            unsafe {
+                                GetWindowThreadProcessId(fg_hwnd, &mut fg_pid);
+                            }
+                        }
+
+                        if unsafe { IsWindow(hwnd) == 0 || IsIconic(hwnd) != 0 }
+                            || (!fg_hwnd.is_null() && fg_hwnd != hwnd && fg_pid != current_pid)
+                        {
+                            should_hide = true;
+                        } else {
+                            let mut rect = RECT {
+                                left: 0,
+                                top: 0,
+                                right: 0,
+                                bottom: 0,
+                            };
+                            if unsafe { GetWindowRect(hwnd, &mut rect) != 0 } {
+                                let dx = rect.left - a.win_left;
+                                let dy = rect.top - a.win_top;
+                                if dx != 0 || dy != 0 {
+                                    let new_x = a.toolbar_x + dx;
+                                    let new_y = a.toolbar_y + dy;
+                                    if let Some(toolbar) = app.get_webview_window("toolbar") {
+                                        let _ = toolbar.set_position(
+                                            tauri::PhysicalPosition::new(new_x, new_y),
+                                        );
+                                    }
+                                    if let Ok(mut guard) = toolbar_anchor_store().lock() {
+                                        *guard = Some(ToolbarAnchor {
+                                            hwnd: a.hwnd,
+                                            win_left: rect.left,
+                                            win_top: rect.top,
+                                            toolbar_x: new_x,
+                                            toolbar_y: new_y,
+                                        });
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 点击胶囊外部时自动隐藏（但按住源窗口标题栏拖动窗口时保留胶囊以继续跟随）
+                if !should_hide
+                    && is_down
+                    && !was_down
+                    && got_pos
+                    && !is_point_inside_toolbar(&app, pt)
                 {
+                    let dragging_caption = anchor
+                        .map(|a| is_on_window_caption(a.hwnd as *mut core::ffi::c_void, pt))
+                        .unwrap_or(false);
+                    if !dragging_caption {
+                        should_hide = true;
+                    }
+                }
+
+                if should_hide {
                     if let Some(toolbar) = app.get_webview_window("toolbar") {
                         let _ = toolbar.hide();
                     }
+                    clear_toolbar_anchor();
                 }
+            } else {
+                clear_toolbar_anchor();
             }
 
             if !enabled.load(Ordering::Relaxed) {
