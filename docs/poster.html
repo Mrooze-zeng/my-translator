@@ -323,10 +323,10 @@
             "划词就能译，不影响打字": "Select to Translate",
             "选字弹出小图标 · 滚轮滚动自动收起": "Keep typing · Auto-hide on scroll",
             "复制记录随时找回": "Clipboard History",
-            "按 Alt+V 找文字和图片 · 支持双屏": "Alt+V for text & images · Dual-screen",
-            "截图认字翻译 · 打码标注": "Screenshot OCR & Markup",
-            "画框箭头马赛克 · 一键识别外文": "Annotate, blur & translate instantly",
-            "国内直连可用 · 自动更新": "Fast & Auto-Updating",
+            "按 Alt+V 找文字和图片 · 支持双屏": "Alt+V for text &amp; images · Dual-screen",
+            "截图认字翻译 · 打码标注": "Screenshot OCR &amp; Markup",
+            "画框箭头马赛克 · 一键识别外文": "Annotate, blur &amp; translate instantly",
+            "国内直连可用 · 自动更新": "Fast &amp; Auto-Updating",
             "无需申请密钥 · 有新版安静提醒": "No API key needed · Quiet updates",
             "开源免费": "FREE",
             "Windows / Mac（M 系列 &amp; Intel）": "Windows / macOS (M-series &amp; Intel)",
@@ -450,7 +450,8 @@
               if (currentLang !== lang) return;
               let out = svg;
               Object.keys(dict).forEach(function (src) {
-                out = out.split(src).join(dict[src]);
+                const safeVal = dict[src].replace(/&(?!amp;|lt;|gt;|quot;|#)/g, "&amp;");
+                out = out.split(src).join(safeVal);
               });
               const blob = new Blob([out], { type: "image/svg+xml;charset=utf-8" });
               const nextUrl = URL.createObjectURL(blob);
