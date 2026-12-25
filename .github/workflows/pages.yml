@@ -5,7 +5,10 @@ on:
     branches: ["main"]
     paths:
       - "docs/**"
+      - "package.json"
       - ".github/workflows/pages.yml"
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -26,6 +29,37 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Sync version into static docs
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const rawTag = (process.env.RELEASE_TAG || "").trim();
+            const pkgVer = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
+            const ver = (rawTag ? rawTag.replace(/^v/, "") : pkgVer).trim();
+            if (!/^\d+\.\d+\.\d+$/.test(ver)) process.exit(0);
+            const tag = "v" + ver;
+            const targets = [
+              "docs/index.html",
+              "docs/en/index.html",
+              "docs/ja/index.html",
+              "docs/ko/index.html",
+              "docs/es/index.html",
+              "docs/fr/index.html",
+              "docs/poster.svg",
+            ];
+            for (const f of targets) {
+              if (!fs.existsSync(f)) continue;
+              let s = fs.readFileSync(f, "utf8");
+              s = s.replace(/"softwareVersion"\s*:\s*"[^"]+"/g, `"softwareVersion": "${ver}"`);
+              s = s.replace(/v\d+\.\d+\.\d+/g, tag);
+              fs.writeFileSync(f, s, "utf8");
+            }
+            console.log("Synced docs version to", tag);
+          '
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

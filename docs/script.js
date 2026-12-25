@@ -98,7 +98,7 @@
     });
   });
   // 动态同步 GitHub Latest Release 版本号、精确系统包直链与 macOS 芯片选择弹窗
-  const VERSION_CACHE_KEY = "lt-latest-release-v3";
+  const VERSION_CACHE_KEY = "lt-latest-release-v4";
   const RELEASES_BASE = "https://github.com/Mrooze-zeng/yikra/releases";
   const VERSION_RE = /v\d+\.\d+\.\d+/g;
 
@@ -455,7 +455,7 @@
     const cachedRaw = sessionStorage.getItem(VERSION_CACHE_KEY);
     if (cachedRaw) {
       const cached = JSON.parse(cachedRaw);
-      if (cached && cached.tag && Date.now() - cached.ts < 10 * 60 * 1000) {
+      if (cached && cached.tag && Date.now() - cached.ts < 60 * 1000) {
         applyReleaseInfo(cached);
       } else {
         throw new Error("expired");
@@ -465,6 +465,7 @@
     }
   } catch (_) {
     fetch("https://api.github.com/repos/Mrooze-zeng/yikra/releases/latest", {
+      cache: "no-store",
       headers: { Accept: "application/vnd.github+json" },
     })
       .then((res) => (res.ok ? res.json() : null))
