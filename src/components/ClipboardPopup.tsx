@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { ClipboardList, Search, Trash2, X } from "lucide-react";
+import { ClipboardList, GripHorizontal, Search, Trash2, X } from "lucide-react";
 import { ClipboardHistoryItem } from "../types";
 import { useI18n } from "../i18n";
 import { evictClipboardImageCache } from "../hooks/useClipboardImage";
@@ -18,6 +18,31 @@ export default function ClipboardPopup() {
   const [selectedIdx, setSelectedIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const blurTimerRef = useRef<number | null>(null);
+  const draggingRef = useRef(false);
+
+  const clearBlurTimer = () => {
+    if (blurTimerRef.current !== null) {
+      window.clearTimeout(blurTimerRef.current);
+      blurTimerRef.current = null;
+    }
+  };
+
+  const handleStartDrag = (e: React.MouseEvent) => {
+    if (e.button !== 0) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("button, input, textarea, select, a")) return;
+    draggingRef.current = true;
+    clearBlurTimer();
+    getCurrentWindow()
+      .startDragging()
+      .catch(() => {})
+      .finally(() => {
+        window.setTimeout(() => {
+          draggingRef.current = false;
+        }, 180);
+      });
+  };
 
   const loadItems = () => {
     invoke<ClipboardHistoryItem[]>("get_clipboard_history_cmd")
@@ -45,12 +70,25 @@ export default function ClipboardPopup() {
       win
         .onFocusChanged(({ payload: focused }) => {
           if (focused) {
+            clearBlurTimer();
             setQuery("");
             setSelectedIdx(0);
             loadItems();
             window.setTimeout(() => inputRef.current?.focus(), 20);
           } else {
-            invoke("hide_clipboard_popup_cmd").catch(() => {});
+            clearBlurTimer();
+            blurTimerRef.current = window.setTimeout(async () => {
+              blurTimerRef.current = null;
+              if (draggingRef.current) return;
+              try {
+                const stillFocused = await win.isFocused();
+                if (!stillFocused) {
+                  await invoke("hide_clipboard_popup_cmd");
+                }
+              } catch {
+                invoke("hide_clipboard_popup_cmd").catch(() => {});
+              }
+            }, 120);
           }
         })
         .then((fn) => {
@@ -61,6 +99,7 @@ export default function ClipboardPopup() {
     }
 
     return () => {
+      clearBlurTimer();
       if (unlistenUpdate) unlistenUpdate();
       if (unlistenFocus) unlistenFocus();
     };
@@ -121,16 +160,21 @@ export default function ClipboardPopup() {
       onKeyDown={handleKeyDown}
     >
       {/* 头部标题与搜索框 */}
-      <div className="border-b border-black/5 px-3 pt-3 pb-2.5 dark:border-white/10">
-        <div className="mb-2 flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200">
+      <div className="border-b border-black/5 px-3 pt-2.5 pb-2.5 dark:border-white/10">
+        <div
+          data-tauri-drag-region
+          onMouseDown={handleStartDrag}
+          className="mb-2 flex cursor-move items-center justify-between"
+        >
+          <div className="pointer-events-none flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200">
             <ClipboardList className="h-3.5 w-3.5 text-indigo-500" />
             {t("nav_clipboard")}
           </div>
+          <GripHorizontal className="pointer-events-none h-3.5 w-3.5 text-slate-300 dark:text-neutral-600" />
           <button
             type="button"
             onClick={() => invoke("hide_clipboard_popup_cmd").catch(() => {})}
-            className="rounded-md p-1 text-slate-400 transition hover:bg-black/5 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-neutral-200"
+            className="cursor-pointer rounded-md p-1 text-slate-400 transition hover:bg-black/5 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-neutral-200"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -237,10 +281,14 @@ export default function ClipboardPopup() {
         )}
       </div>
 
-      {/* 底部快捷键提示 */}
-      <div className="flex items-center justify-between border-t border-black/5 px-3 py-1.5 text-[10px] text-slate-400 dark:border-white/10 dark:text-neutral-500">
-        <span>↑↓ · Enter · Esc</span>
-        <span>{filtered.length}</span>
+      {/* 底部快捷键提示（支持拖拽移动窗口） */}
+      <div
+        data-tauri-drag-region
+        onMouseDown={handleStartDrag}
+        className="flex cursor-move items-center justify-between border-t border-black/5 px-3 py-1.5 text-[10px] text-slate-400 dark:border-white/10 dark:text-neutral-500"
+      >
+        <span className="pointer-events-none">↑↓ · Enter · Esc</span>
+        <span className="pointer-events-none">{filtered.length}</span>
       </div>
     </div>
   );

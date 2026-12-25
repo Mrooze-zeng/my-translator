@@ -1045,6 +1045,22 @@ pub fn run() {
                 });
             }
 
+            // 剪贴板浮窗失去聚焦时自动隐藏（延迟二次确认避免拖拽瞬间误关闭）
+            if let Some(clip_win) = app.get_webview_window("clipboard_popup") {
+                let clip_clone = clip_win.clone();
+                clip_win.on_window_event(move |event| {
+                    if let WindowEvent::Focused(false) = event {
+                        let w = clip_clone.clone();
+                        tauri::async_runtime::spawn(async move {
+                            tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+                            if w.is_visible().unwrap_or(false) && !w.is_focused().unwrap_or(false) {
+                                let _ = w.hide();
+                            }
+                        });
+                    }
+                });
+            }
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
