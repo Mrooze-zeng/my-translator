@@ -58,14 +58,20 @@
     <circle cx="22" cy="64" r="6.5" fill="none" stroke="#a1a1aa" stroke-width="1.6"/>
     <path d="M22 60.5V64l2.5 1.5" fill="none" stroke="#a1a1aa" stroke-width="1.5" stroke-linecap="round"/>
 
-    <text x="42" y="113" class="f" font-size="14" font-weight="500" fill="#a1a1aa">偏好设置</text>
-    <circle cx="22" cy="108" r="5" fill="none" stroke="#a1a1aa" stroke-width="1.6"/>
-    <circle cx="22" cy="108" r="1.8" fill="#a1a1aa"/>
+    <g transform="translate(15, 100)" fill="none" stroke="#a1a1aa" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2" y="3" width="10" height="12" rx="2"/>
+      <rect x="4.5" y="1" width="5" height="3.2" rx="0.9" fill="#18181b"/>
+    </g>
+    <text x="42" y="113" class="f" font-size="14" font-weight="500" fill="#a1a1aa">剪贴板历史</text>
 
-    <text x="42" y="157" class="f" font-size="14" font-weight="500" fill="#a1a1aa">关于 / 反馈</text>
-    <circle cx="22" cy="152" r="6.5" fill="none" stroke="#a1a1aa" stroke-width="1.6"/>
-    <line x1="22" y1="151" x2="22" y2="155.5" stroke="#a1a1aa" stroke-width="1.6" stroke-linecap="round"/>
-    <circle cx="22" cy="148.5" r="0.9" fill="#a1a1aa"/>
+    <text x="42" y="157" class="f" font-size="14" font-weight="500" fill="#a1a1aa">偏好设置</text>
+    <circle cx="22" cy="152" r="5" fill="none" stroke="#a1a1aa" stroke-width="1.6"/>
+    <circle cx="22" cy="152" r="1.8" fill="#a1a1aa"/>
+
+    <text x="42" y="201" class="f" font-size="14" font-weight="500" fill="#a1a1aa">关于 / 反馈</text>
+    <circle cx="22" cy="196" r="6.5" fill="none" stroke="#a1a1aa" stroke-width="1.6"/>
+    <line x1="22" y1="195" x2="22" y2="199.5" stroke="#a1a1aa" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="22" cy="192.5" r="0.9" fill="#a1a1aa"/>
   </g>
 
   <!-- Sidebar Bottom Quick Panel -->
@@ -99,7 +105,7 @@
     <path d="M226 20l4 4 4-4" fill="none" stroke="#a1a1aa" stroke-width="1.6" stroke-linecap="round"/>
 
     <rect x="424" y="0" width="186" height="42" rx="12" fill="#18181b" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1"/>
-    <text x="440" y="26" class="f" font-size="13" font-weight="500" fill="#d4d4d8">Google 免费（兜底）</text>
+    <text x="440" y="26" class="f" font-size="13" font-weight="500" fill="#d4d4d8">Edge 免费（国内直连）</text>
     <path d="M590 20l4 4 4-4" fill="none" stroke="#a1a1aa" stroke-width="1.6" stroke-linecap="round"/>
 
     <rect x="620" y="0" width="98" height="42" rx="12" fill="#4f46e5"/>
@@ -117,7 +123,7 @@
     <text x="330" y="551" text-anchor="end" class="f" font-size="11.5" fill="#71717a">Ctrl + Enter 翻译</text>
 
     <rect x="368" y="0" width="350" height="568" rx="18" fill="#18181b" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1"/>
-    <text x="388" y="34" class="f" font-size="12" font-weight="600" fill="#71717a">译文 · Google 免费</text>
+    <text x="388" y="34" class="f" font-size="12" font-weight="600" fill="#71717a">译文 · Edge 免费</text>
     <text x="388" y="72" class="f" font-size="16" font-weight="500" fill="#f4f4f5">指尖轻触，畅享无缝翻译，</text>
     <text x="388" y="98" class="f" font-size="16" font-weight="500" fill="#f4f4f5">绝不抢夺输入框焦点。</text>
     <line x1="388" y1="528" x2="698" y2="528" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>
