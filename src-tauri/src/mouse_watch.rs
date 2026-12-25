@@ -53,14 +53,11 @@ pub fn capture_toolbar_anchor(toolbar_x: i32, toolbar_y: i32) {
 pub fn capture_toolbar_anchor(_toolbar_x: i32, _toolbar_y: i32) {}
 
 #[cfg(target_os = "windows")]
-pub fn clear_toolbar_anchor() {
+fn clear_toolbar_anchor() {
     if let Ok(mut guard) = toolbar_anchor_store().lock() {
         *guard = None;
     }
 }
-
-#[cfg(not(target_os = "windows"))]
-pub fn clear_toolbar_anchor() {}
 
 #[cfg(target_os = "windows")]
 static WHEEL_SCROLLED: AtomicBool = AtomicBool::new(false);
