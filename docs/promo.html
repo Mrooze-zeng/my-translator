@@ -122,7 +122,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: 5% 6%;
+        padding: 4% 5%;
         opacity: 0;
         transform: translateY(20px) scale(0.98);
         transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
@@ -137,11 +137,11 @@
       }
 
       .logo-box {
-        width: clamp(68px, 10vw, 112px);
-        height: clamp(68px, 10vw, 112px);
+        width: clamp(84px, 12vw, 138px);
+        height: clamp(84px, 12vw, 138px);
         border-radius: 26%;
-        filter: drop-shadow(0 18px 36px rgba(79, 70, 229, 0.5));
-        margin-bottom: 18px;
+        filter: drop-shadow(0 18px 36px rgba(79, 70, 229, 0.55));
+        margin-bottom: 22px;
       }
 
       .scene.active .logo-box {
@@ -154,11 +154,11 @@
       }
 
       .hero-title {
-        font-size: clamp(28px, 4.8vw, 56px);
+        font-size: clamp(34px, 6.2vw, 72px);
         font-weight: 800;
         letter-spacing: -0.025em;
         text-align: center;
-        line-height: 1.16;
+        line-height: 1.14;
       }
 
       .grad {
@@ -169,8 +169,8 @@
       }
 
       .hero-sub {
-        margin-top: 12px;
-        font-size: clamp(13px, 1.8vw, 21px);
+        margin-top: 16px;
+        font-size: clamp(16px, 2.3vw, 28px);
         color: #cbd5e1;
         text-align: center;
       }
@@ -198,34 +198,34 @@
 
       .scene-split {
         flex-direction: row;
-        gap: 5%;
+        gap: 4%;
         align-items: center;
         justify-content: space-between;
       }
 
       .copy-col {
-        flex: 0 0 40%;
+        flex: 0 0 42%;
       }
 
       .copy-col .step-badge {
-        font-size: clamp(10px, 1.1vw, 13px);
+        font-size: clamp(12px, 1.4vw, 18px);
         font-weight: 700;
         letter-spacing: 0.08em;
         color: #818cf8;
-        margin-bottom: 8px;
+        margin-bottom: 12px;
       }
 
       .copy-col h2 {
-        font-size: clamp(20px, 3vw, 36px);
+        font-size: clamp(26px, 4vw, 50px);
         font-weight: 800;
-        line-height: 1.2;
-        margin-bottom: 10px;
+        line-height: 1.18;
+        margin-bottom: 14px;
       }
 
       .copy-col p {
-        font-size: clamp(12px, 1.35vw, 16px);
-        line-height: 1.6;
-        color: #a1a1aa;
+        font-size: clamp(14px, 1.8vw, 22px);
+        line-height: 1.62;
+        color: #cbd5e1;
       }
 
       .demo-col {
@@ -238,12 +238,12 @@
 
       .mock-card {
         width: 100%;
-        max-width: 480px;
-        border-radius: 18px;
+        max-width: 680px;
+        border-radius: 22px;
         background: #14161e;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-        padding: 18px 20px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.58);
+        padding: 26px 28px;
         position: relative;
       }
 
@@ -260,7 +260,7 @@
       }
 
       .hl-text {
-        font-size: clamp(12px, 1.4vw, 16px);
+        font-size: clamp(15px, 1.9vw, 24px);
         line-height: 1.65;
         color: #cbd5e1;
       }
@@ -311,12 +311,12 @@
       }
 
       .trans-box {
-        margin-top: 14px;
-        padding: 12px 14px;
-        border-radius: 12px;
-        background: rgba(79, 70, 229, 0.14);
-        border: 1px solid rgba(129, 140, 248, 0.35);
-        font-size: clamp(12px, 1.35vw, 15px);
+        margin-top: 18px;
+        padding: 16px 18px;
+        border-radius: 14px;
+        background: rgba(79, 70, 229, 0.16);
+        border: 1px solid rgba(129, 140, 248, 0.42);
+        font-size: clamp(15px, 1.8vw, 22px);
         color: #e0e7ff;
         opacity: 0;
         transform: translateY(10px);
@@ -392,16 +392,16 @@
       }
 
       .clip-item {
-        padding: 10px 12px;
-        border-radius: 10px;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        margin-top: 8px;
-        font-size: clamp(11px, 1.2vw, 13px);
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.045);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        margin-top: 10px;
+        font-size: clamp(14px, 1.65vw, 20px);
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 12px;
       }
 
       .clip-item.selected {
@@ -427,10 +427,10 @@
       }
 
       .trio-card {
-        padding: 20px 18px;
-        border-radius: 16px;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        padding: 30px 24px;
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.055);
+        border: 1px solid rgba(255, 255, 255, 0.14);
         text-align: center;
         opacity: 0;
         transform: translateY(16px);
@@ -441,27 +441,28 @@
       .scene.active .trio-card:nth-child(3) { animation: popIn 0.5s 0.55s forwards; }
 
       .trio-card h3 {
-        font-size: clamp(15px, 1.8vw, 20px);
-        margin-bottom: 6px;
+        font-size: clamp(20px, 2.5vw, 30px);
+        margin-bottom: 10px;
       }
 
       .trio-card p {
-        font-size: clamp(11px, 1.2vw, 14px);
-        color: #94a3b8;
-        line-height: 1.5;
+        font-size: clamp(14px, 1.65vw, 20px);
+        color: #cbd5e1;
+        line-height: 1.55;
       }
 
       .subtitle-bar {
         position: absolute;
-        bottom: 18px;
+        bottom: 24px;
         left: 50%;
         transform: translateX(-50%);
-        padding: 6px 18px;
+        padding: 9px 26px;
         border-radius: 999px;
-        background: rgba(9, 10, 18, 0.72);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        font-size: clamp(12px, 1.35vw, 16px);
-        color: #e2e8f0;
+        background: rgba(9, 10, 18, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        font-size: clamp(15px, 1.8vw, 22px);
+        font-weight: 500;
+        color: #f1f5f9;
         white-space: nowrap;
         backdrop-filter: blur(8px);
       }
