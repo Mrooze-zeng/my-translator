@@ -63,6 +63,54 @@ pub fn clear_toolbar_anchor() {
 pub fn clear_toolbar_anchor() {}
 
 #[cfg(target_os = "windows")]
+static WHEEL_SCROLLED: AtomicBool = AtomicBool::new(false);
+
+#[cfg(target_os = "windows")]
+unsafe extern "system" fn mouse_wheel_hook_proc(
+    code: i32,
+    wparam: usize,
+    lparam: isize,
+) -> isize {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        CallNextHookEx, WM_MOUSEHWHEEL, WM_MOUSEWHEEL,
+    };
+    if code >= 0 && (wparam == WM_MOUSEWHEEL as usize || wparam == WM_MOUSEHWHEEL as usize) {
+        WHEEL_SCROLLED.store(true, Ordering::Relaxed);
+    }
+    CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam)
+}
+
+#[cfg(target_os = "windows")]
+fn start_mouse_wheel_hook() {
+    use std::thread;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetMessageW, SetWindowsHookExW, UnhookWindowsHookEx, MSG, WH_MOUSE_LL,
+    };
+
+    thread::spawn(|| unsafe {
+        let hook = SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_wheel_hook_proc), std::ptr::null_mut(), 0);
+        if hook.is_null() {
+            return;
+        }
+        let mut msg = MSG {
+            hwnd: std::ptr::null_mut(),
+            message: 0,
+            wParam: 0,
+            lParam: 0,
+            time: 0,
+            pt: windows_sys::Win32::Foundation::POINT { x: 0, y: 0 },
+        };
+        while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {}
+        let _ = UnhookWindowsHookEx(hook);
+    });
+}
+
+#[cfg(target_os = "windows")]
+fn take_wheel_scrolled() -> bool {
+    WHEEL_SCROLLED.swap(false, Ordering::Relaxed)
+}
+
+#[cfg(target_os = "windows")]
 fn is_on_window_caption(hwnd: *mut core::ffi::c_void, pt: windows_sys::Win32::Foundation::POINT) -> bool {
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         SendMessageTimeoutW, HTCAPTION, SMTO_ABORTIFHUNG, WM_NCHITTEST,
@@ -342,6 +390,7 @@ where
     };
 
     let current_pid = std::process::id();
+    start_mouse_wheel_hook();
 
     thread::spawn(move || {
         let mut was_down = false;
@@ -366,8 +415,10 @@ where
 
             let is_down = unsafe { (GetAsyncKeyState(VK_LBUTTON as i32) as u16) & 0x8000 != 0 };
 
+            let wheel_scrolled = take_wheel_scrolled();
+
             if toolbar_visible {
-                let mut should_hide = should_dismiss_toolbar_on_key();
+                let mut should_hide = should_dismiss_toolbar_on_key() || wheel_scrolled;
 
                 let anchor = toolbar_anchor_store().lock().ok().and_then(|g| *g);
                 if !should_hide {
@@ -422,7 +473,7 @@ where
                     }
                 }
 
-                // 点击胶囊外部时自动隐藏（但按住源窗口标题栏拖动窗口时保留胶囊以继续跟随）
+                // 点击胶囊外部时自动隐藏（但按住源窗口标题栏/浏览器顶栏拖动窗口时保留胶囊以继续跟随）
                 if !should_hide
                     && is_down
                     && !was_down
@@ -430,7 +481,13 @@ where
                     && !is_point_inside_toolbar(&app, pt)
                 {
                     let dragging_caption = anchor
-                        .map(|a| is_on_window_caption(a.hwnd as *mut core::ffi::c_void, pt))
+                        .map(|a| {
+                            let in_top_bar = pt.y >= a.win_top
+                                && pt.y <= a.win_top + 48
+                                && pt.x >= a.win_left;
+                            in_top_bar
+                                || is_on_window_caption(a.hwnd as *mut core::ffi::c_void, pt)
+                        })
                         .unwrap_or(false);
                     if !dragging_caption {
                         should_hide = true;
