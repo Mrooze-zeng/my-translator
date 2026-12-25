@@ -21,7 +21,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Resolve version & ensure Release exists
+      - name: Resolve version & ensure draft Release exists
         id: meta
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -32,6 +32,7 @@ jobs:
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" \
+              --draft \
               --title "Light Translator ${TAG}" \
               --notes "Windows & macOS (Apple Silicon / Intel) installers with auto-updater signature (latest.json). See README for details." \
               --generate-notes
@@ -74,7 +75,7 @@ jobs:
       - name: Install frontend dependencies
         run: npm install
 
-      - name: Build Tauri app & publish release assets
+      - name: Build Tauri app & upload assets to draft release
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -85,6 +86,29 @@ jobs:
           releaseName: "Light Translator v__VERSION__"
           releaseBody: "Windows & macOS (Apple Silicon / Intel) installers with auto-updater signature (latest.json). See README for details."
           generateReleaseNotes: true
-          releaseDraft: false
+          releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
+
+  publish-release:
+    needs: [prepare-release, build-and-release]
+    if: always() && needs.build-and-release.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Verify latest.json and publish Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare-release.outputs.tag }}
+        run: |
+          ASSETS=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          echo "Uploaded assets:"
+          echo "$ASSETS"
+          if echo "$ASSETS" | grep -qx "latest.json"; then
+            gh release edit "$TAG" --draft=false --latest
+            echo "Published $TAG as latest."
+          else
+            echo "::error::latest.json is missing from $TAG; keeping release as draft."
+            exit 1
+          fi

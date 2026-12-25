@@ -82,7 +82,12 @@ export function useUpdater(autoCheckEnabled: boolean) {
     } catch (err) {
       if (!silent) {
         setUpdateStatus("error");
-        setUpdateMessage(`检查更新失败: ${String(err)}`);
+        const msg = String(err);
+        if (msg.includes("Could not fetch a valid release JSON")) {
+          setUpdateMessage("暂无可用的更新清单（新版本可能正在构建中），请稍后重试。");
+        } else {
+          setUpdateMessage(`检查更新失败: ${msg}`);
+        }
       }
     } finally {
       inFlightRef.current = false;
