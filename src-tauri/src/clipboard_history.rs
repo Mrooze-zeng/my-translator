@@ -1,4 +1,4 @@
-use crate::selection::has_visible_text;
+use crate::selection::{has_visible_text, selection_lock};
 use arboard::{Clipboard, ImageData};
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
@@ -7,30 +7,32 @@ use image::{DynamicImage, ImageFormat};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::collections::hash_map::DefaultHasher;
+use std::ffi::OsStr;
 use std::fs;
 use std::hash::{Hash, Hasher};
 use std::io::Cursor;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 use uuid::Uuid;
 
 const MAX_CLIPBOARD_ITEMS: usize = 100;
+const MAX_TEXT_BYTES: usize = 200 * 1024;
+const MAX_RAW_RGBA_BYTES: usize = 64 * 1024 * 1024;
+const MAX_IMAGE_PNG_BYTES: usize = 15 * 1024 * 1024;
 
 /// 全局系统剪贴板监听状态控制器。
 pub struct ClipboardWatchState {
     pub enabled: Arc<AtomicBool>,
-    pub io_lock: Arc<Mutex<()>>,
 }
 
 impl Default for ClipboardWatchState {
     fn default() -> Self {
         Self {
             enabled: Arc::new(AtomicBool::new(true)),
-            io_lock: Arc::new(Mutex::new(())),
         }
     }
 }
@@ -100,10 +102,20 @@ fn media_dir_path(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
+fn safe_media_path(app: &AppHandle, filename: &str) -> Result<PathBuf, String> {
+    if filename.is_empty()
+        || !filename.ends_with(".png")
+        || filename.contains("..")
+        || Path::new(filename).file_name() != Some(OsStr::new(filename))
+    {
+        return Err("非法的剪贴板图片文件名".to_string());
+    }
+    Ok(media_dir_path(app)?.join(filename))
+}
+
 fn remove_image_file_if_any(app: &AppHandle, item: &ClipboardHistoryItem) {
     if item.kind == "image" && !item.image_file.is_empty() {
-        if let Ok(dir) = media_dir_path(app) {
-            let p = dir.join(&item.image_file);
+        if let Ok(p) = safe_media_path(app, &item.image_file) {
             let _ = fs::remove_file(p);
         }
     }
@@ -122,7 +134,7 @@ pub fn load_clipboard_history(app: &AppHandle) -> Vec<ClipboardHistoryItem> {
 fn save_clipboard_history(app: &AppHandle, items: &[ClipboardHistoryItem]) -> Result<(), String> {
     let path = history_file_path(app)?;
     let content =
-        serde_json::to_string_pretty(items).map_err(|e| format!("序列化剪贴板历史失败: {e}"))?;
+        serde_json::to_string(items).map_err(|e| format!("序列化剪贴板历史失败: {e}"))?;
     fs::write(path, content).map_err(|e| format!("写入剪贴板历史失败: {e}"))?;
     Ok(())
 }
@@ -143,7 +155,7 @@ fn hash_bytes(bytes: &[u8]) -> String {
 }
 
 fn record_text(app: &AppHandle, raw_text: String) -> bool {
-    if !has_visible_text(&raw_text) {
+    if !has_visible_text(&raw_text) || raw_text.len() > MAX_TEXT_BYTES {
         return false;
     }
     let fp = hash_bytes(raw_text.as_bytes());
@@ -198,6 +210,9 @@ fn record_image(app: &AppHandle, img: ImageData<'_>) -> bool {
         return false;
     }
     let raw_bytes = img.bytes.as_ref();
+    if raw_bytes.len() > MAX_RAW_RGBA_BYTES {
+        return false;
+    }
     let fp = format!("img_{}x{}_{}", width, height, hash_bytes(raw_bytes));
     let mut items = load_clipboard_history(app);
 
@@ -226,6 +241,7 @@ fn record_image(app: &AppHandle, img: ImageData<'_>) -> bool {
     if dynamic
         .write_to(&mut Cursor::new(&mut png_buf), ImageFormat::Png)
         .is_err()
+        || png_buf.len() > MAX_IMAGE_PNG_BYTES
     {
         return false;
     }
@@ -275,7 +291,7 @@ pub fn get_item_image_data_url(app: &AppHandle, id: &str) -> Result<String, Stri
         .into_iter()
         .find(|i| i.id == id && i.kind == "image")
         .ok_or_else(|| "未找到对应的图片记录".to_string())?;
-    let path = media_dir_path(app)?.join(&item.image_file);
+    let path = safe_media_path(app, &item.image_file)?;
     let bytes = fs::read(&path).map_err(|e| format!("读取图片缓存失败: {e}"))?;
     Ok(format!("data:image/png;base64,{}", STANDARD.encode(bytes)))
 }
@@ -293,7 +309,7 @@ pub fn restore_item_to_clipboard(app: &AppHandle, id: &str) -> Result<(), String
             .set_text(item.text)
             .map_err(|e| format!("写入文本到剪贴板失败: {e}"))?;
     } else if item.kind == "image" {
-        let path = media_dir_path(app)?.join(&item.image_file);
+        let path = safe_media_path(app, &item.image_file)?;
         let bytes = fs::read(&path).map_err(|e| format!("读取图片缓存失败: {e}"))?;
         let rgba = image::load_from_memory(&bytes)
             .map_err(|e| format!("解析 PNG 失败: {e}"))?
@@ -334,12 +350,8 @@ pub fn clear_clipboard_history(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// 启动零写入系统剪贴板监听线程（仅通过序列号检测变化，不影响系统复制与截图）。
-pub fn start_clipboard_watcher(
-    app: AppHandle,
-    enabled: Arc<AtomicBool>,
-    io_lock: Arc<Mutex<()>>,
-) {
+/// 启动零写入系统剪贴板监听线程（与划词取词共享同一把剪贴板锁，避免并发冲突）。
+pub fn start_clipboard_watcher(app: AppHandle, enabled: Arc<AtomicBool>) {
     thread::spawn(move || {
         let mut last_seq = clipboard_seq();
 
@@ -355,11 +367,12 @@ pub fn start_clipboard_watcher(
             if cur_seq == last_seq {
                 continue;
             }
-            last_seq = cur_seq;
 
-            let Ok(_guard) = io_lock.try_lock() else {
+            let Ok(_guard) = selection_lock().try_lock() else {
+                // 若划词取词正在持有锁，暂不更新 last_seq，下轮再检测
                 continue;
             };
+            last_seq = cur_seq;
             let Ok(mut clipboard) = Clipboard::new() else {
                 continue;
             };

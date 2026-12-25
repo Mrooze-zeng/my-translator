@@ -117,6 +117,7 @@ fn current_cursor_handle() -> *mut core::ffi::c_void {
 
 #[cfg(target_os = "windows")]
 fn is_resize_or_drag_cursor(cursor: *mut core::ffi::c_void) -> bool {
+    use std::sync::OnceLock;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         LoadCursorW, IDC_APPSTARTING, IDC_NO, IDC_SIZEALL, IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE,
         IDC_SIZEWE, IDC_WAIT,
@@ -125,28 +126,33 @@ fn is_resize_or_drag_cursor(cursor: *mut core::ffi::c_void) -> bool {
     if cursor.is_null() {
         return false;
     }
-    let blocked = [
-        IDC_SIZEWE,
-        IDC_SIZENS,
-        IDC_SIZENWSE,
-        IDC_SIZENESW,
-        IDC_SIZEALL,
-        IDC_NO,
-        IDC_WAIT,
-        IDC_APPSTARTING,
-    ];
-    blocked
-        .iter()
-        .any(|&id| unsafe { LoadCursorW(std::ptr::null_mut(), id) == cursor })
+    static BLOCKED: OnceLock<[usize; 8]> = OnceLock::new();
+    let handles = BLOCKED.get_or_init(|| unsafe {
+        [
+            LoadCursorW(std::ptr::null_mut(), IDC_SIZEWE) as usize,
+            LoadCursorW(std::ptr::null_mut(), IDC_SIZENS) as usize,
+            LoadCursorW(std::ptr::null_mut(), IDC_SIZENWSE) as usize,
+            LoadCursorW(std::ptr::null_mut(), IDC_SIZENESW) as usize,
+            LoadCursorW(std::ptr::null_mut(), IDC_SIZEALL) as usize,
+            LoadCursorW(std::ptr::null_mut(), IDC_NO) as usize,
+            LoadCursorW(std::ptr::null_mut(), IDC_WAIT) as usize,
+            LoadCursorW(std::ptr::null_mut(), IDC_APPSTARTING) as usize,
+        ]
+    });
+    let val = cursor as usize;
+    handles.contains(&val)
 }
 
 #[cfg(target_os = "windows")]
 fn is_ibeam_cursor(cursor: *mut core::ffi::c_void) -> bool {
+    use std::sync::OnceLock;
     use windows_sys::Win32::UI::WindowsAndMessaging::{LoadCursorW, IDC_IBEAM};
     if cursor.is_null() {
         return false;
     }
-    unsafe { LoadCursorW(std::ptr::null_mut(), IDC_IBEAM) == cursor }
+    static IBEAM: OnceLock<usize> = OnceLock::new();
+    let ibeam = *IBEAM.get_or_init(|| unsafe { LoadCursorW(std::ptr::null_mut(), IDC_IBEAM) as usize });
+    cursor as usize == ibeam
 }
 
 /// 检测前台窗口是否属于系统截图或常见第三方截图遮罩进程，

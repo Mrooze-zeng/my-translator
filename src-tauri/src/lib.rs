@@ -890,17 +890,20 @@ fn open_macos_permission_settings_cmd(permission: String) -> Result<(), String> 
 #[tauri::command]
 fn open_external_url_cmd(url: String) -> Result<(), String> {
     let trimmed = url.trim();
-    if !trimmed.starts_with("https://") && !trimmed.starts_with("http://") {
-        return Err("仅允许打开 http/https 链接".to_string());
+    if (!trimmed.starts_with("https://") && !trimmed.starts_with("http://"))
+        || trimmed.chars().any(|c| c.is_control() || c.is_whitespace() || c == '"')
+    {
+        return Err("仅允许打开安全的 http/https 链接".to_string());
     }
 
     #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        std::process::Command::new("cmd")
+        // 直接调用 Shell URL 处理程序，彻底避免经过 cmd.exe 解析元字符
+        std::process::Command::new("rundll32.exe")
             .creation_flags(CREATE_NO_WINDOW)
-            .args(["/C", "start", "", trimmed])
+            .args(["url.dll,FileProtocolHandler", trimmed])
             .spawn()
             .map_err(|e| format!("打开链接失败: {e}"))?;
     }
@@ -973,7 +976,6 @@ pub fn run() {
             start_clipboard_watcher(
                 handle.clone(),
                 clip_watch_state.enabled.clone(),
-                clip_watch_state.io_lock.clone(),
             );
 
             // 构建系统托盘
