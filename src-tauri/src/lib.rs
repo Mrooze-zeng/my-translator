@@ -559,6 +559,19 @@ fn set_clipboard_watch_enabled_cmd(
 }
 
 #[tauri::command]
+fn suspend_shortcuts_cmd(app: AppHandle) {
+    let _ = app.global_shortcut().unregister_all();
+}
+
+#[tauri::command]
+fn resume_shortcuts_cmd(app: AppHandle) {
+    let cfg = load_config(&app);
+    if let Err(err) = register_shortcuts(&app, &cfg) {
+        log::warn!("恢复全局快捷键失败: {err}");
+    }
+}
+
+#[tauri::command]
 fn hide_clipboard_popup_cmd(app: AppHandle) {
     if let Some(win) = app.get_webview_window("clipboard_popup") {
         let _ = win.hide();
@@ -1034,12 +1047,15 @@ pub fn run() {
             }
             show_main_window(&handle);
 
-            // 关闭主窗口时隐藏到托盘，保持后台快捷键可用
+            // 关闭主窗口时隐藏到托盘，保持后台快捷键可用（同时确保录键中断后快捷键已恢复）
             if let Some(main_win) = app.get_webview_window("main") {
                 let win_clone = main_win.clone();
+                let app_for_close = handle.clone();
                 main_win.on_window_event(move |event| {
                     if let WindowEvent::CloseRequested { api, .. } = event {
                         api.prevent_close();
+                        let cfg = load_config(&app_for_close);
+                        let _ = register_shortcuts(&app_for_close, &cfg);
                         let _ = win_clone.hide();
                     }
                 });
@@ -1078,6 +1094,8 @@ pub fn run() {
             set_clipboard_watch_enabled_cmd,
             hide_clipboard_popup_cmd,
             paste_clipboard_item_cmd,
+            suspend_shortcuts_cmd,
+            resume_shortcuts_cmd,
             start_screenshot_cmd,
             cancel_screenshot_cmd,
             capture_screen_for_overlay,

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { RotateCcw } from "lucide-react";
 import { formatShortcut } from "../utils/shortcuts";
 import { useI18n } from "../i18n";
@@ -86,6 +87,9 @@ export default function ShortcutRecorder({
   useEffect(() => {
     if (!recording) return;
 
+    // 录入期间临时暂停全部全局快捷键，避免触发划词/截图/剪贴板浮窗等冲突快捷键
+    invoke("suspend_shortcuts_cmd").catch(() => {});
+
     const handleKeyDown = (e: KeyboardEvent) => {
       e.preventDefault();
       e.stopPropagation();
@@ -132,11 +136,18 @@ export default function ShortcutRecorder({
       }
     };
 
+    const handleWindowBlur = () => {
+      setRecording(false);
+    };
+
     window.addEventListener("keydown", handleKeyDown, true);
     window.addEventListener("mousedown", handleOutsideClick);
+    window.addEventListener("blur", handleWindowBlur);
     return () => {
       window.removeEventListener("keydown", handleKeyDown, true);
       window.removeEventListener("mousedown", handleOutsideClick);
+      window.removeEventListener("blur", handleWindowBlur);
+      invoke("resume_shortcuts_cmd").catch(() => {});
     };
   }, [recording, onChange]);
 
