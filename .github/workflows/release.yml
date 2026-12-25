@@ -164,10 +164,12 @@ jobs:
             const platforms = {};
 
             const norm = (s) => s.toLowerCase().replace(/\s+/g, ".");
+            const tag = "v" + version;
             const findUrl = (localName) => {
               const target = norm(localName);
               const hit = assets.find((a) => norm(a.name) === target);
-              return hit ? hit.url || hit.browser_download_url : "";
+              const raw = hit ? hit.url || hit.browser_download_url : "";
+              return raw ? raw.replace(/\/releases\/download\/untagged-[^/]+\//, `/releases/download/${tag}/`) : "";
             };
 
             const walk = (dir) => {
