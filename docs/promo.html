@@ -475,29 +475,11 @@
       }
 
       body.embed .controls {
-        position: absolute;
-        left: 50%;
-        bottom: 10px;
-        transform: translateX(-50%);
-        z-index: 20;
-        padding: 4px 10px;
-        border-radius: 999px;
-        background: rgba(9, 10, 18, 0.72);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        backdrop-filter: blur(8px);
-        gap: 6px;
-        font-size: 11px;
-        white-space: nowrap;
-      }
-
-      body.embed .controls .btn {
-        padding: 4px 9px;
-        font-size: 11px;
-        border-radius: 7px;
+        display: none;
       }
 
       body.embed .subtitle-bar {
-        bottom: 50px;
+        bottom: 18px;
       }
 
       body.embed #btn-clean,
@@ -646,7 +628,8 @@
 
     <script>
       (function () {
-        if (new URLSearchParams(window.location.search).get("embed") === "1") {
+        const isEmbed = new URLSearchParams(window.location.search).get("embed") === "1";
+        if (isEmbed) {
           document.body.classList.add("embed");
         }
         const DURATION = 30.0;
@@ -791,10 +774,19 @@
           if (playing) {
             elapsed += dt;
             if (elapsed >= DURATION) {
-              elapsed = DURATION;
-              playing = false;
-              bgm.pause();
-              if (toggleBtn) toggleBtn.textContent = "重播";
+              if (isEmbed) {
+                elapsed = 0;
+                activeIdx = -1;
+                if (audioEnabled) {
+                  bgm.currentTime = 0;
+                  syncBgmVolume(0);
+                }
+              } else {
+                elapsed = DURATION;
+                playing = false;
+                bgm.pause();
+                if (toggleBtn) toggleBtn.textContent = "重播";
+              }
             } else if (audioEnabled) {
               syncBgmVolume(elapsed);
             }
