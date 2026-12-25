@@ -306,6 +306,161 @@
           return currentLang === "zh" ? BASE_URL : `${BASE_URL}?lang=${currentLang}`;
         }
 
+        const SVG_URL = "poster.svg?v=3";
+        const SVG_TEXT = {
+          en: {
+            "免费开源 · 下载即用 · 仅约 5 MB": "Free · Open Source · ~5 MB",
+            "选中就翻译，截图秒懂 —— 不用注册，打开就能用": "Select to translate, capture to understand — No sign-up",
+            "自动检测": "Auto Detect",
+            "简体中文": "English",
+            "Edge 免费（国内直连）": "Edge Free",
+            "英语": "EN",
+            "指尖轻触，畅享无缝翻译。": "Seamless translation at your fingertips.",
+            "切换引擎重试": "Switch engine",
+            "文A  翻译": "Translate",
+            "⧉  复制": "Copy",
+            "⎘  粘贴": "Paste",
+            "划词就能译，不影响打字": "Select to Translate",
+            "选字弹出小图标 · 滚轮滚动自动收起": "Keep typing · Auto-hide on scroll",
+            "复制记录随时找回": "Clipboard History",
+            "按 Alt+V 找文字和图片 · 支持双屏": "Alt+V for text & images · Dual-screen",
+            "截图认字翻译 · 打码标注": "Screenshot OCR & Markup",
+            "画框箭头马赛克 · 一键识别外文": "Annotate, blur & translate instantly",
+            "国内直连可用 · 自动更新": "Fast & Auto-Updating",
+            "无需申请密钥 · 有新版安静提醒": "No API key needed · Quiet updates",
+            "开源免费": "FREE",
+            "Windows / Mac（M 系列 &amp; Intel）": "Windows / macOS (M-series &amp; Intel)",
+          },
+          ja: {
+            "免费开源 · 下载即用 · 仅约 5 MB": "無料 · オープンソース · 約 5 MB",
+            "选中就翻译，截图秒懂 —— 不用注册，打开就能用": "選ぶだけで翻訳、スクショで即理解 — 登録不要",
+            "自动检测": "自動検出",
+            "简体中文": "日本語",
+            "Edge 免费（国内直连）": "Edge 無料",
+            "英语": "英語",
+            "指尖轻触，畅享无缝翻译。": "指先ひとつで、シームレスな翻訳を。",
+            "切换引擎重试": "エンジン切替",
+            "文A  翻译": "翻訳",
+            "⧉  复制": "コピー",
+            "⎘  粘贴": "貼付",
+            "划词就能译，不影响打字": "選択だけで翻訳",
+            "选字弹出小图标 · 滚轮滚动自动收起": "入力を邪魔せずスクロールで自動非表示",
+            "复制记录随时找回": "クリップボード履歴",
+            "按 Alt+V 找文字和图片 · 支持双屏": "Alt+V で文字と画像を検索・マルチ画面",
+            "截图认字翻译 · 打码标注": "スクショ OCR・モザイク",
+            "画框箭头马赛克 · 一键识别外文": "枠・矢印・ぼかし・即座に文字認識",
+            "国内直连可用 · 自动更新": "キー不要・自動更新",
+            "无需申请密钥 · 有新版安静提醒": "登録不要で即使える・静かに更新通知",
+            "开源免费": "無料",
+            "Windows / Mac（M 系列 &amp; Intel）": "Windows / macOS (Apple Silicon / Intel)",
+          },
+          ko: {
+            "免费开源 · 下载即用 · 仅约 5 MB": "무료 · 오픈소스 · 약 5 MB",
+            "选中就翻译，截图秒懂 —— 不用注册，打开就能用": "선택만 하면 번역, 캡처로 바로 이해 — 가입 불필요",
+            "自动检测": "자동 감지",
+            "简体中文": "한국어",
+            "Edge 免费（国内直连）": "Edge 무료",
+            "英语": "영어",
+            "指尖轻触，畅享无缝翻译。": "손끝에서 누리는 매끄러운 번역.",
+            "切换引擎重试": "엔진 변경",
+            "文A  翻译": "번역",
+            "⧉  复制": "복사",
+            "⎘  粘贴": "붙여넣기",
+            "划词就能译，不影响打字": "선택 번역 · 타이핑 방해 없음",
+            "选字弹出小图标 · 滚轮滚动自动收起": "스크롤 시 자동 숨김",
+            "复制记录随时找回": "클립보드 기록",
+            "按 Alt+V 找文字和图片 · 支持双屏": "Alt+V로 텍스트/이미지 검색 · 듀얼 모니터",
+            "截图认字翻译 · 打码标注": "스크린샷 OCR · 모자이크",
+            "画框箭头马赛克 · 一键识别外文": "도형·화살표·모자이크·즉시 번역",
+            "国内直连可用 · 自动更新": "키 불필요 · 자동 업데이트",
+            "无需申请密钥 · 有新版安静提醒": "설치 즉시 사용 · 조용한 업데이트 알림",
+            "开源免费": "무료",
+            "Windows / Mac（M 系列 &amp; Intel）": "Windows / macOS (Apple Silicon / Intel)",
+          },
+          es: {
+            "免费开源 · 下载即用 · 仅约 5 MB": "Gratis · Código abierto · ~5 MB",
+            "选中就翻译，截图秒懂 —— 不用注册，打开就能用": "Selecciona para traducir al instante — Sin registro",
+            "自动检测": "Auto",
+            "简体中文": "Español",
+            "Edge 免费（国内直连）": "Edge Gratis",
+            "英语": "EN",
+            "指尖轻触，畅享无缝翻译。": "Traducción fluida al alcance de tu mano.",
+            "切换引擎重试": "Cambiar motor",
+            "文A  翻译": "Traducir",
+            "⧉  复制": "Copiar",
+            "⎘  粘贴": "Pegar",
+            "划词就能译，不影响打字": "Traduce sin interrumpir",
+            "选字弹出小图标 · 滚轮滚动自动收起": "Se oculta al desplazarte",
+            "复制记录随时找回": "Historial del portapapeles",
+            "按 Alt+V 找文字和图片 · 支持双屏": "Alt+V para texto e imágenes",
+            "截图认字翻译 · 打码标注": "Captura OCR y marcado",
+            "画框箭头马赛克 · 一键识别外文": "Anota, difumina y traduce al instante",
+            "国内直连可用 · 自动更新": "Sin clave API · Actualizable",
+            "无需申请密钥 · 有新版安静提醒": "Listo al instalar · Avisos discretos",
+            "开源免费": "GRATIS",
+            "Windows / Mac（M 系列 &amp; Intel）": "Windows / macOS (M-series &amp; Intel)",
+          },
+          fr: {
+            "免费开源 · 下载即用 · 仅约 5 MB": "Gratuit · Open source · ~5 Mo",
+            "选中就翻译，截图秒懂 —— 不用注册，打开就能用": "Sélectionnez pour traduire — Sans inscription",
+            "自动检测": "Auto",
+            "简体中文": "Français",
+            "Edge 免费（国内直连）": "Edge Gratuit",
+            "英语": "EN",
+            "指尖轻触，畅享无缝翻译。": "Une traduction fluide au bout des doigts.",
+            "切换引擎重试": "Changer de moteur",
+            "文A  翻译": "Traduire",
+            "⧉  复制": "Copier",
+            "⎘  粘贴": "Coller",
+            "划词就能译，不影响打字": "Traduisez sans gêner la saisie",
+            "选字弹出小图标 · 滚轮滚动自动收起": "Se masque au défilement",
+            "复制记录随时找回": "Historique presse-papiers",
+            "按 Alt+V 找文字和图片 · 支持双屏": "Alt+V pour texte et images",
+            "截图认字翻译 · 打码标注": "Capture OCR et annotations",
+            "画框箭头马赛克 · 一键识别外文": "Annotez, floutez et traduisez",
+            "国内直连可用 · 自动更新": "Sans clé API · Mises à jour",
+            "无需申请密钥 · 有新版安静提醒": "Prêt à l'emploi · Notifications discrètes",
+            "开源免费": "GRATUIT",
+            "Windows / Mac（M 系列 &amp; Intel）": "Windows / macOS (M-series &amp; Intel)",
+          },
+        };
+
+        let baseSvgPromise = null;
+        let currentBlobUrl = null;
+
+        function updatePosterSvg(lang) {
+          const img = document.getElementById("poster-img");
+          if (!img) return;
+          if (lang === "zh" || !SVG_TEXT[lang]) {
+            if (currentBlobUrl) {
+              URL.revokeObjectURL(currentBlobUrl);
+              currentBlobUrl = null;
+            }
+            img.setAttribute("src", SVG_URL);
+            return;
+          }
+          if (!baseSvgPromise) {
+            baseSvgPromise = fetch(SVG_URL).then(function (r) {
+              return r.text();
+            });
+          }
+          const dict = SVG_TEXT[lang];
+          baseSvgPromise
+            .then(function (svg) {
+              if (currentLang !== lang) return;
+              let out = svg;
+              Object.keys(dict).forEach(function (src) {
+                out = out.split(src).join(dict[src]);
+              });
+              const blob = new Blob([out], { type: "image/svg+xml;charset=utf-8" });
+              const nextUrl = URL.createObjectURL(blob);
+              if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+              currentBlobUrl = nextUrl;
+              img.setAttribute("src", nextUrl);
+            })
+            .catch(function () {});
+        }
+
         function applyLang(lang) {
           currentLang = I18N[lang] ? lang : "zh";
           const t = I18N[currentLang];
@@ -313,6 +468,7 @@
           document.title = t.pageTitle;
           const img = document.getElementById("poster-img");
           if (img) img.setAttribute("alt", t.alt);
+          updatePosterSvg(currentLang);
           const set = (id, text) => {
             const el = document.getElementById(id);
             if (el) el.textContent = text;
