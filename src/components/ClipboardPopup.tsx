@@ -2,43 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { ClipboardList, Image as ImageIcon, Search, Trash2, X } from "lucide-react";
+import { ClipboardList, Search, Trash2, X } from "lucide-react";
 import { ClipboardHistoryItem } from "../types";
 import { useI18n } from "../i18n";
+import { evictClipboardImageCache } from "../hooks/useClipboardImage";
+import ClipboardThumb from "./ClipboardThumb";
 
 type FilterKind = "all" | "text" | "image";
-
-function PopupImageThumb({ id }: { id: string }) {
-  const [src, setSrc] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    invoke<string>("get_clipboard_item_image_cmd", { id })
-      .then((url) => {
-        if (active) setSrc(url);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [id]);
-
-  if (!src) {
-    return (
-      <div className="flex h-12 w-16 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400 dark:bg-white/10 dark:text-neutral-500">
-        <ImageIcon className="h-4 w-4" />
-      </div>
-    );
-  }
-
-  return (
-    <img
-      src={src}
-      alt="clipboard"
-      className="h-12 w-16 shrink-0 rounded-lg border border-black/5 bg-slate-100 object-cover dark:border-white/10 dark:bg-black/30"
-    />
-  );
-}
 
 export default function ClipboardPopup() {
   const { t } = useI18n();
@@ -47,6 +17,7 @@ export default function ClipboardPopup() {
   const [filter, setFilter] = useState<FilterKind>("all");
   const [selectedIdx, setSelectedIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const loadItems = () => {
     invoke<ClipboardHistoryItem[]>("get_clipboard_history_cmd")
@@ -108,6 +79,8 @@ export default function ClipboardPopup() {
   useEffect(() => {
     if (selectedIdx >= filtered.length) {
       setSelectedIdx(Math.max(0, filtered.length - 1));
+    } else {
+      itemRefs.current[selectedIdx]?.scrollIntoView({ block: "nearest" });
     }
   }, [filtered.length, selectedIdx]);
 
@@ -119,6 +92,7 @@ export default function ClipboardPopup() {
     e.stopPropagation();
     try {
       const next = await invoke<ClipboardHistoryItem[]>("remove_clipboard_item_cmd", { id });
+      evictClipboardImageCache(id);
       setItems(next || []);
     } catch {
       // noop
@@ -216,6 +190,9 @@ export default function ClipboardPopup() {
             return (
               <div
                 key={item.id}
+                ref={(el) => {
+                  itemRefs.current[idx] = el;
+                }}
                 onMouseEnter={() => setSelectedIdx(idx)}
                 onClick={() => handlePaste(item.id)}
                 className={`group flex cursor-pointer items-start justify-between gap-2 rounded-xl border px-2.5 py-2 transition ${
@@ -231,7 +208,11 @@ export default function ClipboardPopup() {
                     </p>
                   ) : (
                     <div className="flex items-center gap-2.5">
-                      <PopupImageThumb id={item.id} />
+                      <ClipboardThumb
+                        id={item.id}
+                        alt={`${item.width}x${item.height}`}
+                        variant="popup"
+                      />
                       <div className="text-[11px] text-slate-500 dark:text-neutral-400">
                         {item.width} × {item.height}
                       </div>

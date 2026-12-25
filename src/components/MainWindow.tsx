@@ -29,6 +29,10 @@ import UpdateModal from "./UpdateModal";
 import { DEFAULT_CONFIG } from "../constants/config";
 import { GITHUB_ISSUE_URL } from "../constants/links";
 import { useUpdater } from "../hooks/useUpdater";
+import {
+  clearClipboardImageCache,
+  evictClipboardImageCache,
+} from "../hooks/useClipboardImage";
 import { applyTheme } from "../hooks/useTheme";
 import {
   getEngineLabel,
@@ -568,6 +572,7 @@ export default function MainWindow() {
                   "remove_clipboard_item_cmd",
                   { id }
                 );
+                evictClipboardImageCache(id);
                 setClipboardHistory(updated);
               } catch {
                 // noop
@@ -576,6 +581,7 @@ export default function MainWindow() {
             onClearAll={async () => {
               try {
                 await invoke("clear_all_clipboard_history_cmd");
+                clearClipboardImageCache();
                 setClipboardHistory([]);
               } catch {
                 // noop

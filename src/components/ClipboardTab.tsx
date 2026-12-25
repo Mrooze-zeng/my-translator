@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
   Check,
   ClipboardList,
   Copy,
-  Image as ImageIcon,
   Languages,
   Pause,
   Play,
@@ -13,6 +12,8 @@ import {
 } from "lucide-react";
 import { ClipboardHistoryItem } from "../types";
 import { useI18n } from "../i18n";
+import { formatBytes } from "../utils/format";
+import ClipboardThumb from "./ClipboardThumb";
 
 interface ClipboardTabProps {
   items: ClipboardHistoryItem[];
@@ -24,45 +25,6 @@ interface ClipboardTabProps {
 }
 
 type FilterKind = "all" | "text" | "image";
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-function ClipboardImagePreview({ id, alt }: { id: string; alt: string }) {
-  const [src, setSrc] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    invoke<string>("get_clipboard_item_image_cmd", { id })
-      .then((dataUrl) => {
-        if (active) setSrc(dataUrl);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [id]);
-
-  if (!src) {
-    return (
-      <div className="flex h-24 w-40 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-400 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-500">
-        <ImageIcon className="h-5 w-5" />
-      </div>
-    );
-  }
-
-  return (
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      className="max-h-40 max-w-full rounded-xl border border-slate-200/80 object-contain bg-slate-100 dark:border-white/10 dark:bg-[#111113]"
-    />
-  );
-}
 
 export default function ClipboardTab({
   items,
@@ -241,7 +203,7 @@ export default function ClipboardTab({
                   {item.text}
                 </p>
               ) : (
-                <ClipboardImagePreview id={item.id} alt={`${item.width}x${item.height}`} />
+                <ClipboardThumb id={item.id} alt={`${item.width}x${item.height}`} variant="tab" />
               )}
             </div>
           ))
