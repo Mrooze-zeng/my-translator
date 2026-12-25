@@ -171,11 +171,11 @@ yikra/
 │   ├── assets/logo.png
 │   └── screenshots/
 │       ├── main-light.svg / main-light.png
-│       ├── main-dark.svg / main-dark.png
-│       ├── toolbar-light.svg / toolbar-light.png
-│       ├── toolbar-dark.svg / toolbar-dark.png
-│       ├── popup-light.svg / popup-light.png
-│       └── popup-dark.svg / popup-dark.png
+│       ├── main-dark.svg
+│       ├── toolbar-light.svg / toolbar-dark.svg
+│       ├── popup-light.svg / popup-dark.svg
+│       ├── clipboard-light.svg / clipboard-dark.svg
+│       └── clipboard-popup-light.svg / clipboard-popup-dark.svg
 ├── src/
 │   ├── App.tsx                  # 多窗口路由
 │   ├── hooks/useTheme.ts        # 深浅色与跟随系统同步

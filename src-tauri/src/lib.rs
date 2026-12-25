@@ -18,7 +18,7 @@ use history::{append_history, clear_history, delete_history_item, load_history, 
 use mouse_watch::{start_mouse_watcher, MouseWatchState};
 use screenshot::{
     capture_primary_screen, clear_capture, copy_base64_png_to_clipboard, crop_captured_base64,
-    save_base64_png_to_dir, CapturedScreen, ScreenshotState,
+    save_base64_png_to_dir, ScreenshotState,
 };
 use selection::{get_selected_text, has_visible_text, trigger_paste};
 use std::sync::Mutex;
@@ -606,11 +606,6 @@ fn cancel_screenshot_cmd(app: AppHandle, state: State<'_, ScreenshotState>) {
     }
 }
 
-#[tauri::command]
-fn capture_screen_for_overlay(state: State<'_, ScreenshotState>) -> Result<CapturedScreen, String> {
-    capture_primary_screen(&state)
-}
-
 async fn run_screenshot_ocr_and_popup(app: AppHandle, base64_img: String) {
     let cfg = load_config(&app);
     let use_offline = cfg.ocr_engine != "vision";
@@ -844,11 +839,6 @@ fn hide_popup_cmd(app: AppHandle) {
     if let Some(popup) = app.get_webview_window("popup") {
         let _ = popup.hide();
     }
-}
-
-#[tauri::command]
-fn open_main_window_cmd(app: AppHandle) {
-    show_main_window(&app);
 }
 
 #[tauri::command]
@@ -1112,7 +1102,6 @@ pub fn run() {
             resume_shortcuts_cmd,
             start_screenshot_cmd,
             cancel_screenshot_cmd,
-            capture_screen_for_overlay,
             submit_screenshot_region,
             submit_screenshot_image_cmd,
             copy_edited_screenshot_cmd,
@@ -1123,7 +1112,6 @@ pub fn run() {
             toolbar_paste_cmd,
             open_settings_cmd,
             hide_popup_cmd,
-            open_main_window_cmd,
             get_ocr_languages_cmd,
             open_windows_lang_settings_cmd,
             open_macos_permission_settings_cmd,
