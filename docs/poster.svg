@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440" text-rendering="geometricPrecision" shape-rendering="geometricPrecision">
   <defs>
     <!-- Background gradients -->
     <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
@@ -77,8 +77,9 @@
   <rect width="1080" height="1440" fill="url(#midGlow)"/>
   <rect width="1080" height="1440" fill="url(#gridPattern)" mask="url(#gridMask)"/>
 
-  <!-- Top App Logo (Dark-Mode Adaptive White/Blue Tilted Bubble + Viewfinder) -->
-  <g transform="translate(482, 82) scale(0.2265625)" filter="url(#logoGlow)">
+  <!-- Top App Logo (glow isolated to background rect so paths stay razor sharp) -->
+  <g transform="translate(482, 82) scale(0.2265625)">
+    <rect x="12" y="12" width="488" height="488" rx="116" fill="#141926" filter="url(#logoGlow)"/>
     <rect x="12" y="12" width="488" height="488" rx="116" fill="#141926" stroke="#2c3b5e" stroke-width="6"/>
     <g fill="none" stroke="#3b82f6" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
       <path d="M 78 158 L 78 108 A 30 30 0 0 1 108 78 L 158 78"/>
@@ -120,8 +121,9 @@
     选中就翻译，截图秒懂 —— 不用注册，打开就能用
   </text>
 
-  <!-- Hero Showcase: Pure Vector Translation Popup Card -->
-  <g transform="translate(180, 526)" filter="url(#softShadow)">
+  <!-- Hero Showcase: Pure Vector Translation Popup Card (shadow isolated from text/icons) -->
+  <g transform="translate(180, 526)">
+    <rect width="720" height="492" rx="28" fill="#141418" filter="url(#softShadow)"/>
     <rect width="720" height="492" rx="28" fill="#141418" stroke="url(#cardStroke)" stroke-width="1.8"/>
 
     <!-- Window Top Header -->
@@ -228,8 +230,9 @@
     </g>
   </g>
 
-  <!-- Floating Compact Selection Toolbar (overlapping card top) -->
-  <g transform="translate(362, 472)" filter="url(#barShadow)">
+  <!-- Floating Compact Selection Toolbar (shadow isolated from text) -->
+  <g transform="translate(362, 472)">
+    <rect width="356" height="72" rx="22" fill="#1f1f24" filter="url(#barShadow)"/>
     <rect width="356" height="72" rx="22" fill="#1f1f24" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.6"/>
     <!-- Translate button -->
     <g transform="translate(12, 10)">
