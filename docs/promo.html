@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>轻译（Light Translator）— 30 秒产品介绍视频</title>
+    <meta
+      name="description"
+      content="30 秒了解轻译（Light Translator）：选中就翻译、截图认字打码、Alt+V 剪贴板找回，完全免费开源仅约 5 MB。"
+    />
+    <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        background: #05060b;
+        color: #f4f4f5;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+          "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        padding: 18px;
+        overflow: hidden;
+      }
+
+      .stage-wrap {
+        width: min(1040px, 96vw);
+        aspect-ratio: 16 / 9;
+        position: relative;
+        border-radius: 22px;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 18%, rgba(79, 70, 229, 0.36), transparent 52%),
+          radial-gradient(circle at 82% 84%, rgba(6, 182, 212, 0.2), transparent 44%),
+          linear-gradient(145deg, #090b14, #0f1426 52%, #070912);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 36px 90px rgba(0, 0, 0, 0.75);
+      }
+
+      .grid-bg {
+        position: absolute;
+        inset: 0;
+        background-image: linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+        background-size: 48px 48px;
+        mask-image: radial-gradient(ellipse at center, black 35%, transparent 85%);
+        -webkit-mask-image: radial-gradient(ellipse at center, black 35%, transparent 85%);
+        pointer-events: none;
+      }
+
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 5% 6%;
+        opacity: 0;
+        transform: translateY(20px) scale(0.98);
+        transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+          transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        pointer-events: none;
+      }
+
+      .scene.active {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        pointer-events: auto;
+      }
+
+      .logo-box {
+        width: clamp(68px, 10vw, 112px);
+        height: clamp(68px, 10vw, 112px);
+        border-radius: 26%;
+        filter: drop-shadow(0 18px 36px rgba(79, 70, 229, 0.5));
+        margin-bottom: 18px;
+      }
+
+      .scene.active .logo-box {
+        animation: floatY 3s ease-in-out infinite;
+      }
+
+      @keyframes floatY {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-7px); }
+      }
+
+      .hero-title {
+        font-size: clamp(28px, 4.8vw, 56px);
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        text-align: center;
+        line-height: 1.16;
+      }
+
+      .grad {
+        background: linear-gradient(95deg, #a5b4fc, #60a5fa 50%, #38bdf8);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .hero-sub {
+        margin-top: 12px;
+        font-size: clamp(13px, 1.8vw, 21px);
+        color: #cbd5e1;
+        text-align: center;
+      }
+
+      .pill-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 14px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-size: clamp(11px, 1.25vw, 14px);
+        font-weight: 600;
+        color: #c7d2fe;
+        background: rgba(99, 102, 241, 0.18);
+        border: 1px solid rgba(129, 140, 248, 0.35);
+      }
+
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #34d399;
+      }
+
+      .scene-split {
+        flex-direction: row;
+        gap: 5%;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .copy-col {
+        flex: 0 0 40%;
+      }
+
+      .copy-col .step-badge {
+        font-size: clamp(10px, 1.1vw, 13px);
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: #818cf8;
+        margin-bottom: 8px;
+      }
+
+      .copy-col h2 {
+        font-size: clamp(20px, 3vw, 36px);
+        font-weight: 800;
+        line-height: 1.2;
+        margin-bottom: 10px;
+      }
+
+      .copy-col p {
+        font-size: clamp(12px, 1.35vw, 16px);
+        line-height: 1.6;
+        color: #a1a1aa;
+      }
+
+      .demo-col {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+      }
+
+      .mock-card {
+        width: 100%;
+        max-width: 480px;
+        border-radius: 18px;
+        background: #14161e;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+        padding: 18px 20px;
+        position: relative;
+      }
+
+      .browser-dots {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 14px;
+      }
+
+      .browser-dots span {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+      }
+
+      .hl-text {
+        font-size: clamp(12px, 1.4vw, 16px);
+        line-height: 1.65;
+        color: #cbd5e1;
+      }
+
+      .hl-span {
+        padding: 2px 5px;
+        border-radius: 5px;
+        transition: background 0.6s ease;
+      }
+
+      .scene.active .hl-span {
+        animation: highlightBg 1.1s 0.4s forwards;
+      }
+
+      @keyframes highlightBg {
+        from { background: transparent; color: #cbd5e1; }
+        to { background: rgba(79, 70, 229, 0.42); color: #fff; }
+      }
+
+      .mini-capsule {
+        position: absolute;
+        right: 20px;
+        top: 14px;
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 12px;
+        background: #1f2230;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        font-size: clamp(10px, 1.1vw, 12px);
+        font-weight: 600;
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      .scene.active .mini-capsule {
+        animation: popIn 0.5s 1s forwards;
+      }
+
+      .mini-capsule span {
+        padding: 4px 9px;
+        border-radius: 8px;
+      }
+
+      .mini-capsule .cap-main {
+        background: linear-gradient(135deg, #4338ca, #2563eb);
+        color: #fff;
+      }
+
+      .trans-box {
+        margin-top: 14px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: rgba(79, 70, 229, 0.14);
+        border: 1px solid rgba(129, 140, 248, 0.35);
+        font-size: clamp(12px, 1.35vw, 15px);
+        color: #e0e7ff;
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      .scene.active .trans-box {
+        animation: popIn 0.55s 1.7s forwards;
+      }
+
+      @keyframes popIn {
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      /* Scene 3: Screenshot */
+      .ocr-frame {
+        position: relative;
+        height: clamp(150px, 24vw, 220px);
+        border-radius: 12px;
+        background: linear-gradient(135deg, #1e293b, #0f172a);
+        overflow: hidden;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .ocr-crop {
+        position: absolute;
+        inset: 14px;
+        border: 2px dashed #60a5fa;
+        border-radius: 10px;
+        opacity: 0;
+      }
+
+      .scene.active .ocr-crop {
+        animation: popIn 0.5s 0.45s forwards;
+      }
+
+      .mosaic {
+        height: 18px;
+        width: 58%;
+        border-radius: 4px;
+        background-image: linear-gradient(45deg, #475569 25%, #94a3b8 25%, #94a3b8 50%, #475569 50%, #475569 75%, #94a3b8 75%);
+        background-size: 10px 10px;
+        opacity: 0;
+      }
+
+      .scene.active .mosaic {
+        animation: popIn 0.45s 1.2s forwards;
+      }
+
+      .red-box {
+        border: 2.5px solid #fb7185;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: clamp(12px, 1.3vw, 15px);
+        font-weight: 600;
+        color: #f8fafc;
+        background: rgba(251, 113, 133, 0.12);
+      }
+
+      /* Scene 4: Clipboard */
+      .kbd {
+        display: inline-block;
+        padding: 3px 9px;
+        border-radius: 7px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: clamp(11px, 1.2vw, 13px);
+        font-weight: 700;
+        background: #1f2230;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: #e0e7ff;
+      }
+
+      .clip-item {
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        margin-top: 8px;
+        font-size: clamp(11px, 1.2vw, 13px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .clip-item.selected {
+        background: rgba(79, 70, 229, 0.22);
+        border-color: rgba(129, 140, 248, 0.6);
+      }
+
+      .clip-thumb {
+        width: 54px;
+        height: 34px;
+        border-radius: 6px;
+        background: linear-gradient(135deg, #3b82f6, #06b6d4);
+        flex-shrink: 0;
+      }
+
+      /* Scene 5: 3 Features */
+      .trio {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-top: 22px;
+      }
+
+      .trio-card {
+        padding: 20px 18px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        text-align: center;
+        opacity: 0;
+        transform: translateY(16px);
+      }
+
+      .scene.active .trio-card:nth-child(1) { animation: popIn 0.5s 0.15s forwards; }
+      .scene.active .trio-card:nth-child(2) { animation: popIn 0.5s 0.35s forwards; }
+      .scene.active .trio-card:nth-child(3) { animation: popIn 0.5s 0.55s forwards; }
+
+      .trio-card h3 {
+        font-size: clamp(15px, 1.8vw, 20px);
+        margin-bottom: 6px;
+      }
+
+      .trio-card p {
+        font-size: clamp(11px, 1.2vw, 14px);
+        color: #94a3b8;
+        line-height: 1.5;
+      }
+
+      .subtitle-bar {
+        position: absolute;
+        bottom: 18px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 6px 18px;
+        border-radius: 999px;
+        background: rgba(9, 10, 18, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        font-size: clamp(12px, 1.35vw, 16px);
+        color: #e2e8f0;
+        white-space: nowrap;
+        backdrop-filter: blur(8px);
+      }
+
+      .progress-track {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.12);
+        cursor: pointer;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #6366f1, #38bdf8);
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        font-size: 13px;
+        color: #a1a1aa;
+      }
+
+      .controls.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .btn {
+        padding: 7px 15px;
+        border-radius: 9px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: #141418;
+        color: #f4f4f5;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        transition: all 0.15s ease;
+      }
+
+      .btn:hover {
+        background: #1e2028;
+        border-color: rgba(255, 255, 255, 0.28);
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #4f46e5, #2563eb);
+        border-color: transparent;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage-wrap" id="stage">
+      <div class="grid-bg"></div>
+
+      <!-- Scene 1 (0 - 4.5s): Intro -->
+      <section class="scene active" data-start="0" data-end="4.5" data-sub="轻译 Light Translator · 30 秒速览">
+        <img class="logo-box" src="assets/logo-dark.svg" alt="轻译 Logo" />
+        <div class="pill-tag"><span class="dot"></span><span>免费开源 · 仅约 5 MB · Windows &amp; Mac</span></div>
+        <h1 class="hero-title">选中就翻译，<span class="grad">截图秒懂</span></h1>
+        <p class="hero-sub">不用注册登录，不用买会员，打开就能用</p>
+      </section>
+
+      <!-- Scene 2 (4.5 - 10.5s): Selection Translate -->
+      <section class="scene scene-split" data-start="4.5" data-end="10.5" data-sub="选中文字就翻译，不抢焦点，滚轮滚动自动收起">
+        <div class="copy-col">
+          <div class="step-badge">01 · 划词翻译</div>
+          <h2>鼠标一划，<br /><span class="grad">译文立刻出现</span></h2>
+          <p>在网页、文档、输入框里都能直接用。不打断打字，滚动页面会自动收起不遮挡。</p>
+        </div>
+        <div class="demo-col">
+          <div class="mock-card">
+            <div class="browser-dots">
+              <span style="background:#fb7185"></span>
+              <span style="background:#fbbf24"></span>
+              <span style="background:#34d399"></span>
+            </div>
+            <div class="mini-capsule">
+              <span class="cap-main">翻译</span>
+              <span>复制</span>
+              <span>粘贴</span>
+            </div>
+            <p class="hl-text">
+              Reading foreign docs is effortless when
+              <span class="hl-span">seamless translation appears right at your fingertips.</span>
+            </p>
+            <div class="trans-box">✓ 指尖轻触，畅享无缝翻译。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 3 (10.5 - 16.5s): Screenshot OCR & Markup -->
+      <section class="scene scene-split" data-start="10.5" data-end="16.5" data-sub="按 Alt+S 截图认字翻译，还能画框、打码、保存">
+        <div class="copy-col">
+          <div class="step-badge">02 · 截图认字 &amp; 打码</div>
+          <h2>图片里的外文，<br /><span class="grad">框一下就看懂</span></h2>
+          <p>调用电脑自带离线识别，无需下载大模型；还能顺手加标注框、打马赛克。</p>
+        </div>
+        <div class="demo-col">
+          <div class="mock-card">
+            <div class="ocr-frame">
+              <div class="ocr-crop"></div>
+              <div class="mosaic"></div>
+              <div class="red-box">Error 404: Resource not found</div>
+              <div class="trans-box" style="margin-top:0">识别译文：错误 404：未找到资源</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 4 (16.5 - 22.0s): Clipboard History -->
+      <section class="scene scene-split" data-start="16.5" data-end="22" data-sub="按 Alt+V 找回最近 100 条文字和图片，双屏自动跟随">
+        <div class="copy-col">
+          <div class="step-badge">03 · 剪贴板扩展</div>
+          <h2>复制过的内容，<br /><span class="grad">随时一键找回</span></h2>
+          <p>按下 <span class="kbd">Alt</span> + <span class="kbd">V</span> 呼出小窗，支持文字和高清截图搜索，失焦自动隐藏，支持双屏。</p>
+        </div>
+        <div class="demo-col">
+          <div class="mock-card">
+            <div style="font-size:12px;color:#818cf8;font-weight:700;margin-bottom:6px">剪贴板历史 · Alt+V</div>
+            <div class="clip-item selected">
+              <span>Seamless translation at your fingertips.</span>
+              <span style="color:#a5b4fc;font-size:11px">刚刚</span>
+            </div>
+            <div class="clip-item">
+              <div style="display:flex;align-items:center;gap:10px">
+                <div class="clip-thumb"></div>
+                <span>1280 × 720 截图</span>
+              </div>
+              <span style="color:#71717a;font-size:11px">09:42</span>
+            </div>
+            <div class="clip-item">
+              <span>https://github.com/Mrooze-zeng/yikra</span>
+              <span style="color:#71717a;font-size:11px">09:24</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 5 (22.0 - 26.0s): Trio Highlights -->
+      <section class="scene" data-start="22" data-end="26" data-sub="国内直连 · 完全免费 · 自动静默更新">
+        <h2 class="hero-title" style="font-size:clamp(24px,3.6vw,42px)">省心、轻量、<span class="grad">不打扰</span></h2>
+        <div class="trio">
+          <div class="trio-card">
+            <h3>Edge 国内直连</h3>
+            <p>免费免密钥<br />多线路自动切换</p>
+          </div>
+          <div class="trio-card">
+            <h3>仅约 5 MB 体积</h3>
+            <p>不占内存不卡机<br />无广告无需登录</p>
+          </div>
+          <div class="trio-card">
+            <h3>后台静默更新</h3>
+            <p>支持 6 国界面语言<br />深浅色实时同步</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 6 (26.0 - 30.0s): Outro CTA -->
+      <section class="scene" data-start="26" data-end="30" data-sub="免费下载：mrooze-zeng.github.io/yikra">
+        <img class="logo-box" src="assets/logo-dark.svg" alt="轻译 Logo" />
+        <h2 class="hero-title" style="font-size:clamp(26px,4.2vw,48px)">轻译 · <span class="grad">Light Translator</span></h2>
+        <p class="hero-sub">Windows 10/11 · macOS（Apple Silicon &amp; Intel）</p>
+        <div class="pill-tag" style="margin-top:18px;margin-bottom:0">
+          <span class="dot"></span>
+          <span>mrooze-zeng.github.io/yikra</span>
+        </div>
+      </section>
+
+      <div class="subtitle-bar" id="subtitle">轻译 Light Translator · 30 秒速览</div>
+      <div class="progress-track" id="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+
+    <div class="controls" id="controls">
+      <button type="button" class="btn btn-primary" id="btn-toggle">暂停</button>
+      <button type="button" class="btn" id="btn-replay">重播</button>
+      <span id="time-label">00:00 / 00:30</span>
+      <button type="button" class="btn" id="btn-clean" title="按 H 键隐藏/显示控制栏以便纯净录屏">隐藏控制栏（H）</button>
+      <a class="btn" href="./">返回官网</a>
+    </div>
+
+    <script>
+      (function () {
+        const DURATION = 30.0;
+        const scenes = Array.from(document.querySelectorAll(".scene"));
+        const subtitle = document.getElementById("subtitle");
+        const fill = document.getElementById("progress-fill");
+        const track = document.getElementById("progress-track");
+        const timeLabel = document.getElementById("time-label");
+        const toggleBtn = document.getElementById("btn-toggle");
+        const replayBtn = document.getElementById("btn-replay");
+        const cleanBtn = document.getElementById("btn-clean");
+        const controls = document.getElementById("controls");
+
+        let elapsed = 0;
+        let playing = true;
+        let lastTs = performance.now();
+        let activeIdx = -1;
+
+        function fmt(sec) {
+          const s = Math.max(0, Math.min(30, Math.floor(sec)));
+          return "00:" + String(s).padStart(2, "0");
+        }
+
+        function render(sec) {
+          const clamped = Math.max(0, Math.min(DURATION, sec));
+          if (fill) fill.style.width = ((clamped / DURATION) * 100).toFixed(2) + "%";
+          if (timeLabel) timeLabel.textContent = fmt(clamped) + " / 00:30";
+
+          let idx = scenes.findIndex((el) => {
+            const st = parseFloat(el.dataset.start || "0");
+            const ed = parseFloat(el.dataset.end || "30");
+            return clamped >= st && clamped < ed;
+          });
+          if (idx === -1) idx = scenes.length - 1;
+
+          if (idx !== activeIdx) {
+            scenes.forEach((el, i) => {
+              el.classList.toggle("active", i === idx);
+            });
+            activeIdx = idx;
+            if (subtitle) subtitle.textContent = scenes[idx].dataset.sub || "";
+          }
+        }
+
+        function tick(now) {
+          const dt = (now - lastTs) / 1000;
+          lastTs = now;
+          if (playing) {
+            elapsed += dt;
+            if (elapsed >= DURATION) {
+              elapsed = DURATION;
+              playing = false;
+              if (toggleBtn) toggleBtn.textContent = "重播";
+            }
+          }
+          render(elapsed);
+          requestAnimationFrame(tick);
+        }
+
+        if (toggleBtn) {
+          toggleBtn.addEventListener("click", () => {
+            if (elapsed >= DURATION) {
+              elapsed = 0;
+              activeIdx = -1;
+              playing = true;
+              toggleBtn.textContent = "暂停";
+            } else {
+              playing = !playing;
+              toggleBtn.textContent = playing ? "暂停" : "播放";
+            }
+          });
+        }
+
+        if (replayBtn) {
+          replayBtn.addEventListener("click", () => {
+            elapsed = 0;
+            activeIdx = -1;
+            playing = true;
+            if (toggleBtn) toggleBtn.textContent = "暂停";
+          });
+        }
+
+        if (track) {
+          track.addEventListener("click", (e) => {
+            const rect = track.getBoundingClientRect();
+            const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            elapsed = ratio * DURATION;
+            activeIdx = -1;
+            render(elapsed);
+          });
+        }
+
+        function toggleControls() {
+          if (controls) controls.classList.toggle("hidden");
+        }
+        if (cleanBtn) cleanBtn.addEventListener("click", toggleControls);
+        document.addEventListener("keydown", (e) => {
+          if (e.key.toLowerCase() === "h") toggleControls();
+          if (e.key === " " && toggleBtn) {
+            e.preventDefault();
+            toggleBtn.click();
+          }
+        });
+
+        render(0);
+        requestAnimationFrame(tick);
+      })();
+    </script>
+  </body>
+</html>
