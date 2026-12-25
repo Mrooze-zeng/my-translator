@@ -588,6 +588,7 @@
     <div class="controls" id="controls">
       <button type="button" class="btn btn-primary" id="btn-toggle">暂停</button>
       <button type="button" class="btn" id="btn-replay">重播</button>
+      <button type="button" class="btn" id="btn-audio">🔊 开启配乐</button>
       <span id="time-label">00:00 / 00:30</span>
       <button type="button" class="btn" id="btn-clean" title="按 H 键隐藏/显示控制栏以便纯净录屏">隐藏控制栏（H）</button>
       <a class="btn" href="./">返回官网</a>
@@ -603,8 +604,119 @@
         const timeLabel = document.getElementById("time-label");
         const toggleBtn = document.getElementById("btn-toggle");
         const replayBtn = document.getElementById("btn-replay");
+        const audioBtn = document.getElementById("btn-audio");
         const cleanBtn = document.getElementById("btn-clean");
         const controls = document.getElementById("controls");
+
+        // 内置 Web Audio 原创 30 秒轻快科技感配乐（零版权风险、零外部资源依赖）
+        let audioCtx = null;
+        let masterGain = null;
+        let muted = false;
+        let lastStep = -1;
+        const BPM = 112;
+        const STEP_SEC = 60 / BPM / 2; // 八分音符步长
+        const CHORDS = [
+          [261.63, 329.63, 392.0, 493.88], // Cmaj7
+          [220.0, 261.63, 329.63, 392.0],  // Am7
+          [174.61, 220.0, 261.63, 329.63], // Fmaj7
+          [196.0, 246.94, 293.66, 392.0],  // G
+        ];
+        const MELODY = [523.25, 659.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25];
+
+        function updateAudioBtn() {
+          if (!audioBtn) return;
+          if (!audioCtx || audioCtx.state !== "running") {
+            audioBtn.textContent = "🔊 点击开启配乐";
+          } else {
+            audioBtn.textContent = muted ? "🔇 配乐已静音" : "🔊 配乐中";
+          }
+        }
+
+        function ensureAudio() {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = muted ? 0 : 0.22;
+            masterGain.connect(audioCtx.destination);
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume().then(updateAudioBtn).catch(() => {});
+          }
+          updateAudioBtn();
+        }
+
+        function playTone(freq, dur, type, vol, slideTo) {
+          if (!audioCtx || !masterGain || audioCtx.state !== "running" || muted) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + Math.min(0.02, dur * 0.2));
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        }
+
+        function playStep(step) {
+          const bar = Math.floor(step / 8) % CHORDS.length;
+          const beat = step % 8;
+          const chord = CHORDS[bar];
+
+          // 温暖 Pad 和弦（每小节一次）
+          if (beat === 0) {
+            chord.forEach((f) => playTone(f * 0.5, STEP_SEC * 7.8, "sine", 0.055));
+          }
+          // 柔和 Kick 脉冲
+          if (beat === 0 || beat === 4) {
+            playTone(125, 0.16, "sine", 0.24, 42);
+          }
+          // 轻快五声音阶琶音
+          if (beat % 2 === 0 || beat === 7) {
+            const note = chord[(beat + bar) % chord.length] * 2;
+            playTone(note, STEP_SEC * 1.4, "triangle", 0.048);
+          }
+          // 副旋律点缀（中段更丰富）
+          if (elapsed > 4.5 && elapsed < 26.5 && (beat === 2 || beat === 6)) {
+            const m = MELODY[(step >> 1) % MELODY.length];
+            playTone(m, STEP_SEC * 1.8, "sine", 0.042);
+          }
+        }
+
+        function playSceneChime() {
+          playTone(523.25, 0.22, "sine", 0.06);
+          setTimeout(() => playTone(783.99, 0.28, "sine", 0.05), 55);
+        }
+
+        if (audioBtn) {
+          audioBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (!audioCtx || audioCtx.state !== "running") {
+              muted = false;
+              ensureAudio();
+              if (masterGain) masterGain.gain.value = 0.22;
+            } else {
+              muted = !muted;
+              if (masterGain) masterGain.gain.value = muted ? 0 : 0.22;
+            }
+            updateAudioBtn();
+          });
+        }
+
+        // 首次页面点击任意处自动唤醒配乐
+        document.addEventListener(
+          "pointerdown",
+          () => {
+            if (!audioCtx || audioCtx.state !== "running") ensureAudio();
+          },
+          { once: true }
+        );
 
         let elapsed = 0;
         let playing = true;
@@ -634,6 +746,7 @@
             });
             activeIdx = idx;
             if (subtitle) subtitle.textContent = scenes[idx].dataset.sub || "";
+            if (playing && clamped > 0.2) playSceneChime();
           }
         }
 
@@ -646,6 +759,12 @@
               elapsed = DURATION;
               playing = false;
               if (toggleBtn) toggleBtn.textContent = "重播";
+            } else {
+              const step = Math.floor(elapsed / STEP_SEC);
+              if (step !== lastStep) {
+                lastStep = step;
+                playStep(step);
+              }
             }
           }
           render(elapsed);
@@ -654,9 +773,11 @@
 
         if (toggleBtn) {
           toggleBtn.addEventListener("click", () => {
+            ensureAudio();
             if (elapsed >= DURATION) {
               elapsed = 0;
               activeIdx = -1;
+              lastStep = -1;
               playing = true;
               toggleBtn.textContent = "暂停";
             } else {
@@ -668,8 +789,10 @@
 
         if (replayBtn) {
           replayBtn.addEventListener("click", () => {
+            ensureAudio();
             elapsed = 0;
             activeIdx = -1;
+            lastStep = -1;
             playing = true;
             if (toggleBtn) toggleBtn.textContent = "暂停";
           });
