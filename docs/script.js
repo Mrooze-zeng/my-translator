@@ -474,6 +474,50 @@
 
   bindDownloadButtons();
 
+  // 点击「观看 30 秒介绍」时按需加载并弹出纯净视频播放模态框
+  const watchDemoBtn = document.getElementById("btn-watch-demo");
+  if (watchDemoBtn) {
+    let demoOverlay = null;
+    const closeDemo = () => {
+      if (!demoOverlay) return;
+      demoOverlay.classList.remove("open");
+      const wrap = demoOverlay.querySelector(".demo-modal");
+      const frame = wrap ? wrap.querySelector("iframe") : null;
+      if (frame) frame.remove();
+    };
+    const openDemo = () => {
+      if (!demoOverlay) {
+        demoOverlay = document.createElement("div");
+        demoOverlay.className = "demo-modal-overlay";
+        demoOverlay.innerHTML = `<div class="demo-modal" role="dialog" aria-modal="true" aria-label="30s Demo">
+          <button type="button" class="demo-close" aria-label="Close">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>`;
+        demoOverlay.addEventListener("click", (e) => {
+          if (e.target === demoOverlay) closeDemo();
+        });
+        const closeBtn = demoOverlay.querySelector(".demo-close");
+        if (closeBtn) closeBtn.addEventListener("click", closeDemo);
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") closeDemo();
+        });
+        document.body.appendChild(demoOverlay);
+      }
+      const wrap = demoOverlay.querySelector(".demo-modal");
+      if (wrap && !wrap.querySelector("iframe")) {
+        const frame = document.createElement("iframe");
+        frame.src = "promo.html?embed=1&v=2";
+        frame.title = "轻译（Light Translator）30 秒产品介绍视频";
+        frame.allow = "autoplay";
+        frame.allowFullscreen = true;
+        wrap.appendChild(frame);
+      }
+      requestAnimationFrame(() => demoOverlay && demoOverlay.classList.add("open"));
+    };
+    watchDemoBtn.addEventListener("click", openDemo);
+  }
+
   try {
     const cachedRaw = sessionStorage.getItem(VERSION_CACHE_KEY);
     if (cachedRaw) {
