@@ -57,13 +57,37 @@ fn show_main_window(app: &AppHandle) {
     }
 }
 
+fn monitor_at_cursor(
+    app: &AppHandle,
+    win: &tauri::WebviewWindow,
+    pos: PhysicalPosition<f64>,
+) -> Option<tauri::Monitor> {
+    if let Ok(Some(mon)) = app.monitor_from_point(pos.x, pos.y) {
+        return Some(mon);
+    }
+    if let Ok(monitors) = app.available_monitors() {
+        for mon in monitors {
+            let mp = mon.position();
+            let ms = mon.size();
+            let x1 = mp.x as f64;
+            let y1 = mp.y as f64;
+            let x2 = x1 + ms.width as f64;
+            let y2 = y1 + ms.height as f64;
+            if pos.x >= x1 && pos.x < x2 && pos.y >= y1 && pos.y < y2 {
+                return Some(mon);
+            }
+        }
+    }
+    win.current_monitor().ok().flatten()
+}
+
 fn show_popup_near_cursor(app: &AppHandle) {
     if let Some(popup) = app.get_webview_window("popup") {
         if let Ok(pos) = app.cursor_position() {
             let mut x = pos.x + 14.0;
             let mut y = pos.y + 14.0;
 
-            if let Ok(Some(monitor)) = popup.current_monitor() {
+            if let Some(monitor) = monitor_at_cursor(app, &popup, pos) {
                 let mon_pos = monitor.position();
                 let mon_size = monitor.size();
                 let popup_w = 440.0 * monitor.scale_factor();
@@ -90,7 +114,7 @@ fn show_popup_near_cursor(app: &AppHandle) {
 fn show_toolbar_near_cursor(app: &AppHandle) {
     if let Some(toolbar) = app.get_webview_window("toolbar") {
         if let Ok(pos) = app.cursor_position() {
-            let (x, y) = if let Ok(Some(monitor)) = toolbar.current_monitor() {
+            let (x, y) = if let Some(monitor) = monitor_at_cursor(app, &toolbar, pos) {
                 let scale = monitor.scale_factor();
                 let mon_pos = monitor.position();
                 let mon_size = monitor.size();
@@ -357,7 +381,7 @@ fn toggle_clipboard_popup(app: AppHandle) {
     }
 
     if let Ok(pos) = app.cursor_position() {
-        let (x, y) = if let Ok(Some(monitor)) = win.current_monitor() {
+        let (x, y) = if let Some(monitor) = monitor_at_cursor(&app, &win, pos) {
             let scale = monitor.scale_factor();
             let mon_pos = monitor.position();
             let mon_size = monitor.size();
