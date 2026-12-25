@@ -13,6 +13,7 @@ import {
 import { ClipboardHistoryItem } from "../types";
 import { useI18n } from "../i18n";
 import { formatBytes } from "../utils/format";
+import { ClipboardFilter, filterClipboardItems } from "../utils/clipboard";
 import ClipboardThumb from "./ClipboardThumb";
 
 interface ClipboardTabProps {
@@ -24,7 +25,7 @@ interface ClipboardTabProps {
   onTranslateText: (text: string) => void;
 }
 
-type FilterKind = "all" | "text" | "image";
+type FilterKind = ClipboardFilter;
 
 export default function ClipboardTab({
   items,
@@ -36,23 +37,13 @@ export default function ClipboardTab({
 }: ClipboardTabProps) {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<FilterKind>("all");
+  const [filter, setFilter] = useState<ClipboardFilter>("all");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const filteredItems = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return items.filter((item) => {
-      if (filter !== "all" && item.kind !== filter) return false;
-      if (!q) return true;
-      if (item.kind === "text") {
-        return item.text.toLowerCase().includes(q);
-      }
-      return (
-        `${item.width}x${item.height}`.includes(q) ||
-        item.createdAt.toLowerCase().includes(q)
-      );
-    });
-  }, [items, filter, query]);
+  const filteredItems = useMemo(
+    () => filterClipboardItems(items, filter, query),
+    [items, filter, query]
+  );
 
   const handleRestore = async (item: ClipboardHistoryItem) => {
     try {

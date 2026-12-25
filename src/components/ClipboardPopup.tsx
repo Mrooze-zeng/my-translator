@@ -6,15 +6,14 @@ import { ClipboardList, GripHorizontal, Search, Trash2, X } from "lucide-react";
 import { ClipboardHistoryItem } from "../types";
 import { useI18n } from "../i18n";
 import { evictClipboardImageCache } from "../hooks/useClipboardImage";
+import { ClipboardFilter, filterClipboardItems } from "../utils/clipboard";
 import ClipboardThumb from "./ClipboardThumb";
-
-type FilterKind = "all" | "text" | "image";
 
 export default function ClipboardPopup() {
   const { t } = useI18n();
   const [items, setItems] = useState<ClipboardHistoryItem[]>([]);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<FilterKind>("all");
+  const [filter, setFilter] = useState<ClipboardFilter>("all");
   const [selectedIdx, setSelectedIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -87,15 +86,10 @@ export default function ClipboardPopup() {
     };
   }, []);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return items.filter((item) => {
-      if (filter !== "all" && item.kind !== filter) return false;
-      if (!q) return true;
-      if (item.kind === "text") return item.text.toLowerCase().includes(q);
-      return `${item.width}x${item.height}`.includes(q) || item.createdAt.includes(q);
-    });
-  }, [items, filter, query]);
+  const filtered = useMemo(
+    () => filterClipboardItems(items, filter, query),
+    [items, filter, query]
+  );
 
   useEffect(() => {
     if (selectedIdx >= filtered.length) {
@@ -181,7 +175,7 @@ export default function ClipboardPopup() {
               { id: "all", label: t("clip_filter_all") },
               { id: "text", label: t("clip_filter_text") },
               { id: "image", label: t("clip_filter_image") },
-            ] as { id: FilterKind; label: string }[]
+            ] as { id: ClipboardFilter; label: string }[]
           ).map((opt) => (
             <button
               key={opt.id}

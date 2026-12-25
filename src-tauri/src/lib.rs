@@ -57,28 +57,35 @@ fn show_main_window(app: &AppHandle) {
     }
 }
 
-fn monitor_at_cursor(
+fn monitor_bounds_at_cursor(
     app: &AppHandle,
     win: &tauri::WebviewWindow,
     pos: PhysicalPosition<f64>,
-) -> Option<tauri::Monitor> {
-    if let Ok(Some(mon)) = app.monitor_from_point(pos.x, pos.y) {
-        return Some(mon);
-    }
-    if let Ok(monitors) = app.available_monitors() {
-        for mon in monitors {
-            let mp = mon.position();
-            let ms = mon.size();
-            let x1 = mp.x as f64;
-            let y1 = mp.y as f64;
-            let x2 = x1 + ms.width as f64;
-            let y2 = y1 + ms.height as f64;
-            if pos.x >= x1 && pos.x < x2 && pos.y >= y1 && pos.y < y2 {
-                return Some(mon);
-            }
-        }
-    }
-    win.current_monitor().ok().flatten()
+) -> Option<(f64, f64, f64, f64, f64)> {
+    let mon = app
+        .monitor_from_point(pos.x, pos.y)
+        .ok()
+        .flatten()
+        .or_else(|| {
+            app.available_monitors().ok()?.into_iter().find(|m| {
+                let mp = m.position();
+                let ms = m.size();
+                pos.x >= mp.x as f64
+                    && pos.x < mp.x as f64 + ms.width as f64
+                    && pos.y >= mp.y as f64
+                    && pos.y < mp.y as f64 + ms.height as f64
+            })
+        })
+        .or_else(|| win.current_monitor().ok().flatten())?;
+    let mp = mon.position();
+    let ms = mon.size();
+    Some((
+        mp.x as f64,
+        mp.y as f64,
+        ms.width as f64,
+        ms.height as f64,
+        mon.scale_factor(),
+    ))
 }
 
 fn show_popup_near_cursor(app: &AppHandle) {
@@ -87,20 +94,13 @@ fn show_popup_near_cursor(app: &AppHandle) {
             let mut x = pos.x + 14.0;
             let mut y = pos.y + 14.0;
 
-            if let Some(monitor) = monitor_at_cursor(app, &popup, pos) {
-                let mon_pos = monitor.position();
-                let mon_size = monitor.size();
-                let popup_w = 440.0 * monitor.scale_factor();
-                let popup_h = 340.0 * monitor.scale_factor();
-
-                let max_x = mon_pos.x as f64 + mon_size.width as f64 - popup_w - 16.0;
-                let max_y = mon_pos.y as f64 + mon_size.height as f64 - popup_h - 48.0;
-
-                if x > max_x {
-                    x = (pos.x - popup_w - 14.0).max(mon_pos.x as f64 + 12.0);
+            if let Some((mx, my, mw, mh, scale)) = monitor_bounds_at_cursor(app, &popup, pos) {
+                let (w, h) = (440.0 * scale, 340.0 * scale);
+                if x > mx + mw - w - 16.0 {
+                    x = (pos.x - w - 14.0).max(mx + 12.0);
                 }
-                if y > max_y {
-                    y = (pos.y - popup_h - 14.0).max(mon_pos.y as f64 + 12.0);
+                if y > my + mh - h - 48.0 {
+                    y = (pos.y - h - 14.0).max(my + 12.0);
                 }
             }
 
@@ -114,29 +114,19 @@ fn show_popup_near_cursor(app: &AppHandle) {
 fn show_toolbar_near_cursor(app: &AppHandle) {
     if let Some(toolbar) = app.get_webview_window("toolbar") {
         if let Ok(pos) = app.cursor_position() {
-            let (x, y) = if let Some(monitor) = monitor_at_cursor(app, &toolbar, pos) {
-                let scale = monitor.scale_factor();
-                let mon_pos = monitor.position();
-                let mon_size = monitor.size();
-                let bar_w = 116.0 * scale;
-                let bar_h = 42.0 * scale;
-
-                // 水平居中于光标，垂直优先显示在光标上方
-                let mut x = pos.x - bar_w / 2.0;
-                let mut y = pos.y - bar_h - 8.0 * scale;
-
-                let min_x = mon_pos.x as f64 + 8.0;
-                let max_x = mon_pos.x as f64 + mon_size.width as f64 - bar_w - 8.0;
-                let min_y = mon_pos.y as f64 + 8.0;
-
-                x = x.clamp(min_x, max_x);
-                if y < min_y {
-                    y = pos.y + 12.0 * scale;
-                }
-                (x, y)
-            } else {
-                (pos.x - 58.0, pos.y - 50.0)
-            };
+            let (x, y) =
+                if let Some((mx, my, mw, _mh, scale)) = monitor_bounds_at_cursor(app, &toolbar, pos)
+                {
+                    let (bar_w, bar_h) = (116.0 * scale, 42.0 * scale);
+                    let x = (pos.x - bar_w / 2.0).clamp(mx + 8.0, (mx + mw - bar_w - 8.0).max(mx + 8.0));
+                    let mut y = pos.y - bar_h - 8.0 * scale;
+                    if y < my + 8.0 {
+                        y = pos.y + 12.0 * scale;
+                    }
+                    (x, y)
+                } else {
+                    (pos.x - 58.0, pos.y - 50.0)
+                };
 
             let _ = toolbar.set_position(PhysicalPosition::new(x as i32, y as i32));
             mouse_watch::capture_toolbar_anchor(x as i32, y as i32);
@@ -144,6 +134,36 @@ fn show_toolbar_near_cursor(app: &AppHandle) {
         // 不调用 set_focus()，避免抢走浏览器/编辑器输入框的焦点导致无法打字、删除或粘贴
         let _ = toolbar.show();
     }
+}
+
+fn toggle_clipboard_popup(app: AppHandle) {
+    let Some(win) = app.get_webview_window("clipboard_popup") else {
+        return;
+    };
+    if win.is_visible().unwrap_or(false) {
+        let _ = win.hide();
+        return;
+    }
+
+    if let Ok(pos) = app.cursor_position() {
+        let (x, y) = if let Some((mx, my, mw, mh, scale)) = monitor_bounds_at_cursor(&app, &win, pos)
+        {
+            let (w, h) = (360.0 * scale, 440.0 * scale);
+            let min_x = mx + 10.0;
+            let max_x = (mx + mw - w - 10.0).max(min_x);
+            let min_y = my + 10.0;
+            let max_y = (my + mh - h - 48.0).max(min_y);
+            ((pos.x - w / 2.0).clamp(min_x, max_x), (pos.y + 12.0).clamp(min_y, max_y))
+        } else {
+            (pos.x, pos.y)
+        };
+        let _ = win.set_position(PhysicalPosition::new(x as i32, y as i32));
+    }
+
+    let items = load_clipboard_history(&app);
+    let _ = app.emit("clipboard-history-updated", &items);
+    let _ = win.show();
+    let _ = win.set_focus();
 }
 
 fn translate_text_into_popup(app: AppHandle, selected: String) {
@@ -370,39 +390,6 @@ fn register_shortcuts(app: &AppHandle, cfg: &AppConfig) -> Result<(), String> {
         })
         .map_err(|e| format!("注册划词快捷键失败: {e}"))?;
     }
-
-fn toggle_clipboard_popup(app: AppHandle) {
-    let Some(win) = app.get_webview_window("clipboard_popup") else {
-        return;
-    };
-    if win.is_visible().unwrap_or(false) {
-        let _ = win.hide();
-        return;
-    }
-
-    if let Ok(pos) = app.cursor_position() {
-        let (x, y) = if let Some(monitor) = monitor_at_cursor(&app, &win, pos) {
-            let scale = monitor.scale_factor();
-            let mon_pos = monitor.position();
-            let mon_size = monitor.size();
-            let w = 360.0 * scale;
-            let h = 440.0 * scale;
-            let min_x = mon_pos.x as f64 + 10.0;
-            let max_x = (mon_pos.x as f64 + mon_size.width as f64 - w - 10.0).max(min_x);
-            let min_y = mon_pos.y as f64 + 10.0;
-            let max_y = (mon_pos.y as f64 + mon_size.height as f64 - h - 48.0).max(min_y);
-            ((pos.x - w / 2.0).clamp(min_x, max_x), (pos.y + 12.0).clamp(min_y, max_y))
-        } else {
-            (pos.x, pos.y)
-        };
-        let _ = win.set_position(PhysicalPosition::new(x as i32, y as i32));
-    }
-
-    let items = load_clipboard_history(&app);
-    let _ = app.emit("clipboard-history-updated", &items);
-    let _ = win.show();
-    let _ = win.set_focus();
-}
 
     if !cfg.screenshot_shortcut.trim().is_empty() {
         let sc: Shortcut = cfg
