@@ -2,8 +2,8 @@ use crate::config::AppConfig;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::sync::OnceLock;
-use std::time::Duration;
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -76,7 +76,143 @@ fn normalize_lang_for_mymemory(lang: &str) -> &str {
     }
 }
 
-/// Google Web 免费翻译接口（免 Key；主接口 429 时自动切换 clients5 备用端点）
+fn normalize_lang_for_edge(lang: &str) -> &str {
+    match lang {
+        "zh-CN" | "zh" => "zh-Hans",
+        "zh-TW" => "zh-Hant",
+        "auto" => "",
+        other => other,
+    }
+}
+
+async fn get_edge_auth_token(force_refresh: bool) -> Result<String, String> {
+    static TOKEN_CACHE: OnceLock<Mutex<Option<(String, Instant)>>> = OnceLock::new();
+    let cache = TOKEN_CACHE.get_or_init(|| Mutex::new(None));
+
+    if !force_refresh {
+        if let Ok(guard) = cache.lock() {
+            if let Some((tok, fetched_at)) = guard.as_ref() {
+                if fetched_at.elapsed() < Duration::from_secs(8 * 60) {
+                    return Ok(tok.clone());
+                }
+            }
+        }
+    }
+
+    let client = http_client()?;
+    let resp = client
+        .get("https://edge.microsoft.com/translate/auth")
+        .timeout(Duration::from_secs(6))
+        .send()
+        .await
+        .map_err(|e| format!("Edge 授权请求失败: {e}"))?;
+
+    if !resp.status().is_success() {
+        return Err(format!("Edge 授权返回状态码: {}", resp.status()));
+    }
+
+    let token = resp
+        .text()
+        .await
+        .map_err(|e| format!("读取 Edge 授权失败: {e}"))?
+        .trim()
+        .to_string();
+
+    if token.is_empty() {
+        return Err("Edge 授权令牌为空".to_string());
+    }
+
+    if let Ok(mut guard) = cache.lock() {
+        *guard = Some((token.clone(), Instant::now()));
+    }
+    Ok(token)
+}
+
+/// Microsoft Edge 免费翻译接口（中国大陆直连友好、免 Key、高准确率）
+async fn translate_edge(
+    text: &str,
+    source_lang: &str,
+    target_lang: &str,
+) -> Result<TranslationResult, String> {
+    let client = http_client()?;
+    let from = normalize_lang_for_edge(if source_lang.is_empty() {
+        "auto"
+    } else {
+        source_lang
+    });
+    let to = normalize_lang_for_edge(target_lang);
+    let url = if from.is_empty() {
+        format!(
+            "https://api-edge.cognitive.microsofttranslator.com/translate?api-version=3.0&to={}",
+            urlencoding::encode(to)
+        )
+    } else {
+        format!(
+            "https://api-edge.cognitive.microsofttranslator.com/translate?api-version=3.0&from={}&to={}",
+            urlencoding::encode(from),
+            urlencoding::encode(to)
+        )
+    };
+
+    let payload = json!([{ "Text": text }]);
+    let mut token = get_edge_auth_token(false).await?;
+    let mut resp = client
+        .post(&url)
+        .timeout(Duration::from_secs(8))
+        .bearer_auth(&token)
+        .json(&payload)
+        .send()
+        .await
+        .map_err(|e| format!("Edge 翻译请求失败: {e}"))?;
+
+    if resp.status().as_u16() == 401 || resp.status().as_u16() == 403 {
+        token = get_edge_auth_token(true).await?;
+        resp = client
+            .post(&url)
+            .timeout(Duration::from_secs(8))
+            .bearer_auth(&token)
+            .json(&payload)
+            .send()
+            .await
+            .map_err(|e| format!("Edge 翻译重试失败: {e}"))?;
+    }
+
+    if !resp.status().is_success() {
+        return Err(format!("Edge 翻译返回状态码: {}", resp.status()));
+    }
+
+    let body: Value = resp
+        .json()
+        .await
+        .map_err(|e| format!("解析 Edge 翻译响应失败: {e}"))?;
+
+    let translated = body
+        .pointer("/0/translations/0/text")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+
+    if translated.is_empty() {
+        return Err("Edge 翻译未返回有效文本".to_string());
+    }
+
+    let detected_lang = body
+        .pointer("/0/detectedLanguage/language")
+        .and_then(|v| v.as_str())
+        .unwrap_or(if source_lang.is_empty() { "auto" } else { source_lang })
+        .to_string();
+
+    Ok(TranslationResult {
+        source_text: text.to_string(),
+        translated_text: translated,
+        detected_lang,
+        target_lang: target_lang.to_string(),
+        engine: "edge".to_string(),
+    })
+}
+
+/// Google Web 免费翻译接口（免 Key；短超时防国内网络久等，主接口 429 时自动切换 clients5 备用端点）
 async fn translate_google(
     text: &str,
     source_lang: &str,
@@ -94,7 +230,7 @@ async fn translate_google(
         sl, target_lang, encoded
     );
 
-    let first_err = match client.get(&url).send().await {
+    let first_err = match client.get(&url).timeout(Duration::from_secs(4)).send().await {
         Ok(resp) if resp.status().is_success() => match resp.json::<Value>().await {
             Ok(body) => {
                 let mut translated = String::new();
@@ -134,6 +270,7 @@ async fn translate_google(
     );
     let backup_resp = client
         .get(&backup_url)
+        .timeout(Duration::from_secs(4))
         .send()
         .await
         .map_err(|_| first_err.clone())?;
@@ -350,13 +487,31 @@ pub async fn translate_text(
 
     let engine = engine_override.unwrap_or(cfg.text_engine.as_str());
     match engine {
-        "mymemory" => translate_mymemory(trimmed, source_lang, target_lang).await,
+        "edge" => match translate_edge(trimmed, source_lang, target_lang).await {
+            Ok(res) => Ok(res),
+            Err(edge_err) => translate_mymemory(trimmed, source_lang, target_lang)
+                .await
+                .map_err(|mm_err| format!("Edge 失败（{edge_err}），MyMemory 也失败（{mm_err}）")),
+        },
+        "mymemory" => match translate_mymemory(trimmed, source_lang, target_lang).await {
+            Ok(res) => Ok(res),
+            Err(mm_err) => translate_edge(trimmed, source_lang, target_lang)
+                .await
+                .map_err(|edge_err| format!("MyMemory 失败（{mm_err}），Edge 也失败（{edge_err}）")),
+        },
         "openai" => translate_openai_text(cfg, trimmed, source_lang, target_lang).await,
         _ => match translate_google(trimmed, source_lang, target_lang).await {
             Ok(res) => Ok(res),
-            Err(google_err) => translate_mymemory(trimmed, source_lang, target_lang)
-                .await
-                .map_err(|mm_err| format!("Google 失败（{google_err}），MyMemory 也失败（{mm_err}）")),
+            Err(google_err) => match translate_edge(trimmed, source_lang, target_lang).await {
+                Ok(res) => Ok(res),
+                Err(edge_err) => translate_mymemory(trimmed, source_lang, target_lang)
+                    .await
+                    .map_err(|mm_err| {
+                        format!(
+                            "Google 失败（{google_err}），Edge 失败（{edge_err}），MyMemory 也失败（{mm_err}）"
+                        )
+                    }),
+            },
         },
     }
 }

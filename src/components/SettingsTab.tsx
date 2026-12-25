@@ -322,6 +322,7 @@ export default function SettingsTab({
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100"
               >
                 <option value="google" className="bg-white dark:bg-[#18181b]">{t("engine_google")}</option>
+                <option value="edge" className="bg-white dark:bg-[#18181b]">{t("engine_edge")}</option>
                 <option value="mymemory" className="bg-white dark:bg-[#18181b]">{t("engine_mymemory")}</option>
                 <option value="openai" className="bg-white dark:bg-[#18181b]">{t("engine_openai_short")}</option>
               </select>

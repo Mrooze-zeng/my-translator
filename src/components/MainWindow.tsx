@@ -415,6 +415,7 @@ export default function MainWindow() {
                   className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm outline-none hover:border-indigo-300 dark:border-white/10 dark:bg-[#18181b] dark:text-neutral-200"
                 >
                   <option value="google" className="bg-white dark:bg-[#18181b]">{t("engine_google_fallback")}</option>
+                  <option value="edge" className="bg-white dark:bg-[#18181b]">{t("engine_edge_cn")}</option>
                   <option value="mymemory" className="bg-white dark:bg-[#18181b]">{t("engine_mymemory")}</option>
                   <option value="openai" className="bg-white dark:bg-[#18181b]">{t("engine_openai")}</option>
                 </select>

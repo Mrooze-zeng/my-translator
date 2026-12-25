@@ -31,6 +31,7 @@ export function getLanguageLabel(code: string): string {
 
 export function getEngineLabel(engine: string): string {
   if (engine === "google") return "Google Free";
+  if (engine === "edge") return "Edge Free";
   if (engine === "mymemory") return "MyMemory Free";
   if (engine === "openai") return "OpenAI API";
   if (engine.startsWith("offline-ocr+")) {

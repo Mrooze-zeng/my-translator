@@ -71,8 +71,8 @@
   - Windows 10/11 默认调用系统原生 **`Windows.Media.Ocr`**，macOS 11+ 默认调用系统原生 **Apple Vision (`VNRecognizeTextRequest`)**，免 API Key、免下载模型。
   - 内置 **2× / 3× Lanczos3 放大 + 灰度对比度锐化 + CJK 多余空格清理**，显著提升小字号与中文识别准确率。
   - 支持自动枚举并下拉切换系统已安装的多国 OCR 语言，提供 **一键打开系统语言设置**；也可随时切换 **OpenAI 兼容视觉大模型 OCR（含 Ollama 本地模型）**。
-- **免 Key 免费双引擎翻译**
-  - 内置 Google 免费翻译接口（主通道 `gtx` 限流时自动切换 `clients5` 备用端点防 `429`），异常时自动兜底 MyMemory 智能语言检测；也支持切换到 OpenAI 兼容接口。
+- **免 Key 多引擎国内直连优化**
+  - 新增 **Microsoft Edge 免费翻译（中国大陆直连友好，免 Key，JWT 内存缓存 8 分钟）**；Google 双通道（`gtx` + `clients5`）缩短超时至 `4s` 防久等，失败自动按 **`Google → Edge（国内直连）→ MyMemory`** 链路兜底；也支持切换到 OpenAI 兼容接口。
 - **深浅色主题、多语言界面、开机自愈与在线热更新**
   - 支持 **6 种界面语言（跟随系统 / 简体中文 / English / 日本語 / 한국어 / Español / Français）**，全窗口实时切换同步。
   - 支持 **跟随系统 / 浅色模式 / 深色模式** 多窗口实时同步切换。

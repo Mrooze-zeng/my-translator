@@ -7,7 +7,7 @@ export interface AppConfig {
   clipboardShortcut: string;
   sourceLang: string;
   targetLang: string;
-  textEngine: "google" | "mymemory" | "openai";
+  textEngine: "google" | "edge" | "mymemory" | "openai";
   ocrBaseUrl: string;
   ocrApiKey: string;
   ocrModel: string;
