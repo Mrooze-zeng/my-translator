@@ -33,8 +33,6 @@ fn guess_script_lang(text: &str, target_lang: &str) -> &'static str {
     let mut has_kana = false;
     let mut has_hangul = false;
     let mut has_cjk = false;
-    let mut ascii_letters = 0usize;
-    let mut total_letters = 0usize;
     for c in text.chars() {
         if ('\u{3040}'..='\u{30FF}').contains(&c) {
             has_kana = true;
@@ -42,12 +40,6 @@ fn guess_script_lang(text: &str, target_lang: &str) -> &'static str {
             has_hangul = true;
         } else if ('\u{4E00}'..='\u{9FFF}').contains(&c) {
             has_cjk = true;
-        }
-        if c.is_alphabetic() {
-            total_letters += 1;
-            if c.is_ascii_alphabetic() {
-                ascii_letters += 1;
-            }
         }
     }
     if has_kana {
@@ -60,8 +52,6 @@ fn guess_script_lang(text: &str, target_lang: &str) -> &'static str {
         } else {
             "zh-CN"
         }
-    } else if total_letters > 0 && ascii_letters * 2 >= total_letters {
-        "en"
     } else {
         "en"
     }
@@ -118,8 +108,8 @@ async fn get_edge_auth_token(force_refresh: bool) -> Result<String, String> {
         .trim()
         .to_string();
 
-    if token.is_empty() {
-        return Err("Edge 授权令牌为空".to_string());
+    if token.is_empty() || token.len() > 8192 || token.chars().any(|c| c.is_control()) {
+        return Err("Edge 授权令牌异常".to_string());
     }
 
     if let Ok(mut guard) = cache.lock() {

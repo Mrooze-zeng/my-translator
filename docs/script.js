@@ -98,7 +98,23 @@
     });
   });
   // 动态同步 GitHub Latest Release 版本号、精确系统包直链与 macOS 芯片选择弹窗
-  const VERSION_CACHE_KEY = "lt-latest-release-v4";
+  const VERSION_CACHE_KEY = "lt-latest-release-v5";
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function safeHttpsUrl(url, fallback) {
+    if (typeof url === "string" && /^https:\/\/[^\s"'<>]+$/i.test(url.trim())) {
+      return url.trim();
+    }
+    return fallback;
+  }
   const RELEASES_BASE = "https://github.com/Mrooze-zeng/yikra/releases";
   const VERSION_RE = /v\d+\.\d+\.\d+/g;
 
@@ -259,7 +275,11 @@
         lower(a).includes("intel")
     );
     const macFallback = !macUniversal && !macArm && !macIntel ? dmgs[0] : null;
-    const toItem = (a) => (a ? { name: a.name, url: a.browser_download_url } : null);
+    const toItem = (a) => {
+      if (!a || typeof a.browser_download_url !== "string") return null;
+      const url = safeHttpsUrl(a.browser_download_url, "");
+      return url ? { name: a.name, url } : null;
+    };
     return {
       winExe: toItem(winExe),
       winMsi: toItem(winMsi),
@@ -277,16 +297,17 @@
   function buildDlItem(name, desc, href, opts) {
     const t = getDlText();
     const isDisabled = !opts || !opts.ready;
-    const badge = opts && opts.badge ? `<span class="dl-tag">${opts.badge}</span>` : "";
+    const badge = opts && opts.badge ? `<span class="dl-tag">${escapeHtml(opts.badge)}</span>` : "";
     const cls = ["dl-item"];
     if (opts && opts.primary && !isDisabled) cls.push("dl-item-primary");
     if (isDisabled) cls.push("dl-item-disabled");
-    return `<a class="${cls.join(" ")}" href="${href}"${isDisabled ? ' target="_blank" rel="noopener"' : ""}>
+    const safeHref = escapeHtml(safeHttpsUrl(href, `${RELEASES_BASE}/latest`));
+    return `<a class="${cls.join(" ")}" href="${safeHref}"${isDisabled ? ' target="_blank" rel="noopener"' : ""}>
       <span class="dl-item-left">
-        <span class="dl-item-name">${name}${badge}</span>
-        <span class="dl-item-desc">${desc}</span>
+        <span class="dl-item-name">${escapeHtml(name)}${badge}</span>
+        <span class="dl-item-desc">${escapeHtml(desc)}</span>
       </span>
-      <span class="dl-item-action">${isDisabled ? "Releases" : t.download}</span>
+      <span class="dl-item-action">${escapeHtml(isDisabled ? "Releases" : t.download)}</span>
     </a>`;
   }
 
@@ -340,11 +361,13 @@
          <div class="dl-group-label">${t.macGroup}</div><div class="dl-list">${macItems}</div>`;
 
     const versionLabel = info && info.tag ? info.tag : "";
-    dlModalEl.innerHTML = `<div class="dl-modal" role="dialog" aria-modal="true" aria-label="${t.title}">
+    const safeVersion = escapeHtml(versionLabel);
+    const safeFallback = escapeHtml(safeHttpsUrl(fallbackPage, `${RELEASES_BASE}/latest`));
+    dlModalEl.innerHTML = `<div class="dl-modal" role="dialog" aria-modal="true" aria-label="${escapeHtml(t.title)}">
       <div class="dl-modal-head">
         <div>
-          <h3 class="dl-modal-title">${t.title}${versionLabel ? ` <span class="dl-tag">${versionLabel}</span>` : ""}</h3>
-          <p class="dl-modal-sub">${t.sub}</p>
+          <h3 class="dl-modal-title">${escapeHtml(t.title)}${safeVersion ? ` <span class="dl-tag">${safeVersion}</span>` : ""}</h3>
+          <p class="dl-modal-sub">${escapeHtml(t.sub)}</p>
         </div>
         <button type="button" class="dl-close" aria-label="Close">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -352,8 +375,8 @@
       </div>
       ${groupsHtml}
       <div class="dl-modal-foot">
-        <span>${versionLabel ? `Release ${versionLabel}` : "GitHub Releases"}</span>
-        <a href="${fallbackPage}" target="_blank" rel="noopener">${t.allReleases}</a>
+        <span>${safeVersion ? `Release ${safeVersion}` : "GitHub Releases"}</span>
+        <a href="${safeFallback}" target="_blank" rel="noopener">${escapeHtml(t.allReleases)}</a>
       </div>
     </div>`;
 

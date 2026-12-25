@@ -864,9 +864,10 @@ fn open_windows_lang_settings_cmd() {
     {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        let _ = std::process::Command::new("cmd")
+        // 直接调用 Shell URL 处理程序打开系统语言设置，避免拉起 cmd.exe
+        let _ = std::process::Command::new("rundll32.exe")
             .creation_flags(CREATE_NO_WINDOW)
-            .args(["/C", "start", "", "ms-settings:regionlanguage"])
+            .args(["url.dll,FileProtocolHandler", "ms-settings:regionlanguage"])
             .spawn();
     }
 
@@ -1062,19 +1063,31 @@ pub fn run() {
                 });
             }
 
-            // 剪贴板浮窗失去聚焦时自动隐藏（延迟二次确认避免拖拽瞬间误关闭）
+            // 剪贴板浮窗失去聚焦时自动隐藏（世代计数防快速开关竞态 + 延迟二次确认避免误关）
             if let Some(clip_win) = app.get_webview_window("clipboard_popup") {
+                use std::sync::atomic::{AtomicU64, Ordering};
+                use std::sync::Arc;
                 let clip_clone = clip_win.clone();
-                clip_win.on_window_event(move |event| {
-                    if let WindowEvent::Focused(false) = event {
+                let focus_epoch = Arc::new(AtomicU64::new(0));
+                clip_win.on_window_event(move |event| match event {
+                    WindowEvent::Focused(true) => {
+                        focus_epoch.fetch_add(1, Ordering::Relaxed);
+                    }
+                    WindowEvent::Focused(false) => {
+                        let epoch = focus_epoch.fetch_add(1, Ordering::Relaxed) + 1;
                         let w = clip_clone.clone();
+                        let counter = Arc::clone(&focus_epoch);
                         tauri::async_runtime::spawn(async move {
                             tokio::time::sleep(std::time::Duration::from_millis(150)).await;
-                            if w.is_visible().unwrap_or(false) && !w.is_focused().unwrap_or(false) {
+                            if counter.load(Ordering::Relaxed) == epoch
+                                && w.is_visible().unwrap_or(false)
+                                && !w.is_focused().unwrap_or(false)
+                            {
                                 let _ = w.hide();
                             }
                         });
                     }
+                    _ => {}
                 });
             }
 

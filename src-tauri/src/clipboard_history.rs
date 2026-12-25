@@ -135,7 +135,13 @@ fn save_clipboard_history(app: &AppHandle, items: &[ClipboardHistoryItem]) -> Re
     let path = history_file_path(app)?;
     let content =
         serde_json::to_string(items).map_err(|e| format!("序列化剪贴板历史失败: {e}"))?;
-    fs::write(path, content).map_err(|e| format!("写入剪贴板历史失败: {e}"))?;
+    // 原子写入：先写入临时文件再重命名，避免异常退出导致历史 JSON 损坏
+    let tmp_path = path.with_extension("json.tmp");
+    fs::write(&tmp_path, content).map_err(|e| format!("写入剪贴板历史临时文件失败: {e}"))?;
+    fs::rename(&tmp_path, &path).map_err(|e| {
+        let _ = fs::remove_file(&tmp_path);
+        format!("替换剪贴板历史文件失败: {e}")
+    })?;
     Ok(())
 }
 

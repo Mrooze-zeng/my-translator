@@ -1,5 +1,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::Arc;
+#[cfg(target_os = "windows")]
+use std::sync::{Mutex, OnceLock};
 use tauri::AppHandle;
 
 #[cfg(target_os = "windows")]
@@ -69,7 +71,7 @@ fn is_on_window_caption(hwnd: *mut core::ffi::c_void, pt: windows_sys::Win32::Fo
     if hwnd.is_null() {
         return false;
     }
-    let lparam = ((pt.y as i16 as u16 as usize) << 16) | (pt.x as i16 as u16 as usize);
+    let lparam = ((pt.y as u16 as usize) << 16) | (pt.x as u16 as usize);
     let mut result: usize = 0;
     let ok = unsafe {
         SendMessageTimeoutW(
