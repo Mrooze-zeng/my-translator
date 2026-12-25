@@ -1,3 +1,4 @@
+mod clipboard_history;
 mod config;
 mod history;
 mod mouse_watch;
@@ -7,6 +8,11 @@ mod selection;
 mod translator;
 
 use arboard::Clipboard;
+use clipboard_history::{
+    clear_clipboard_history, delete_clipboard_item, get_item_image_data_url,
+    load_clipboard_history, restore_item_to_clipboard, start_clipboard_watcher,
+    ClipboardHistoryItem, ClipboardWatchState,
+};
 use config::{load_config, save_config, AppConfig};
 use history::{append_history, clear_history, delete_history_item, load_history, HistoryItem};
 use mouse_watch::{start_mouse_watcher, MouseWatchState};
@@ -402,10 +408,12 @@ fn get_config(app: AppHandle) -> AppConfig {
 fn update_config(
     app: AppHandle,
     watch: State<'_, MouseWatchState>,
+    clip_watch: State<'_, ClipboardWatchState>,
     config: AppConfig,
 ) -> Result<AppConfig, String> {
     register_shortcuts(&app, &config)?;
     watch.set_enabled(config.auto_selection_toolbar);
+    clip_watch.set_enabled(config.enable_clipboard_history);
 
     let autolaunch = app.autolaunch();
     if config.autostart {
@@ -459,6 +467,48 @@ fn remove_history_item(app: AppHandle, id: String) -> Result<Vec<HistoryItem>, S
 #[tauri::command]
 fn clear_all_history(app: AppHandle) -> Result<(), String> {
     clear_history(&app)
+}
+
+#[tauri::command]
+fn get_clipboard_history_cmd(app: AppHandle) -> Vec<ClipboardHistoryItem> {
+    load_clipboard_history(&app)
+}
+
+#[tauri::command]
+fn get_clipboard_item_image_cmd(app: AppHandle, id: String) -> Result<String, String> {
+    get_item_image_data_url(&app, &id)
+}
+
+#[tauri::command]
+fn restore_clipboard_item_cmd(app: AppHandle, id: String) -> Result<(), String> {
+    restore_item_to_clipboard(&app, &id)
+}
+
+#[tauri::command]
+fn remove_clipboard_item_cmd(
+    app: AppHandle,
+    id: String,
+) -> Result<Vec<ClipboardHistoryItem>, String> {
+    delete_clipboard_item(&app, &id)
+}
+
+#[tauri::command]
+fn clear_all_clipboard_history_cmd(app: AppHandle) -> Result<(), String> {
+    clear_clipboard_history(&app)
+}
+
+#[tauri::command]
+fn set_clipboard_watch_enabled_cmd(
+    app: AppHandle,
+    clip_watch: State<'_, ClipboardWatchState>,
+    enabled: bool,
+) -> Result<AppConfig, String> {
+    clip_watch.set_enabled(enabled);
+    let mut cfg = load_config(&app);
+    cfg.enable_clipboard_history = enabled;
+    save_config(&app, &cfg)?;
+    let _ = app.emit("config-updated", cfg.clone());
+    Ok(cfg)
 }
 
 #[tauri::command]
@@ -820,6 +870,7 @@ pub fn run() {
         .manage(ScreenshotState::default())
         .manage(SelectionState::default())
         .manage(MouseWatchState::default())
+        .manage(ClipboardWatchState::default())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_autostart::init(
@@ -849,6 +900,14 @@ pub fn run() {
             let watch_state = app.state::<MouseWatchState>();
             watch_state.set_enabled(cfg.auto_selection_toolbar);
             start_mouse_watcher(handle.clone(), watch_state.enabled.clone(), trigger_selection_silent);
+
+            let clip_watch_state = app.state::<ClipboardWatchState>();
+            clip_watch_state.set_enabled(cfg.enable_clipboard_history);
+            start_clipboard_watcher(
+                handle.clone(),
+                clip_watch_state.enabled.clone(),
+                clip_watch_state.io_lock.clone(),
+            );
 
             // 构建系统托盘
             let show_item = MenuItem::with_id(app, "show", "打开主界面", true, None::<&str>)?;
@@ -926,6 +985,12 @@ pub fn run() {
             get_history,
             remove_history_item,
             clear_all_history,
+            get_clipboard_history_cmd,
+            get_clipboard_item_image_cmd,
+            restore_clipboard_item_cmd,
+            remove_clipboard_item_cmd,
+            clear_all_clipboard_history_cmd,
+            set_clipboard_watch_enabled_cmd,
             start_screenshot_cmd,
             cancel_screenshot_cmd,
             capture_screen_for_overlay,

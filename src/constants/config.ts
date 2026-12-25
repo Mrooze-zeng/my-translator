@@ -19,6 +19,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   ocrEngine: "offline",
   ocrLang: "auto",
   uiLang: "auto",
+  enableClipboardHistory: true,
 };
 
 export const OCR_PRESETS = [

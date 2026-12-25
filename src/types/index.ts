@@ -20,6 +20,7 @@ export interface AppConfig {
   ocrEngine: "offline" | "vision";
   ocrLang: string;
   uiLang: UiLangMode;
+  enableClipboardHistory: boolean;
 }
 
 export interface OcrLanguage {
@@ -55,6 +56,19 @@ export interface PopupPayload {
   engine: string;
   loading: boolean;
   error: string | null;
+}
+
+export interface ClipboardHistoryItem {
+  id: string;
+  kind: "text" | "image";
+  text: string;
+  charCount: number;
+  imageFile: string;
+  width: number;
+  height: number;
+  fileSizeBytes: number;
+  fingerprint: string;
+  createdAt: string;
 }
 
 export interface CapturedScreen {

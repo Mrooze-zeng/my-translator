@@ -7,6 +7,7 @@ import {
   Bug,
   Camera,
   Check,
+  ClipboardList,
   Copy,
   History,
   Info,
@@ -16,10 +17,11 @@ import {
   Settings,
   Volume2,
 } from "lucide-react";
-import { AppConfig, HistoryItem, OcrLanguage, TranslationResult } from "../types";
+import { AppConfig, ClipboardHistoryItem, HistoryItem, OcrLanguage, TranslationResult } from "../types";
 import { useI18n } from "../i18n";
 import BrandLogo from "./BrandLogo";
 import AboutTab from "./AboutTab";
+import ClipboardTab from "./ClipboardTab";
 import HistoryTab from "./HistoryTab";
 import SettingsTab from "./SettingsTab";
 import { formatShortcut } from "../utils/shortcuts";
@@ -35,7 +37,7 @@ import {
   TARGET_LANGUAGES,
 } from "../utils/languages";
 
-type TabId = "translate" | "history" | "settings" | "about";
+type TabId = "translate" | "history" | "clipboard" | "settings" | "about";
 
 export default function MainWindow() {
   const { t } = useI18n();
@@ -57,6 +59,7 @@ export default function MainWindow() {
 
   // 历史记录
   const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [clipboardHistory, setClipboardHistory] = useState<ClipboardHistoryItem[]>([]);
   const [historyQuery, setHistoryQuery] = useState("");
   const [ocrLanguages, setOcrLanguages] = useState<OcrLanguage[]>([]);
 
@@ -104,6 +107,12 @@ export default function MainWindow() {
     } catch {
       // 忽略预览环境错误
     }
+    try {
+      const clipItems = await invoke<ClipboardHistoryItem[]>("get_clipboard_history_cmd");
+      setClipboardHistory(clipItems);
+    } catch {
+      // 忽略预览环境错误
+    }
     loadOcrLanguages();
   }, [loadOcrLanguages]);
 
@@ -111,6 +120,7 @@ export default function MainWindow() {
     loadInitialData();
     let unlisten: (() => void) | undefined;
     let unlistenSettings: (() => void) | undefined;
+    let unlistenClipboard: (() => void) | undefined;
     listen("history-updated", async () => {
       try {
         const items = await invoke<HistoryItem[]>("get_history");
@@ -121,6 +131,11 @@ export default function MainWindow() {
     }).then((fn) => {
       unlisten = fn;
     });
+    listen<ClipboardHistoryItem[]>("clipboard-history-updated", (event) => {
+      setClipboardHistory(event.payload || []);
+    }).then((fn) => {
+      unlistenClipboard = fn;
+    });
     listen("open-settings", () => {
       setActiveTab("settings");
     }).then((fn) => {
@@ -129,6 +144,7 @@ export default function MainWindow() {
     return () => {
       if (unlisten) unlisten();
       if (unlistenSettings) unlistenSettings();
+      if (unlistenClipboard) unlistenClipboard();
     };
   }, [loadInitialData]);
 
@@ -262,6 +278,7 @@ export default function MainWindow() {
 
   const navItems: { id: TabId; label: string; icon: typeof Languages }[] = [
     { id: "translate", label: t("nav_translate"), icon: Languages },
+    { id: "clipboard", label: t("nav_clipboard"), icon: ClipboardList },
     { id: "history", label: t("nav_history"), icon: History },
     { id: "settings", label: t("nav_settings"), icon: Settings },
     { id: "about", label: t("nav_about"), icon: Info },
@@ -528,6 +545,49 @@ export default function MainWindow() {
               </div>
             </div>
           </div>
+        )}
+
+        {activeTab === "clipboard" && (
+          <ClipboardTab
+            items={clipboardHistory}
+            enabled={config.enableClipboardHistory}
+            onToggleEnabled={async (next) => {
+              try {
+                const updated = await invoke<AppConfig>(
+                  "set_clipboard_watch_enabled_cmd",
+                  { enabled: next }
+                );
+                setConfig(updated);
+              } catch {
+                setConfig((prev) => ({ ...prev, enableClipboardHistory: next }));
+              }
+            }}
+            onDelete={async (id) => {
+              try {
+                const updated = await invoke<ClipboardHistoryItem[]>(
+                  "remove_clipboard_item_cmd",
+                  { id }
+                );
+                setClipboardHistory(updated);
+              } catch {
+                // noop
+              }
+            }}
+            onClearAll={async () => {
+              try {
+                await invoke("clear_all_clipboard_history_cmd");
+                setClipboardHistory([]);
+              } catch {
+                // noop
+              }
+            }}
+            onTranslateText={(text) => {
+              setSourceText(text);
+              setTranslatedText("");
+              setTranslateError(null);
+              setActiveTab("translate");
+            }}
+          />
         )}
 
         {activeTab === "history" && (

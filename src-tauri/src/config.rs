@@ -32,6 +32,8 @@ pub struct AppConfig {
     pub ocr_lang: String, // "auto" or Windows LanguageTag (e.g. "zh-Hans-CN", "en-US", "ja")
     #[serde(default = "default_ui_lang")]
     pub ui_lang: String, // "auto" | "zh-CN" | "en" | "ja" | "ko" | "es" | "fr"
+    #[serde(default = "default_true")]
+    pub enable_clipboard_history: bool,
 }
 
 fn default_ui_lang() -> String {
@@ -79,6 +81,7 @@ impl Default for AppConfig {
             ocr_engine: default_ocr_engine(),
             ocr_lang: default_ocr_lang(),
             ui_lang: default_ui_lang(),
+            enable_clipboard_history: true,
         }
     }
 }
