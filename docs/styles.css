@@ -619,6 +619,40 @@ html.dark .ambient-glow::before {
   image-rendering: -webkit-optimize-contrast;
 }
 
+.video-frame {
+  width: min(980px, 100%);
+  aspect-ratio: 16 / 9;
+  margin: 0 auto;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  background: #090b14;
+}
+
+.video-frame iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.video-note {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 13px;
+}
+
+.video-note a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.video-note a:hover {
+  text-decoration: underline;
+}
+
 .gallery-card h3 {
   margin: 0 0 6px;
   font-size: 17px;
