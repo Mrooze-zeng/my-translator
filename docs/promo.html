@@ -628,7 +628,9 @@
 
     <script>
       (function () {
-        const isEmbed = new URLSearchParams(window.location.search).get("embed") === "1";
+        const params = new URLSearchParams(window.location.search);
+        const isEmbed = params.get("embed") === "1";
+        const forceScene = params.has("scene") ? parseInt(params.get("scene"), 10) : null;
         if (isEmbed) {
           document.body.classList.add("embed");
         }
@@ -850,8 +852,17 @@
           }
         });
 
-        render(0);
-        requestAnimationFrame(tick);
+        if (forceScene !== null && !Number.isNaN(forceScene) && scenes[forceScene]) {
+          elapsed = parseFloat(scenes[forceScene].dataset.start || "0") + 2.6;
+          playing = false;
+          scenes.forEach((el, i) => el.classList.toggle("active", i === forceScene));
+          activeIdx = forceScene;
+          if (subtitle) subtitle.textContent = scenes[forceScene].dataset.sub || "";
+          if (fill) fill.style.width = ((elapsed / DURATION) * 100).toFixed(2) + "%";
+        } else {
+          render(0);
+          requestAnimationFrame(tick);
+        }
       })();
     </script>
   </body>
