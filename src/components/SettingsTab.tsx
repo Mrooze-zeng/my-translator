@@ -1,13 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
-import { Download, ExternalLink, Loader2, Monitor, Moon, RefreshCw, Sun } from "lucide-react";
+import { Download, ExternalLink, Loader2, Monitor, Moon, RefreshCw, RotateCcw, Sun } from "lucide-react";
 import { Update } from "@tauri-apps/plugin-updater";
 import { AppConfig, OcrLanguage, ThemeMode, UiLangMode } from "../types";
-import { OCR_PRESETS } from "../constants/config";
+import { DEFAULT_CONFIG, OCR_PRESETS } from "../constants/config";
 import { UpdateStatus } from "../hooks/useUpdater";
 import { applyTheme } from "../hooks/useTheme";
 import { UI_LANGUAGE_OPTIONS, useI18n } from "../i18n";
 import { SOURCE_LANGUAGES, TARGET_LANGUAGES } from "../utils/languages";
-import { formatShortcut, isMacOS, normalizeShortcutInput } from "../utils/shortcuts";
+import { isMacOS } from "../utils/shortcuts";
+import ShortcutRecorder from "./ShortcutRecorder";
 
 interface SettingsTabProps {
   config: AppConfig;
@@ -243,71 +244,60 @@ export default function SettingsTab({
 
         {/* 快捷键设置 */}
         <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#18181b]">
-          <h2 className="mb-1 text-sm font-semibold text-slate-900 dark:text-neutral-100">
-            {t("shortcuts_title")}
-          </h2>
-              <p className="mb-4 text-xs text-slate-400">{t(macOS ? "shortcuts_desc_mac" : "shortcuts_desc")}</p>
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-neutral-100">
+              {t("shortcuts_title")}
+            </h2>
+            {(config.selectionShortcut !== DEFAULT_CONFIG.selectionShortcut ||
+              config.screenshotShortcut !== DEFAULT_CONFIG.screenshotShortcut ||
+              (config.clipboardShortcut || DEFAULT_CONFIG.clipboardShortcut) !==
+                DEFAULT_CONFIG.clipboardShortcut) && (
+              <button
+                type="button"
+                onClick={() =>
+                  onChangeConfig({
+                    ...config,
+                    selectionShortcut: DEFAULT_CONFIG.selectionShortcut,
+                    screenshotShortcut: DEFAULT_CONFIG.screenshotShortcut,
+                    clipboardShortcut: DEFAULT_CONFIG.clipboardShortcut,
+                  })
+                }
+                className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-indigo-400/50 dark:hover:text-indigo-300"
+              >
+                <RotateCcw className="h-3 w-3" />
+                {t("shortcut_reset_all")}
+              </button>
+            )}
+          </div>
+          <p className="mb-4 text-xs text-slate-400">{t("shortcut_record_hint")}</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
-                {t("shortcut_selection")}
-              </span>
-              <input
-                value={formatShortcut(config.selectionShortcut, macOS)}
-                placeholder={macOS ? "⌥ + D" : "Alt+D"}
-                aria-label={t("shortcut_selection")}
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck={false}
-                onChange={(e) =>
-                  onChangeConfig({
-                    ...config,
-                    selectionShortcut: normalizeShortcutInput(e.target.value, macOS),
-                  })
-                }
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-sm tracking-wide text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
-                {t("shortcut_screenshot")}
-              </span>
-              <input
-                value={formatShortcut(config.screenshotShortcut, macOS)}
-                placeholder={macOS ? "⌥ + S" : "Alt+S"}
-                aria-label={t("shortcut_screenshot")}
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck={false}
-                onChange={(e) =>
-                  onChangeConfig({
-                    ...config,
-                    screenshotShortcut: normalizeShortcutInput(e.target.value, macOS),
-                  })
-                }
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-sm tracking-wide text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
-                {t("shortcut_clipboard")}
-              </span>
-              <input
-                value={formatShortcut(config.clipboardShortcut || "Alt+V", macOS)}
-                placeholder={macOS ? "⌥ + V" : "Alt+V"}
-                aria-label={t("shortcut_clipboard")}
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck={false}
-                onChange={(e) =>
-                  onChangeConfig({
-                    ...config,
-                    clipboardShortcut: normalizeShortcutInput(e.target.value, macOS),
-                  })
-                }
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-sm tracking-wide text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
-              />
-            </label>
+            <ShortcutRecorder
+              label={t("shortcut_selection")}
+              value={config.selectionShortcut}
+              defaultValue={DEFAULT_CONFIG.selectionShortcut}
+              macOS={macOS}
+              onChange={(next) =>
+                onChangeConfig({ ...config, selectionShortcut: next })
+              }
+            />
+            <ShortcutRecorder
+              label={t("shortcut_screenshot")}
+              value={config.screenshotShortcut}
+              defaultValue={DEFAULT_CONFIG.screenshotShortcut}
+              macOS={macOS}
+              onChange={(next) =>
+                onChangeConfig({ ...config, screenshotShortcut: next })
+              }
+            />
+            <ShortcutRecorder
+              label={t("shortcut_clipboard")}
+              value={config.clipboardShortcut ?? DEFAULT_CONFIG.clipboardShortcut}
+              defaultValue={DEFAULT_CONFIG.clipboardShortcut}
+              macOS={macOS}
+              onChange={(next) =>
+                onChangeConfig({ ...config, clipboardShortcut: next })
+              }
+            />
           </div>
         </section>
 
