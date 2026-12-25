@@ -5,6 +5,7 @@ use std::io::Cursor;
 use std::sync::Mutex;
 use xcap::Monitor;
 
+#[cfg(target_os = "macos")]
 pub const MAC_SCREEN_CAPTURE_PERMISSION_ERROR: &str = "macos-screen-capture-permission-required";
 
 #[cfg(target_os = "macos")]
