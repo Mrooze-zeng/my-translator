@@ -1,0 +1,242 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="680" viewBox="0 0 980 680">
+  <defs>
+    <linearGradient id="clBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4338ca"/>
+      <stop offset="52%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="clThumb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e0e7ff"/>
+      <stop offset="55%" stop-color="#dbeafe"/>
+      <stop offset="100%" stop-color="#cffafe"/>
+    </linearGradient>
+    <filter id="clShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+  <style>
+    .f { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+
+  <!-- App Background -->
+  <rect width="980" height="680" fill="#f8fafc"/>
+
+  <!-- Left Sidebar -->
+  <rect x="0" y="0" width="212" height="680" fill="#ffffff"/>
+  <line x1="212" y1="0" x2="212" y2="680" stroke="#e2e8f0" stroke-width="1"/>
+
+  <!-- Brand Header -->
+  <g transform="translate(22, 22)">
+    <g transform="scale(0.0703125)">
+      <rect x="12" y="12" width="488" height="488" rx="116" fill="#f8fbff" stroke="#dbe4f3" stroke-width="10"/>
+      <g fill="none" stroke="#1558ec" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 78 158 L 78 108 A 30 30 0 0 1 108 78 L 158 78"/>
+        <path d="M 354 78 L 404 78 A 30 30 0 0 1 434 108 L 434 158"/>
+        <path d="M 78 354 L 78 404 A 30 30 0 0 0 108 434 L 158 434"/>
+        <path d="M 354 434 L 404 434 A 30 30 0 0 0 434 404 L 434 354"/>
+      </g>
+      <g transform="rotate(9 322 282)">
+        <rect x="234" y="196" width="176" height="176" rx="34" fill="#edf4ff" stroke="#d9e7ff" stroke-width="4"/>
+        <g fill="none" stroke="#1558ec" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M 290 330 L 326 238 L 362 330"/>
+          <line x1="302" y1="304" x2="350" y2="304"/>
+        </g>
+      </g>
+      <g transform="rotate(-7 202 238)">
+        <path d="M 142 146 L 262 146 A 34 34 0 0 1 296 180 L 296 286 A 34 34 0 0 1 262 320 L 246 320 L 204 356 L 206 320 L 142 320 A 34 34 0 0 1 108 286 L 108 180 A 34 34 0 0 1 142 146 Z" fill="#1463f3"/>
+        <g fill="none" stroke="#ffffff" stroke-width="25" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="202" y1="176" x2="202" y2="195"/>
+          <line x1="146" y1="206" x2="258" y2="206"/>
+          <path d="M 238 208 C 228 248, 198 278, 152 292"/>
+          <path d="M 166 208 C 176 244, 204 272, 248 290"/>
+        </g>
+      </g>
+    </g>
+    <text x="48" y="16" class="f" font-size="14.5" font-weight="700" fill="#0f172a">轻译</text>
+    <text x="48" y="32" class="f" font-size="11" font-weight="500" fill="#94a3b8">Light Translator</text>
+  </g>
+
+  <!-- Sidebar Nav -->
+  <g transform="translate(12, 84)">
+    <!-- 文本翻译 -->
+    <text x="42" y="25" class="f" font-size="14" font-weight="500" fill="#475569">文本翻译</text>
+    <text x="16" y="25" class="f" font-size="14" fill="#64748b">文</text>
+
+    <!-- 翻译历史 -->
+    <text x="42" y="69" class="f" font-size="14" font-weight="500" fill="#475569">翻译历史</text>
+    <circle cx="22" cy="64" r="6.5" fill="none" stroke="#64748b" stroke-width="1.6"/>
+    <path d="M22 60.5V64l2.5 1.5" fill="none" stroke="#64748b" stroke-width="1.5" stroke-linecap="round"/>
+
+    <!-- Active: 剪贴板历史 -->
+    <rect x="0" y="88" width="188" height="40" rx="12" fill="#eef2ff"/>
+    <g transform="translate(15, 100)" fill="none" stroke="#4f46e5" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2" y="3" width="10" height="12" rx="2"/>
+      <rect x="4.5" y="1" width="5" height="3.2" rx="0.9" fill="#eef2ff"/>
+      <line x1="5" y1="8" x2="9" y2="8"/>
+      <line x1="5" y1="11" x2="8" y2="11"/>
+    </g>
+    <text x="42" y="113" class="f" font-size="14" font-weight="600" fill="#4f46e5">剪贴板历史</text>
+
+    <!-- 偏好设置 -->
+    <text x="42" y="157" class="f" font-size="14" font-weight="500" fill="#475569">偏好设置</text>
+    <circle cx="22" cy="152" r="5" fill="none" stroke="#64748b" stroke-width="1.6"/>
+    <circle cx="22" cy="152" r="1.8" fill="#64748b"/>
+
+    <!-- 关于 / 反馈 -->
+    <text x="42" y="201" class="f" font-size="14" font-weight="500" fill="#475569">关于 / 反馈</text>
+    <circle cx="22" cy="196" r="6.5" fill="none" stroke="#64748b" stroke-width="1.6"/>
+    <line x1="22" y1="195" x2="22" y2="199.5" stroke="#64748b" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="22" cy="192.5" r="0.9" fill="#64748b"/>
+  </g>
+
+  <!-- Sidebar Bottom Quick Panel -->
+  <g transform="translate(12, 476)">
+    <rect x="0" y="0" width="188" height="184" rx="14" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+    <rect x="12" y="12" width="164" height="36" rx="10" fill="url(#clBg)"/>
+    <text x="26" y="34" class="f" font-size="12.5" font-weight="600" fill="#ffffff">截图 / 标注</text>
+    <rect x="120" y="20" width="44" height="20" rx="5" fill="#ffffff" fill-opacity="0.22"/>
+    <text x="142" y="34" text-anchor="middle" class="f" font-size="10.5" font-weight="600" fill="#ffffff">Alt+S</text>
+
+    <rect x="12" y="56" width="164" height="36" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="26" y="78" class="f" font-size="12.5" font-weight="500" fill="#334155">剪贴板浮窗</text>
+    <rect x="120" y="64" width="44" height="20" rx="5" fill="#eef2ff"/>
+    <text x="142" y="78" text-anchor="middle" class="f" font-size="10.5" font-weight="600" fill="#4f46e5">Alt+V</text>
+
+    <rect x="12" y="100" width="164" height="32" rx="9" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="94" y="120" text-anchor="middle" class="f" font-size="11.5" font-weight="500" fill="#475569">提交 Issue / 反馈问题</text>
+
+    <text x="12" y="152" class="f" font-size="10.5" fill="#94a3b8">零写入序列号监听，不影响</text>
+    <text x="12" y="168" class="f" font-size="10.5" fill="#94a3b8">系统复制与截图。</text>
+  </g>
+
+  <!-- Main Content Header / Toolbar -->
+  <g transform="translate(238, 26)">
+    <!-- Search Input -->
+    <rect x="0" y="0" width="290" height="40" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" filter="url(#clShadow)"/>
+    <g transform="translate(14, 13)" fill="none" stroke="#94a3b8" stroke-width="1.7" stroke-linecap="round">
+      <circle cx="6" cy="6" r="4.8"/>
+      <line x1="9.8" y1="9.8" x2="13" y2="13"/>
+    </g>
+    <text x="36" y="25" class="f" font-size="13" fill="#94a3b8">搜索文本、尺寸或时间...</text>
+
+    <!-- Filter Pills -->
+    <g transform="translate(362, 0)">
+      <rect x="0" y="0" width="164" height="40" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+      <rect x="4" y="4" width="50" height="32" rx="9" fill="#4f46e5"/>
+      <text x="29" y="24.5" text-anchor="middle" class="f" font-size="12" font-weight="600" fill="#ffffff">全部</text>
+      <text x="82" y="24.5" text-anchor="middle" class="f" font-size="12" font-weight="500" fill="#475569">文本</text>
+      <text x="134" y="24.5" text-anchor="middle" class="f" font-size="12" font-weight="500" fill="#475569">图片</text>
+    </g>
+
+    <!-- Pause Listener Button -->
+    <g transform="translate(536, 0)">
+      <rect x="0" y="0" width="98" height="40" rx="12" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1"/>
+      <g transform="translate(13, 14)" fill="#059669">
+        <rect x="0" y="0" width="3" height="12" rx="1"/>
+        <rect x="6" y="0" width="3" height="12" rx="1"/>
+      </g>
+      <text x="32" y="24.5" class="f" font-size="12" font-weight="600" fill="#047857">暂停监听</text>
+    </g>
+
+    <!-- Clear Button -->
+    <g transform="translate(644, 0)">
+      <rect x="0" y="0" width="74" height="40" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="37" y="24.5" text-anchor="middle" class="f" font-size="12" font-weight="500" fill="#475569">清空</text>
+    </g>
+  </g>
+
+  <!-- History Item 1: Image -->
+  <g transform="translate(238, 88)" filter="url(#clShadow)">
+    <rect width="718" height="186" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+    <!-- Meta Row -->
+    <rect x="18" y="16" width="40" height="20" rx="6" fill="#ecfeff"/>
+    <text x="38" y="30" text-anchor="middle" class="f" font-size="11" font-weight="600" fill="#0e7490">图片</text>
+    <text x="68" y="30" class="f" font-size="11.5" fill="#94a3b8">1280 × 720 · 248 KB · 09:42</text>
+
+    <!-- Actions -->
+    <g transform="translate(510, 14)">
+      <rect x="0" y="0" width="66" height="26" rx="8" fill="#eef2ff"/>
+      <text x="33" y="17" text-anchor="middle" class="f" font-size="11.5" font-weight="600" fill="#4f46e5">已复制</text>
+      <rect x="74" y="0" width="66" height="26" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="107" y="17" text-anchor="middle" class="f" font-size="11.5" font-weight="500" fill="#475569">OCR 翻译</text>
+      <rect x="148" y="0" width="42" height="26" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="169" y="17" text-anchor="middle" class="f" font-size="11.5" font-weight="500" fill="#64748b">删除</text>
+    </g>
+
+    <!-- Image Thumbnail -->
+    <g transform="translate(18, 48)">
+      <rect width="232" height="120" rx="12" fill="url(#clThumb)" stroke="#cbd5e1" stroke-width="1"/>
+      <!-- Mini UI Mock inside thumbnail -->
+      <rect x="18" y="18" width="196" height="84" rx="8" fill="#ffffff" fill-opacity="0.92"/>
+      <circle cx="32" cy="30" r="3" fill="#fb7185"/>
+      <circle cx="43" cy="30" r="3" fill="#fbbf24"/>
+      <circle cx="54" cy="30" r="3" fill="#34d399"/>
+      <rect x="28" y="44" width="110" height="8" rx="4" fill="#cbd5e1"/>
+      <rect x="28" y="59" width="160" height="8" rx="4" fill="#e2e8f0"/>
+      <rect x="28" y="74" width="84" height="16" rx="5" fill="#4f46e5" fill-opacity="0.88"/>
+      <text x="70" y="85.5" text-anchor="middle" class="f" font-size="8.5" font-weight="600" fill="#ffffff">Release v0.2.27</text>
+      <!-- Selection corner marks -->
+      <path d="M12 24V12h12M220 24V12h-12M12 96v12h12M220 96v12h-12" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/>
+    </g>
+
+    <!-- Right Info -->
+    <g transform="translate(272, 62)">
+      <text x="0" y="16" class="f" font-size="13.5" font-weight="600" fill="#1e293b">PNG 截图已保存至本地缓存目录</text>
+      <text x="0" y="40" class="f" font-size="12.5" fill="#64748b">支持 40 张 LRU 内存缩略图缓存，点击「复制」即可</text>
+      <text x="0" y="60" class="f" font-size="12.5" fill="#64748b">将高清原图直接写回系统剪贴板，随用随取。</text>
+      <rect x="0" y="76" width="184" height="24" rx="6" fill="#f1f5f9"/>
+      <text x="10" y="92" class="mono" font-size="10.5" fill="#475569">clipboard-media/img_0942.png</text>
+    </g>
+  </g>
+
+  <!-- History Item 2: Text (English) -->
+  <g transform="translate(238, 290)" filter="url(#clShadow)">
+    <rect width="718" height="128" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+    <rect x="18" y="16" width="40" height="20" rx="6" fill="#eef2ff"/>
+    <text x="38" y="30" text-anchor="middle" class="f" font-size="11" font-weight="600" fill="#4338ca">文本</text>
+    <text x="68" y="30" class="f" font-size="11.5" fill="#94a3b8">142 字符 · 09:38</text>
+
+    <g transform="translate(510, 14)">
+      <rect x="0" y="0" width="66" height="26" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="33" y="17" text-anchor="middle" class="f" font-size="11.5" font-weight="500" fill="#475569">复制</text>
+      <rect x="74" y="0" width="66" height="26" rx="8" fill="#eef2ff"/>
+      <text x="107" y="17" text-anchor="middle" class="f" font-size="11.5" font-weight="600" fill="#4f46e5">去翻译</text>
+      <rect x="148" y="0" width="42" height="26" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="169" y="17" text-anchor="middle" class="f" font-size="11.5" font-weight="500" fill="#64748b">删除</text>
+    </g>
+
+    <text x="18" y="66" class="f" font-size="13.5" fill="#1e293b">Zero-sentinel clipboard monitoring uses native OS sequence counters so your</text>
+    <text x="18" y="89" class="f" font-size="13.5" fill="#1e293b">system clipboard stays untouched and completely free of phantom entries.</text>
+    <text x="18" y="112" class="f" font-size="11.5" fill="#94a3b8">按 Alt+V 可随时呼出快捷浮窗，键盘 ↑↓ 选择并 Enter 一键回贴。</text>
+  </g>
+
+  <!-- History Item 3: Text (Code) -->
+  <g transform="translate(238, 434)" filter="url(#clShadow)">
+    <rect width="718" height="122" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+    <rect x="18" y="16" width="40" height="20" rx="6" fill="#eef2ff"/>
+    <text x="38" y="30" text-anchor="middle" class="f" font-size="11" font-weight="600" fill="#4338ca">文本</text>
+    <text x="68" y="30" class="f" font-size="11.5" fill="#94a3b8">58 字符 · 09:24</text>
+
+    <g transform="translate(510, 14)">
+      <rect x="0" y="0" width="66" height="26" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="33" y="17" text-anchor="middle" class="f" font-size="11.5" font-weight="500" fill="#475569">复制</text>
+      <rect x="74" y="0" width="66" height="26" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="107" y="17" text-anchor="middle" class="f" font-size="11.5" font-weight="500" fill="#475569">去翻译</text>
+      <rect x="148" y="0" width="42" height="26" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="169" y="17" text-anchor="middle" class="f" font-size="11.5" font-weight="500" fill="#64748b">删除</text>
+    </g>
+
+    <rect x="18" y="50" width="682" height="52" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="34" y="81" class="mono" font-size="12.5" fill="#334155">https://api-edge.cognitive.microsofttranslator.com/translate?api-version=3.0</text>
+  </g>
+
+  <!-- History Item 4: Text (Chinese) -->
+  <g transform="translate(238, 572)" filter="url(#clShadow)">
+    <rect width="718" height="88" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+    <rect x="18" y="16" width="40" height="20" rx="6" fill="#eef2ff"/>
+    <text x="38" y="30" text-anchor="middle" class="f" font-size="11" font-weight="600" fill="#4338ca">文本</text>
+    <text x="68" y="30" class="f" font-size="11.5" fill="#94a3b8">28 字符 · 09:11</text>
+    <text x="18" y="64" class="f" font-size="13.5" fill="#1e293b">轻译（Light Translator）—— 划词即译，截图秒懂，轻量开源。</text>
+  </g>
+</svg>

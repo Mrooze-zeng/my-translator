@@ -52,6 +52,18 @@
 | :---: | :---: |
 | ![翻译结果弹窗 浅色](docs/screenshots/popup-light.svg) | ![翻译结果弹窗 深色](docs/screenshots/popup-dark.svg) |
 
+### 剪贴板历史（文本 + 图片）
+
+| 浅色模式 | 深色模式 |
+| :---: | :---: |
+| ![剪贴板历史 浅色](docs/screenshots/clipboard-light.svg) | ![剪贴板历史 深色](docs/screenshots/clipboard-dark.svg) |
+
+### 快捷剪贴板浮窗（类似 `Win + V`，默认 `Alt + V`）
+
+| 浅色模式 | 深色模式 |
+| :---: | :---: |
+| ![快捷剪贴板浮窗 浅色](docs/screenshots/clipboard-popup-light.svg) | ![快捷剪贴板浮窗 深色](docs/screenshots/clipboard-popup-dark.svg) |
+
 ---
 
 ## 核心特色
