@@ -4,29 +4,22 @@
 
 ## 已预置的仓库文件
 
+- `Light Translator.xcodeproj/`：已预置在仓库根目录的极简 Xcode 壳工程（含共享 Scheme `Light Translator`），无需本地 Mac 即可被 Xcode Cloud 直接识别。
 - `ci_scripts/ci_post_clone.sh`：Xcode Cloud 克隆仓库后自动安装 Node.js 22、Rust 工具链（含 `aarch64-apple-darwin` 与 `x86_64-apple-darwin` 目标），安装前端依赖并执行 `npm run tauri build -- --target universal-apple-darwin --bundles app,dmg`。
 - `ci_scripts/ci_post_xcodebuild.sh`：构建完成后汇总 `.app` / `.dmg` 产物路径。
 - `.gitattributes`：强制 `*.sh` 使用 LF 换行符，避免 Windows 编辑后导致 macOS runner 执行失败。
 
-## 为什么还需要一个 Xcode 壳工程（`.xcodeproj`）？
+## 为什么只需要在 Xcode Cloud 网页端配置？
 
-Xcode Cloud 仅能识别包含 `.xcodeproj` 或 `.xcworkspace` 与共享 Scheme（Shared Scheme）的仓库；Tauri v2 默认是 Cargo + Node 项目，不包含原生 `.xcodeproj`。
+仓库根目录已直接包含 `Light Translator.xcodeproj` 与共享 Scheme（`xcshareddata/xcschemes/Light Translator.xcscheme`），且 `ci_scripts/` 与其同级，Xcode Cloud 会自动识别并执行。
 
-## 在 Mac 上一次性创建壳工程（约 1 分钟）
+## App Store Connect → Xcode Cloud 配置步骤
 
-1. 在 Mac 上打开 Xcode，选择 **File → New → Project → macOS → App**（或 **Other → Aggregate**），将工程保存到仓库根目录下的 `macos-xcode-wrapper/`。
-2. 在 Target 的 **Build Phases** 中添加 **Run Script Phase**：
-   ```sh
-   APP_SRC="$SRCROOT/../src-tauri/target/universal-apple-darwin/release/bundle/macos/Light Translator.app"
-   if [ -d "$APP_SRC" ]; then
-     rm -rf "$TARGET_BUILD_DIR/$FULL_PRODUCT_NAME"
-     cp -R "$APP_SRC" "$TARGET_BUILD_DIR/$FULL_PRODUCT_NAME"
-   fi
-   ```
-3. 勾选 Scheme 的 **Shared**（`Manage Schemes → Shared`），然后提交并推送 `macos-xcode-wrapper/`。
-4. 在 **App Store Connect → Xcode Cloud** 创建 Workflow：
-   - 选择该共享 Scheme 与 `macOS` 平台；
-   - 触发条件设为 Tag 匹配 `v*`（或手动触发）。
+1. 关联 GitHub 仓库 `Mrooze-zeng/yikra`。
+2. 选择项目 `Light Translator.xcodeproj`、共享 Scheme **`Light Translator`** 与 **`macOS`** 平台。
+3. **Start Conditions**：设为 Tag 匹配 `v*`（或手动触发）。
+4. **Actions**：添加 **Archive** → Platform 选 `macOS`，Deployment Preparation 选 `None`（仅打包测试/内部分发时）。
+5. 如需热更新签名，在 **Environment Variables** 中添加下方 Secret。
 
 ## 推荐环境变量（Xcode Cloud → Workflow → Environment）
 
