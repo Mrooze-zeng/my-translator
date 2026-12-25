@@ -614,6 +614,11 @@ html.dark .ambient-glow::before {
   box-shadow: var(--shadow-sm);
 }
 
+.showcase-frame img,
+.gallery-img-wrap img {
+  image-rendering: -webkit-optimize-contrast;
+}
+
 .gallery-card h3 {
   margin: 0 0 6px;
   font-size: 17px;

@@ -1,11 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="520" height="180" viewBox="0 0 520 180">
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="180" viewBox="0 0 520 180" text-rendering="geometricPrecision" shape-rendering="geometricPrecision">
   <defs>
     <filter id="tbShadowDark" x="-20%" y="-30%" width="140%" height="180%">
       <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#000000" flood-opacity="0.5"/>
     </filter>
   </defs>
   <rect width="520" height="180" fill="#0d0d10"/>
-  <g transform="translate(202, 69)" filter="url(#tbShadowDark)">
+  <g transform="translate(202, 69)">
+    <rect x="0" y="0" width="116" height="42" rx="14" fill="#1e1e22" filter="url(#tbShadowDark)"/>
     <rect x="0" y="0" width="116" height="42" rx="14" fill="#1e1e22" stroke="#3f3f46" stroke-width="1"/>
     <!-- Translate icon -->
     <g transform="translate(15, 11)" fill="none" stroke="#e4e4e7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
