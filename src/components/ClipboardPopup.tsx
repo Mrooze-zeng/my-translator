@@ -19,29 +19,12 @@ export default function ClipboardPopup() {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const blurTimerRef = useRef<number | null>(null);
-  const draggingRef = useRef(false);
 
   const clearBlurTimer = () => {
     if (blurTimerRef.current !== null) {
       window.clearTimeout(blurTimerRef.current);
       blurTimerRef.current = null;
     }
-  };
-
-  const handleStartDrag = (e: React.MouseEvent) => {
-    if (e.button !== 0) return;
-    const target = e.target as HTMLElement | null;
-    if (target?.closest("button, input, textarea, select, a")) return;
-    draggingRef.current = true;
-    clearBlurTimer();
-    getCurrentWindow()
-      .startDragging()
-      .catch(() => {})
-      .finally(() => {
-        window.setTimeout(() => {
-          draggingRef.current = false;
-        }, 180);
-      });
   };
 
   const loadItems = () => {
@@ -79,7 +62,6 @@ export default function ClipboardPopup() {
             clearBlurTimer();
             blurTimerRef.current = window.setTimeout(async () => {
               blurTimerRef.current = null;
-              if (draggingRef.current) return;
               try {
                 const stillFocused = await win.isFocused();
                 if (!stillFocused) {
@@ -160,11 +142,10 @@ export default function ClipboardPopup() {
       onKeyDown={handleKeyDown}
     >
       {/* 头部标题与搜索框 */}
-      <div className="border-b border-black/5 px-3 pt-2.5 pb-2.5 dark:border-white/10">
-        <div
+      <div className="border-b border-black/5 px-3 pb-2.5 dark:border-white/10">
+        <header
           data-tauri-drag-region
-          onMouseDown={handleStartDrag}
-          className="mb-2 flex cursor-move items-center justify-between"
+          className="flex cursor-move items-center justify-between pt-2.5 pb-2"
         >
           <div className="pointer-events-none flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200">
             <ClipboardList className="h-3.5 w-3.5 text-indigo-500" />
@@ -178,7 +159,7 @@ export default function ClipboardPopup() {
           >
             <X className="h-3.5 w-3.5" />
           </button>
-        </div>
+        </header>
 
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
@@ -284,7 +265,6 @@ export default function ClipboardPopup() {
       {/* 底部快捷键提示（支持拖拽移动窗口） */}
       <div
         data-tauri-drag-region
-        onMouseDown={handleStartDrag}
         className="flex cursor-move items-center justify-between border-t border-black/5 px-3 py-1.5 text-[10px] text-slate-400 dark:border-white/10 dark:text-neutral-500"
       >
         <span className="pointer-events-none">↑↓ · Enter · Esc</span>
