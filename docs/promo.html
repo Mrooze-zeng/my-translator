@@ -588,10 +588,14 @@
     <div class="controls" id="controls">
       <button type="button" class="btn btn-primary" id="btn-toggle">暂停</button>
       <button type="button" class="btn" id="btn-replay">重播</button>
-      <button type="button" class="btn" id="btn-audio">🔊 开启配乐</button>
+      <button type="button" class="btn" id="btn-audio">🔊 点击开启配乐</button>
+      <button type="button" class="btn" id="btn-track" title="切换备选免版权配乐">♪ Inspired</button>
       <span id="time-label">00:00 / 00:30</span>
       <button type="button" class="btn" id="btn-clean" title="按 H 键隐藏/显示控制栏以便纯净录屏">隐藏控制栏（H）</button>
       <a class="btn" href="./">返回官网</a>
+    </div>
+    <div style="font-size:11px;color:#71717a;text-align:center" id="music-credit">
+      Music: "Inspired" by Kevin MacLeod (incompetech.com) · Licensed under CC BY 4.0
     </div>
 
     <script>
@@ -605,195 +609,98 @@
         const toggleBtn = document.getElementById("btn-toggle");
         const replayBtn = document.getElementById("btn-replay");
         const audioBtn = document.getElementById("btn-audio");
+        const trackBtn = document.getElementById("btn-track");
+        const creditEl = document.getElementById("music-credit");
         const cleanBtn = document.getElementById("btn-clean");
         const controls = document.getElementById("controls");
 
-        // 内置 Web Audio 温暖明亮的科技产品宣传片配乐（C-G-Am-F + 电钢琴 + 低通滤波 + 空间回声）
-        let audioCtx = null;
-        let masterGain = null;
-        let musicBus = null;
+        // 现成免版权配乐（Kevin MacLeod, incompetech.com, CC BY 4.0）
+        const TRACKS = [
+          { name: "Inspired", url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Inspired.mp3" },
+          { name: "Wallpaper", url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Wallpaper.mp3" },
+          { name: "Clean Soul", url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Clean%20Soul.mp3" },
+        ];
+        const BASE_VOL = 0.42;
+        let trackIdx = 0;
+        let audioEnabled = false;
         let muted = false;
-        let lastStep = -1;
-        const BPM = 100;
-        const STEP_SEC = 60 / BPM / 2; // 八分音符步长 (0.3s)
 
-        // 阳光经典的 1-5-6-4 和弦进行（全 C 大调自然音，零撞音）
-        const PROG = [
-          { bass: 130.81, chord: [261.63, 329.63, 392.0], arp: [523.25, 659.25, 783.99, 659.25] }, // C
-          { bass: 98.0,   chord: [196.0, 246.94, 293.66], arp: [392.0, 493.88, 587.33, 493.88] },  // G
-          { bass: 110.0,  chord: [220.0, 261.63, 329.63], arp: [440.0, 523.25, 659.25, 523.25] }, // Am
-          { bass: 87.31,  chord: [174.61, 220.0, 261.63], arp: [349.23, 440.0, 523.25, 440.0] },  // F
-        ];
-        // C 大调五声音阶点缀旋律（干净、明亮、治愈）
-        const TOPLINE = [
-          [783.99, null, 659.25, null, 587.33, null, 523.25, null],
-          [587.33, null, 659.25, null, 783.99, null, null, null],
-          [659.25, null, 523.25, null, 587.33, null, 659.25, null],
-          [523.25, null, 440.0, null, 523.25, null, null, null],
-        ];
+        const bgm = new Audio(TRACKS[0].url);
+        bgm.preload = "auto";
+        bgm.loop = true;
+        bgm.volume = BASE_VOL;
 
-        function updateAudioBtn() {
-          if (!audioBtn) return;
-          if (!audioCtx || audioCtx.state !== "running") {
-            audioBtn.textContent = "🔊 点击开启配乐";
+        function updateAudioUI() {
+          if (audioBtn) {
+            if (!audioEnabled) {
+              audioBtn.textContent = "🔊 点击开启配乐";
+            } else {
+              audioBtn.textContent = muted ? "🔇 配乐已静音" : "🔊 配乐中";
+            }
+          }
+          if (trackBtn) trackBtn.textContent = "♪ " + TRACKS[trackIdx].name;
+          if (creditEl) {
+            creditEl.textContent = `Music: "${TRACKS[trackIdx].name}" by Kevin MacLeod (incompetech.com) · Licensed under CC BY 4.0`;
+          }
+        }
+
+        function syncBgmVolume(sec) {
+          if (muted) {
+            bgm.volume = 0;
+            return;
+          }
+          // 结尾 3 秒自然淡出
+          if (sec > 27) {
+            bgm.volume = Math.max(0, BASE_VOL * ((DURATION - sec) / 3));
           } else {
-            audioBtn.textContent = muted ? "🔇 配乐已静音" : "🔊 配乐中";
+            bgm.volume = BASE_VOL;
           }
         }
 
-        function ensureAudio() {
-          if (!audioCtx) {
-            const Ctx = window.AudioContext || window.webkitAudioContext;
-            if (!Ctx) return;
-            audioCtx = new Ctx();
-            masterGain = audioCtx.createGain();
-            masterGain.gain.value = muted ? 0 : 0.34;
-            masterGain.connect(audioCtx.destination);
-
-            // 温暖低通滤波器（消除刺耳高频，音色圆润）
-            const lp = audioCtx.createBiquadFilter();
-            lp.type = "lowpass";
-            lp.frequency.value = 1500;
-            lp.Q.value = 0.6;
-            lp.connect(masterGain);
-
-            // 轻柔空间回声（Delay + Feedback）
-            const delay = audioCtx.createDelay();
-            delay.delayTime.value = STEP_SEC * 1.5;
-            const fb = audioCtx.createGain();
-            fb.gain.value = 0.22;
-            const wet = audioCtx.createGain();
-            wet.gain.value = 0.24;
-            lp.connect(delay);
-            delay.connect(fb);
-            fb.connect(delay);
-            delay.connect(wet);
-            wet.connect(masterGain);
-
-            musicBus = lp;
+        function startBgm() {
+          audioEnabled = true;
+          bgm.muted = muted;
+          syncBgmVolume(elapsed);
+          if (playing) {
+            bgm.play().catch(() => {
+              audioEnabled = false;
+              updateAudioUI();
+            });
           }
-          if (audioCtx.state === "suspended") {
-            audioCtx.resume().then(updateAudioBtn).catch(() => {});
-          }
-          updateAudioBtn();
-        }
-
-        // 温暖电钢琴音色（基频 + 轻柔二次泛音）
-        function playPiano(freq, dur, vol) {
-          if (!audioCtx || !musicBus || audioCtx.state !== "running" || muted) return;
-          const now = audioCtx.currentTime;
-          const gain = audioCtx.createGain();
-          gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.linearRampToValueAtTime(vol, now + 0.025);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-          gain.connect(musicBus);
-
-          const o1 = audioCtx.createOscillator();
-          o1.type = "sine";
-          o1.frequency.setValueAtTime(freq, now);
-          o1.connect(gain);
-
-          const o2 = audioCtx.createOscillator();
-          const g2 = audioCtx.createGain();
-          o2.type = "triangle";
-          o2.frequency.setValueAtTime(freq * 2, now);
-          g2.gain.value = 0.12;
-          o2.connect(g2);
-          g2.connect(gain);
-
-          o1.start(now);
-          o2.start(now);
-          o1.stop(now + dur + 0.04);
-          o2.stop(now + dur + 0.04);
-        }
-
-        // 极轻柔的低音根音
-        function playBass(freq, dur, vol) {
-          if (!audioCtx || !masterGain || audioCtx.state !== "running" || muted) return;
-          const now = audioCtx.currentTime;
-          const osc = audioCtx.createOscillator();
-          const g = audioCtx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(freq, now);
-          g.gain.setValueAtTime(0.0001, now);
-          g.gain.linearRampToValueAtTime(vol, now + 0.04);
-          g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-          osc.connect(g);
-          g.connect(masterGain);
-          osc.start(now);
-          osc.stop(now + dur + 0.05);
-        }
-
-        // 克制的脉冲鼓点
-        function playSoftKick() {
-          if (!audioCtx || !masterGain || audioCtx.state !== "running" || muted) return;
-          const now = audioCtx.currentTime;
-          const osc = audioCtx.createOscillator();
-          const g = audioCtx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(105, now);
-          osc.frequency.exponentialRampToValueAtTime(42, now + 0.13);
-          g.gain.setValueAtTime(0.22, now);
-          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-          osc.connect(g);
-          g.connect(masterGain);
-          osc.start(now);
-          osc.stop(now + 0.18);
-        }
-
-        function playStep(step) {
-          const bar = Math.floor(step / 8) % PROG.length;
-          const beat = step % 8;
-          const item = PROG[bar];
-
-          // 小节开头：温暖和弦 + 低音根音
-          if (beat === 0) {
-            item.chord.forEach((f) => playPiano(f, STEP_SEC * 7.6, 0.08));
-            playBass(item.bass, STEP_SEC * 7.5, 0.16);
-          }
-          // 第 1、5 拍轻柔律动
-          if (beat === 0 || beat === 4) {
-            playSoftKick();
-          }
-          // 柔和分解和弦
-          if (beat % 2 === 0) {
-            const note = item.arp[(beat / 2) % item.arp.length];
-            playPiano(note, STEP_SEC * 2.2, 0.05);
-          }
-          // 中段加入干净五声音阶旋律
-          if (elapsed > 4.5 && elapsed < 26.5) {
-            const top = TOPLINE[bar][beat];
-            if (top) playPiano(top, STEP_SEC * 2.8, 0.065);
-          }
-        }
-
-        // 转场音改为轻盈上行大三和弦
-        function playSceneChime() {
-          playPiano(523.25, 0.35, 0.06);
-          setTimeout(() => playPiano(659.25, 0.4, 0.05), 70);
-          setTimeout(() => playPiano(783.99, 0.48, 0.045), 140);
+          updateAudioUI();
         }
 
         if (audioBtn) {
           audioBtn.addEventListener("click", (e) => {
             e.stopPropagation();
-            if (!audioCtx || audioCtx.state !== "running") {
+            if (!audioEnabled) {
               muted = false;
-              ensureAudio();
-              if (masterGain) masterGain.gain.value = 0.34;
+              startBgm();
             } else {
               muted = !muted;
-              if (masterGain) masterGain.gain.value = muted ? 0 : 0.34;
+              bgm.muted = muted;
+              syncBgmVolume(elapsed);
+              updateAudioUI();
             }
-            updateAudioBtn();
           });
         }
 
-        // 首次页面点击任意处自动唤醒配乐
+        if (trackBtn) {
+          trackBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            trackIdx = (trackIdx + 1) % TRACKS.length;
+            bgm.src = TRACKS[trackIdx].url;
+            bgm.currentTime = 0;
+            muted = false;
+            startBgm();
+          });
+        }
+
+        // 首次点击页面任意处自动唤醒配乐
         document.addEventListener(
           "pointerdown",
           () => {
-            if (!audioCtx || audioCtx.state !== "running") ensureAudio();
+            if (!audioEnabled) startBgm();
           },
           { once: true }
         );
@@ -826,7 +733,6 @@
             });
             activeIdx = idx;
             if (subtitle) subtitle.textContent = scenes[idx].dataset.sub || "";
-            if (playing && clamped > 0.2) playSceneChime();
           }
         }
 
@@ -838,13 +744,10 @@
             if (elapsed >= DURATION) {
               elapsed = DURATION;
               playing = false;
+              bgm.pause();
               if (toggleBtn) toggleBtn.textContent = "重播";
-            } else {
-              const step = Math.floor(elapsed / STEP_SEC);
-              if (step !== lastStep) {
-                lastStep = step;
-                playStep(step);
-              }
+            } else if (audioEnabled) {
+              syncBgmVolume(elapsed);
             }
           }
           render(elapsed);
@@ -853,15 +756,20 @@
 
         if (toggleBtn) {
           toggleBtn.addEventListener("click", () => {
-            ensureAudio();
             if (elapsed >= DURATION) {
               elapsed = 0;
               activeIdx = -1;
-              lastStep = -1;
               playing = true;
+              bgm.currentTime = 0;
+              startBgm();
               toggleBtn.textContent = "暂停";
             } else {
               playing = !playing;
+              if (playing) {
+                startBgm();
+              } else {
+                bgm.pause();
+              }
               toggleBtn.textContent = playing ? "暂停" : "播放";
             }
           });
@@ -869,11 +777,11 @@
 
         if (replayBtn) {
           replayBtn.addEventListener("click", () => {
-            ensureAudio();
             elapsed = 0;
             activeIdx = -1;
-            lastStep = -1;
             playing = true;
+            bgm.currentTime = 0;
+            startBgm();
             if (toggleBtn) toggleBtn.textContent = "暂停";
           });
         }
@@ -884,6 +792,7 @@
             const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
             elapsed = ratio * DURATION;
             activeIdx = -1;
+            if (bgm.duration) bgm.currentTime = elapsed % bgm.duration;
             render(elapsed);
           });
         }
